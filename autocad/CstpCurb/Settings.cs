@@ -32,8 +32,16 @@ namespace CstpScan.Cad
         /// <summary>Optional: path to cstp-engine.exe or python.exe.</summary>
         public string EnginePath { get; set; } = "";
 
-        private static string FilePath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CSTP-SCAN", "curb-settings.json");
+        private static string FilePath
+        {
+            get
+            {
+                string dir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (string.IsNullOrEmpty(dir)) // not expected on Windows; avoid writing next to the caller
+                    dir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                return Path.Combine(dir, "CSTP-SCAN", "curb-settings.json");
+            }
+        }
 
         public static Settings Load()
         {

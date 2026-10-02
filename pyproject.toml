@@ -20,3 +20,6 @@ cstp-scan = "cstp_scan.cli:main"
 
 [tool.setuptools]
 packages = ["cstp_scan"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
