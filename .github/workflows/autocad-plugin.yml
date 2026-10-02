@@ -1,0 +1,45 @@
+name: AutoCAD plugin
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  bundle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build plugin bundle with packaged engine
+        shell: pwsh
+        run: ./autocad/build.ps1 -Engine
+
+      - name: Smoke-test cstp-engine.exe
+        shell: pwsh
+        run: python autocad/engine/smoke_test.py autocad/dist/CstpCurb.bundle/Contents/engine/cstp-engine.exe
+
+      - name: Test plugin engine bridge (Windows)
+        shell: bash
+        run: ./autocad/CstpCurb.Tests/run_tests.sh python
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CstpCurb.bundle
+          path: autocad/dist/CstpCurb.bundle

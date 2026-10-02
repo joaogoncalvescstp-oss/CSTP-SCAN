@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests the AutoCAD-independent parts of the plugin (JSON, settings, engine
+       bridge) against the real Python engine. Runs on any OS:
+         python -c "..." (see run_tests.sh) && dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../CstpCurb/MiniJson.cs" />
+    <Compile Include="../CstpCurb/Settings.cs" />
+    <Compile Include="../CstpCurb/EngineClient.cs" />
+  </ItemGroup>
+</Project>

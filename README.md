@@ -15,6 +15,9 @@ for CAD (DXF), GIS (GeoJSON) or spreadsheets (CSV).
                      road                 ← CURB_FLOWLINE (blue)
 ```
 
+**AutoCAD / Civil 3D plugin:** the same tracing inside AutoCAD (`CURBTRACE`,
+`CURBAUTO`, ...) - see [autocad/README.md](autocad/README.md).
+
 ### Install
 
 ```bash

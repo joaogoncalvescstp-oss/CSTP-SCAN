@@ -5,6 +5,7 @@
     cstp-scan auto   cloud.las -o curbs.dxf
     cstp-scan pick   cloud.las -o curbs.dxf        (interactive: click on curbs)
     cstp-scan demo   -o demo_out                   (synthetic street, end to end)
+    cstp-scan serve                                (engine for the AutoCAD plugin)
 """
 
 from __future__ import annotations
@@ -163,6 +164,9 @@ def build_parser():
     p = sub.add_parser("demo", help="run on a synthetic street and write example outputs")
     p.add_argument("-o", "--output-dir", default="demo_out")
     p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("serve", help="JSON-lines tracing server for the AutoCAD/Civil 3D plugin")
+    p.set_defaults(func=lambda a: __import__("cstp_scan.engine", fromlist=["serve"]).serve())
     return ap
 
 

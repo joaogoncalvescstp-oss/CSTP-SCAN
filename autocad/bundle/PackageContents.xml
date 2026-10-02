@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AutoCAD autoloader manifest. Copy the whole CstpCurb.bundle folder to
+  %APPDATA%\Autodesk\ApplicationPlugins\ (or %PROGRAMDATA%\Autodesk\ApplicationPlugins\
+  for all users) and restart AutoCAD / Civil 3D.
+-->
+<ApplicationPackage SchemaVersion="1.0"
+                    AutodeskProduct="AutoCAD"
+                    ProductType="Application"
+                    Name="CSTP-SCAN Curb Tracing"
+                    Description="Trace curbs on point clouds and generate top-of-curb and flowline linework"
+                    AppVersion="0.1.0"
+                    Author="CSTP-SCAN"
+                    ProductCode="{6F1D8A3C-2B4E-4C7A-9E51-3A8C0D2F7B61}"
+                    UpgradeCode="{0C9E4B27-81D3-4F6A-B2C5-7D9A1E3F5C84}">
+  <CompanyDetails Name="CSTP-SCAN" />
+
+  <!-- AutoCAD / Civil 3D 2021-2024 (.NET Framework 4.8) -->
+  <Components Description="AutoCAD 2021-2024">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" SeriesMax="R24.3" />
+    <ComponentEntry AppName="CstpCurb" ModuleName="./Contents/R24/CstpCurb.dll"
+                    AppDescription="CSTP-SCAN curb tracing" LoadOnAutoCADStartup="True">
+      <Commands GroupName="CSTP">
+        <Command Global="CURBSOURCE" Local="CURBSOURCE" />
+        <Command Global="CURBTRACE" Local="CURBTRACE" />
+        <Command Global="CURBAUTO" Local="CURBAUTO" />
+        <Command Global="CURBSET" Local="CURBSET" />
+        <Command Global="CURBSTATUS" Local="CURBSTATUS" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+
+  <!-- AutoCAD / Civil 3D 2025 and later (.NET 8) -->
+  <Components Description="AutoCAD 2025+">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" />
+    <ComponentEntry AppName="CstpCurb" ModuleName="./Contents/R25/CstpCurb.dll"
+                    AppDescription="CSTP-SCAN curb tracing" LoadOnAutoCADStartup="True">
+      <Commands GroupName="CSTP">
+        <Command Global="CURBSOURCE" Local="CURBSOURCE" />
+        <Command Global="CURBTRACE" Local="CURBTRACE" />
+        <Command Global="CURBAUTO" Local="CURBAUTO" />
+        <Command Global="CURBSET" Local="CURBSET" />
+        <Command Global="CURBSTATUS" Local="CURBSTATUS" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>

@@ -180,3 +180,34 @@ def test_pick_viewer_click_trace_save(tmp_path, street):
     assert out.read_text().count("POLYLINE") == 2
     v._on_key(SimpleNamespace(key="u"))
     assert v.curbs == []
+
+
+def test_engine_server_roundtrip(tmp_path, street):
+    import subprocess
+    import sys
+
+    cloud = tmp_path / "s.npy"
+    np.save(cloud, street)
+    reqs = [
+        {"id": 1, "cmd": "trace", "seeds": [[20, 0]]},  # before load -> error
+        {"id": 2, "cmd": "load", "path": str(cloud)},
+        {"id": 3, "cmd": "trace", "seeds": [[20.0, curb_y(20.0) - ROAD_WIDTH / 2]],
+         "params": {"min_height": 0.08}},
+        {"id": 4, "cmd": "trace", "seeds": [[20.0, curb_y(20.0)]]},  # road centre: no curb
+        {"id": 5, "cmd": "auto", "bbox": [0, -8, 40, 0]},  # only curb 1 lies in this window
+        {"id": 6, "cmd": "trace", "seeds": [[1, 1]], "params": {"bogus": 1}},
+        {"id": 7, "cmd": "quit"},
+    ]
+    out = subprocess.run([sys.executable, "-m", "cstp_scan", "serve"],
+                         input="\n".join(json.dumps(r) for r in reqs) + "\n",
+                         capture_output=True, text=True, timeout=120)
+    resp = {r["id"]: r for r in map(json.loads, out.stdout.splitlines())}
+    assert not resp[1]["ok"] and "load" in resp[1]["error"]
+    assert resp[2]["ok"] and resp[2]["points"] == len(street)
+    curb = resp[3]["curbs"][0]
+    assert set(curb["lines"]) == {"CURB_TOP", "CURB_FLOWLINE", "CURB_FACE"}
+    assert curb["length"] > 38 and abs(curb["mean_height"] - CURB_HEIGHT) < 0.02
+    assert resp[4]["ok"] and resp[4]["curbs"] == [] and resp[4]["missed"] == 1
+    assert len(resp[5]["curbs"]) == 1
+    assert not resp[6]["ok"] and "bogus" in resp[6]["error"]
+    assert resp[7]["ok"]
