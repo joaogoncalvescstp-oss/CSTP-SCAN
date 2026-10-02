@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cstp-scan"
+version = "0.1.0"
+description = "Point cloud processing: automatic curb tracing and linework generation"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22", "scipy>=1.8"]
+
+[project.optional-dependencies]
+las = ["laspy[lazrs]>=2.0"]
+viewer = ["matplotlib>=3.5"]
+dev = ["pytest", "matplotlib>=3.5", "laspy>=2.0"]
+
+[project.scripts]
+cstp-scan = "cstp_scan.cli:main"
+
+[tool.setuptools]
+packages = ["cstp_scan"]
