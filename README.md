@@ -13,6 +13,20 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
 
+## Review the codes
+
+**Review codes** (R) goes through the items one at a time, least certain first, or starts with the one selected. It shows the scan round each item in elevation: a 6 ft piece close up, and the whole height beside it. Drag a picture or use the arrows to look from another side. The piece can also be 3, 12 or 25 ft.
+
+| Key | Answer |
+|---|---|
+| Enter | The code is right |
+| 1 to 9 | Change it to that code. Any other city code can be typed |
+| X | Not there: leave it out of the export |
+| Left, Right | Back, skip |
+| Ctrl+Z | Undo, and go back to that item |
+
+Pick trees, poles and other points, lines, ground shots, or everything. Reviewed points stay as they are when a step or Make topo runs again. Reviewed lines are replaced, after a warning.
+
 ## Steps and quality
 
 **Make topo** runs six steps: buildings and structures, curbs and walls, trees poles and wires, pavement walks and paint, fences and plants, slopes shots and contours. Under **Steps** each can be run alone. It replaces only its own items; the other steps, and everything you drew or traced, stay as they are, and Undo brings the old ones back. Steps that used its earlier result are marked **Out of date** until you run them again.
@@ -41,6 +55,7 @@ The tool column and keys match FBK Checker.
 | Z | Zoom window |
 | O | 3D orbit on and off. Drag orbits about the spot under the pointer, Shift-drag pans, **Height** exaggerates |
 | I | Inverse: distance, bearing, rise and slope between two clicks |
+| R | Review codes one at a time |
 | T, D, N, Y | Trace curb, draw line, add point, set area |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
@@ -113,7 +128,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 ## Rebuild and test
 
-Version N carries the name of the Nth US president: v5 is Monroe. Raise `VERSION` in `tools/build.py` for each release.
+Version N carries the name of the Nth US president: v6 is Quincy Adams. Raise `VERSION` in `tools/build.py` for each release.
 
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
@@ -126,6 +141,7 @@ Version N carries the name of the Nth US president: v5 is Monroe. Raise `VERSION
     node test/quality.js                         # Quick against Best on known curbs
     node test/steps.js cloud.laz                 # each step alone gives what the full run gives
     node test/view.js cloud.laz outdir           # viewing range, steps and quality in the page
+    node test/review.js cloud.laz outdir         # review codes in the page
     node test/big.js outdir                      # writes and loads a 14 million point scan
     node test/facade.js                          # street-level building walls
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)

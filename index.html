@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v5 Monroe</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v6 Quincy Adams</title>
 <style>
 :root{--ink:#e9eef5;--mut:#9fb0c4;--bg:#101a29;--pan:#17243a;--ln:#2b3c56;--ac:#7cc0f5;--go:#f2b632;--bad:#ff9384;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto 1fr/290px 1fr 300px;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -17,9 +17,9 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 #busy{position:absolute;inset:0;background:#05090fb8;display:grid;place-content:center;justify-items:center;gap:12px;z-index:4}#busy progress{width:260px;accent-color:var(--go)}
 .lay{display:grid;grid-template-columns:16px 14px 1fr auto;gap:8px;align-items:center;padding:5px 4px;border-radius:5px}.lay:hover{background:#1f2f49}.lay i{width:14px;height:14px;border-radius:3px;border:1px solid #0006}.lay b{font-weight:600}.lay span{color:var(--mut);font-size:11.5px;display:block;overflow-wrap:anywhere}.lay em{font-style:normal;font-variant-numeric:tabular-nums}
 #xmore{width:auto;max-width:150px;min-height:34px;background:#22334e;font-weight:600;font-size:13px;border-color:#38506f}#xmore:disabled{opacity:.45}#sec{width:100%;height:170px;background:#05090f;border:1px solid var(--ln);border-radius:6px}.warn{border:1px solid #6b5420;background:#2f2710;border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}.err{border-color:#7c3a31;background:#351814}
-#qual{width:auto;min-height:34px;margin-left:-6px}.step{border-top:1px solid var(--ln);padding:10px 0 12px}.step h3{font-size:13.5px;margin:0}.step p{margin:2px 0 6px}.step .g2{margin-top:8px}.late{color:var(--go)}.tabs{display:none}@media(max-width:1000px){body{grid-template:auto auto 1fr/1fr}aside{grid-row:3;grid-column:1;z-index:3;display:none;border:0!important}aside.on{display:block}main{grid-row:3;grid-column:1}.tabs{display:flex;gap:6px;padding:6px 10px;background:#0b1422;border-bottom:1px solid var(--ln)}.tabs button{flex:1;justify-content:center;min-height:42px}.bar button{min-height:42px}.rail{gap:4px}.rail button{width:44px;height:42px}.rail .gap{margin-top:0}.bar{left:62px}#hint{left:62px;right:8px;transform:none;max-width:none;bottom:30px}header{padding:8px 10px}h1 small:not(#ver){display:none}}
+#rev{position:absolute;left:62px;right:10px;bottom:10px;max-width:780px;max-height:calc(100% - 64px);overflow:auto;background:#0f1a2cf5;border:1px solid var(--ln);border-radius:8px;padding:10px 12px;z-index:2}#rev:focus{outline:none}#rev p{margin:6px 0}.rh{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}.rh select{width:auto}.rh .chk{margin:0;font-size:12.5px}#rvx{margin-left:auto}#rvl{min-width:108px;text-align:center}.rv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rv canvas{width:100%;height:min(250px,30vh);background:#05090f;border:1px solid var(--ln);border-radius:6px;cursor:ew-resize;touch-action:none}#rvk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:8px 0}#rvk button{display:block;text-align:left;padding:6px 8px;overflow:hidden}#rvk span{display:block;font-weight:400;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#qual{width:auto;min-height:34px;margin-left:-6px}.step{border-top:1px solid var(--ln);padding:10px 0 12px}.step h3{font-size:13.5px;margin:0}.step p{margin:2px 0 6px}.step .g2{margin-top:8px}.late{color:var(--go)}.tabs{display:none}@media(max-width:1000px){body{grid-template:auto auto 1fr/1fr}aside{grid-row:3;grid-column:1;z-index:3;display:none;border:0!important}aside.on{display:block}main{grid-row:3;grid-column:1}.tabs{display:flex;gap:6px;padding:6px 10px;background:#0b1422;border-bottom:1px solid var(--ln)}.tabs button{flex:1;justify-content:center;min-height:42px}.bar button{min-height:42px}.rail{gap:4px}.rail button{width:44px;height:42px}.rail .gap{margin-top:0}.bar{left:62px}#rev{left:6px;right:6px;bottom:6px;max-height:calc(100% - 12px)}#rvk{grid-template-columns:repeat(3,1fr)}.ans{position:sticky;bottom:-10px;background:#0f1a2c;padding:6px 0}.ans button{min-height:42px}.rv canvas{height:20vh}#hint{left:62px;right:8px;transform:none;max-width:none;bottom:30px}header{padding:8px 10px}h1 small:not(#ver){display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v5 Monroe</small></h1>
+<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v6 Quincy Adams</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz" hidden></label>
 <button class="main" id="run" disabled>Make topo</button><select id="qual" aria-label="Quality of Make topo" title="Quick: one pass. Best: every point, a second look for missed curbs, and a cross-check"><option value="best">Best quality</option><option value="quick">Quick</option></select><span style="flex:1"></span>
 <button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option></select></header>
@@ -44,8 +44,12 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 <button data-tool="trace" aria-pressed="false" title="Trace curb (T). Click a curb and the line follows it" class="gap"><i>⌇</i>CURB</button><button data-tool="line" aria-pressed="false" title="Draw line (D)"><i>✎</i>DRAW</button><button data-tool="pt" aria-pressed="false" title="Add point (N)"><i>⌖</i>POINT</button><button data-tool="area" aria-pressed="false" title="Set area (Y). Load only part of the scan"><i>⬠</i>AREA</button>
 <button id="zin" title="Zoom in (+)" aria-label="Zoom in" class="gap"><i>＋</i></button><button id="zout" title="Zoom out (-)" aria-label="Zoom out"><i>－</i></button></div>
 <div id="zw" hidden></div>
-<div class="bar"><button id="undo" disabled title="Undo (Ctrl+Z)">Undo</button><button id="redo" disabled title="Redo (Ctrl+Y)">Redo</button><button id="fit" title="Fit everything (F)">Fit</button><select id="color" aria-label="Colour the cloud by"><option value="z">Elevation</option><option value="shade" disabled>Shaded ground</option><option value="i">Intensity</option><option value="c">Class</option><option value="rgb" disabled>Photo colour</option><option value="off">No cloud</option></select><label class="btn" id="gl" hidden><input type="checkbox" id="gonly">Ground only</label><label class="btn" id="vexl" hidden>Height ×<b id="vexv">3</b><input type="range" id="vex" min="1" max="12" step=".5" value="3" style="width:110px"></label></div>
+<div class="bar"><button id="undo" disabled title="Undo (Ctrl+Z)">Undo</button><button id="redo" disabled title="Redo (Ctrl+Y)">Redo</button><button id="fit" title="Fit everything (F)">Fit</button><button id="review" disabled aria-pressed="false" title="Review codes one at a time (R)">Review codes</button><select id="color" aria-label="Colour the cloud by"><option value="z">Elevation</option><option value="shade" disabled>Shaded ground</option><option value="i">Intensity</option><option value="c">Class</option><option value="rgb" disabled>Photo colour</option><option value="off">No cloud</option></select><label class="btn" id="gl" hidden><input type="checkbox" id="gonly">Ground only</label><label class="btn" id="vexl" hidden>Height ×<b id="vexv">3</b><input type="range" id="vex" min="1" max="12" step=".5" value="3" style="width:110px"></label></div>
 <div id="empty"><div id="again" hidden><h3>Pick up where you left off?</h3><p id="againT"></p><p style="display:flex;gap:10px;justify-content:center;margin:14px 0 0"><button class="main" id="restore">Restore my work</button><button id="fresh">Start fresh</button></p></div><div id="first"><h3>Open a scan to start</h3><p>LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, also in a zip. Drop files here or use Open point cloud. Files stay on this computer.</p></div></div>
+<div id="rev" hidden tabindex="-1" role="region" aria-label="Review codes"><div class="rh"><b>Review codes</b><span id="rvn"></span><select id="rvw" aria-label="What to review"><option value="pts">Trees, poles and other points</option><option value="lines">Lines</option><option value="tgs">Ground shots</option><option value="all">Everything</option></select><label class="chk"><input type="checkbox" id="rvo">Left-out items too</label><label class="chk"><input type="checkbox" id="rva">Already reviewed</label><button id="rvx">Close</button></div>
+<p id="rvm" class="mut" hidden></p><div id="rvb"><p id="rvc"></p><div class="rv"><canvas id="rvA" aria-label="Elevation close up"></canvas><canvas id="rvB" aria-label="Elevation, whole height"></canvas></div>
+<div class="rh"><label class="chk">Piece of scan <select id="rvz"><option value="3">3 ft</option><option value="6" selected>6 ft</option><option value="12">12 ft</option><option value="25">25 ft</option></select></label><button id="rvL" aria-label="Turn left">↺</button><span id="rvl" class="mut"></span><button id="rvR" aria-label="Turn right">↻</button><button id="rvs" hidden>Next shot on this line</button></div>
+<div id="rvk"></div><div class="rh ans"><label class="chk">Other code <input id="rvi" autocomplete="off" style="width:96px;text-transform:uppercase"></label><button id="rvg">Set</button><span style="flex:1"></span><button id="rvp">Back</button><button id="rvf">Skip</button><button id="rvd" title="Leave it out of the export (X)">Not there</button><button id="rvy" class="main" title="Keep this code (Enter)">Code is right</button></div></div><p id="rvt" class="mut" role="status"></p></div>
 <div id="hint" hidden></div><div id="pos"></div><div id="busy" hidden><div id="btxt">Working</div><progress id="bar" max="1"></progress></div></main>
 <aside class="r" id="R"><div id="msg"></div><section id="insp" hidden></section><h2>Layers</h2><div id="lays" class="mut">Layers show here after Make topo.</div>
 <div id="qbox" hidden><h2>Confidence</h2><input type="range" id="minq" min="0" max="95" step="5" value="30" aria-label="Leave out below"><p class="mut">Leaves out anything under <b id="qv">30%</b>. Left-out items are dashed and are not exported.</p><button id="check" hidden style="margin-bottom:8px"></button><button id="weak">Go to the least certain</button></div></aside>
@@ -1399,6 +1403,10 @@ const cmd={
   // a curb the user clicked, and others like it; both work on the ground found by Make topo
   trace(d){if(!R)return;const r=Eng.trace(R.c,R.S,d);post({m:'trace',id:d.id,r});},
   more(d){if(!R)return;say('Looking for more curbs like this',0);post({m:'more',h:d.h,r:Eng.more(R.c,R.S,d,say)});},
+  // the points round one spot for its elevation view: all of them close in, thinned further out
+  snip({x,y,near,far,id}){if(!C)return;const a=[],b=[],T=view.T;for(const t of view.tiles){if(t.x0>x+far||t.x0+T<x-far||t.y0>y+far||t.y0+T<y-far)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const d=Math.max(Math.abs(C.x[i]-x),Math.abs(C.y[i]-y));if(d<=near)a.push(i);else if(d<=far)b.push(i);}}
+    const cut=(L,m)=>{const k=Math.max(1,L.length/m),o=[];for(let i=0;i<L.length;i+=k)o.push(L[i|0]);return o;},L=cut(a,40000).concat(cut(b,30000)),n=L.length,P=new Float32Array(n*3),c=new Uint8Array(n),rgb=C.rgb?new Uint8Array(n*3):null;L.forEach((p,i)=>{P[i*3]=C.x[p]-x;P[i*3+1]=C.y[p]-y;P[i*3+2]=C.z[p];c[i]=cls(p);if(rgb)for(let j=0;j<3;j++)rgb[i*3+j]=C.rgb[p*3+j];});
+    post({m:'snip',id,P,c,rgb},[P.buffer,c.buffer].concat(rgb?[rgb.buffer]:[]));},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
   section({a,b,w,id}){if(!C)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,o=[];for(let i=0;i<C.n;i++){const dx=C.x[i]-a[0],dy=C.y[i]-a[1],s=dx*ux+dy*uy;if(s<0||s>L||Math.abs(dx*uy-dy*ux)>w)continue;o.push(s,C.z[i],cls(i));if(o.length>90000)break;}post({m:'section',id,L,p:new Float32Array(o)});}
 };
@@ -1533,9 +1541,13 @@ const busy=(t,p)=>{$('busy').hidden=!t;if(t){$('btxt').textContent=t+(p>0?' '+Ma
 const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" role="status">${esc(t)}</div>`:'';};
 const fail=t=>{busy();note(t,true);tab('R');};
 const ENG=CSTPEngine();let steps={};
+// points the user has reviewed stay as they are; what a new run finds at the same place is dropped
+const kept=()=>F.filter(f=>f.ok&&f.kind==='point'&&!f.manual);
+const beside=(N,K)=>K.length?N.filter(f=>f.kind!=='point'||!K.some(k=>ENG.stepOf(k.was||k.code)===ENG.stepOf(f.code)&&hyp(k.x-f.x,k.y-f.y)<4)):N;
+const lost=s=>F.some(f=>(f.edited||f.ok)&&!f.manual&&!(f.ok&&f.kind==='point')&&(!s||ENG.stepOf(f.was||f.code)===s));
 function ground(m){if(m.dem){DEM=m.dem;away=m.away;shade=null;if(D){D.gen=m.gen;tilesReset();}}}
 // one step came back: it takes the place of what that step found before, and nothing else changes
-function stepDone(m){busy();const s=m.step,had=!!DEM;ground(m);snap();const of=f=>!f.manual&&ENG.stepOf(f.code)===s;let N=m.features;const shown=F.filter(f=>f.manual&&f.traced);if(s==='curbs'&&shown.length)N=dropCovered(N,shown);let n=F.reduce((a,f)=>Math.max(a,f.id),nid);for(const f of N){f.id=++n;f.on=f.q>=minQ;}nid=n+1;F=F.filter(f=>!of(f)).concat(N);if(s==='slopes')K=m.contours;
+function stepDone(m){busy();const s=m.step,had=!!DEM;ground(m);snap();const K0=kept(),of=f=>!f.manual&&!K0.includes(f)&&ENG.stepOf(f.was||f.code)===s;let N=beside(m.features,K0);const shown=F.filter(f=>f.manual&&f.traced);if(s==='curbs'&&shown.length)N=dropCovered(N,shown);let n=F.reduce((a,f)=>Math.max(a,f.id),nid);for(const f of N){f.id=++n;f.on=f.q>=minQ;}nid=n+1;F=F.filter(f=>!of(f)).concat(N);if(s==='slopes')K=m.contours;
   steps[s]={n:N.length,best:m.best};const late=[];for(const k of ENG.FEEDS[s])if(steps[k]){steps[k].old=true;late.push(k);}sel=null;multi.clear();$('color').querySelector('[value=shade]').disabled=false;if(!had&&$('color').value==='z')$('color').value='shade';$('gl').hidden=false;
   note(`${STEP[s]}: ${N.length} item${N.length===1?'':'s'}.${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
 function on(m){
@@ -1549,8 +1561,9 @@ function on(m){
   else if(m.m==='ground'){busy();ground(m);$('color').querySelector('[value=shade]').disabled=false;$('gl').hidden=false;if($('color').value==='z')$('color').value='shade';auto.on=true;lists();draw();}
   else if(m.m==='done'&&m.step!=='all')stepDone(m);
   else if(m.m==='points'){if(D&&m.gen===D.gen)gotPoints(m.list);}
-  else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one'):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};F=shown.length?dropCovered(m.features,shown):m.features;nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
+  else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one'):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
     note(m.note.join(' '));lists();stepsUp();inspect();draw();auto.work();if(tool==='trace'&&draft)traceGo();cv.focus({preventScroll:true});}
+  else if(m.m==='snip')rev.got(m);
   else if(m.m==='section'&&m.id===secReq)drawSection(m);
   else if(m.m==='trace'){if(tool==='trace'&&m.id===tr.id){tr.wait=false;tr.res=m.r.error?null:m.r;tr.err=m.r.error||'';hintUp();draw();}}
   else if(m.m==='more'){busy();const G=new Map();for(const f of m.r.feats){const k=f.pair||0;G.has(k)?G.get(k).push(f):G.set(k,[f]);}const have=F.filter(isEdge),add=[];for(const g of G.values()){if(covered(g[0],have,2.5)>.4)continue;const k='m'+nid;for(const f of g){f.pair=k;f.id=nid++;f.on=f.q>=minQ;f.forced=f.on;f.more=true;add.push(f);}}
@@ -1560,7 +1573,7 @@ function on(m){
 const WHAT=[['curbs','Curbs and walls','RBCB, RCFL, RTOC, RBTC, RAMP, TTW, TBW'],['surface','Pavement, drives and walks','RBIT, RCED, RBRK, RGED, RDRA, RDRC, RDRB, RDRG, RWLK, RWBK, RMONO, TGDN, center lines'],['marks','Paint marks','UEL, UGAS, UTEL, WML, SANL, WIRL, RTW'],['fences','Fences, rails and plants','TFNC, RGR, BHR, THDG, TBSH, TRL'],['structures','Steps, decks, bridges, track, water','RSTP, BDEC, BCAN, BGCR, OBDK, OABT, OPRP, OPIR, OCOL, RR, TWE, TPLTR'],['breaks','Slope breaks','TOP, TMS, TOE, TGB'],['buildings','Buildings','BLD'],['trees','Trees','TDTR, TCTR'],['poles','Poles','UPP, ULP'],['wires','Overhead lines','UOHE, UOHT']];
 const STEP={buildings:'Buildings and structures',curbs:'Curbs and walls',trees:'Trees, poles and wires',surface:'Pavement, walks and paint',fences:'Fences and plants',slopes:'Slopes, shots and contours'},IN={buildings:['buildings','structures'],curbs:['curbs'],trees:['trees','poles','wires'],surface:['surface','marks'],fences:['fences'],slopes:['breaks']};
 $('what').innerHTML=ENG.STEPS.map(s=>`<section class="step" id="s_${s}"><h3>${STEP[s]}</h3><p class="mut" id="n_${s}"></p>${IN[s].map(k=>WHAT.find(w=>w[0]===k)).map(w=>`<label class="chk"><input type="checkbox" id="w_${w[0]}" checked><span>${w[1]} <span class="mut">${w[2]}</span></span></label>`).join('')}${s==='slopes'?'<div class="row"><label for="t_shotGrid">Ground shots every, ft <span class="mut">TGS</span></label><input id="t_shotGrid" type="number" min="0" value="25"></div><div class="row"><label for="t_contour">Contour interval, ft</label><input id="t_contour" type="number" min="0" step=".5" value="1"></div>':''}<div class="g2"><button data-run="${s}" data-q="quick" disabled aria-label="${STEP[s]}: run quick">Quick</button><button data-run="${s}" data-q="best" disabled aria-label="${STEP[s]}: run best quality">Best quality</button></div></section>`).join('');
-document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{const s=b.dataset.run;if(F.some(f=>f.edited&&!f.manual&&ENG.stepOf(f.code)===s)&&!confirm(`Your changes to these items will be replaced: ${STEP[s].toLowerCase()}. Everything else stays. Continue?`))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),step:s,best:b.dataset.q==='best'}});if(innerWidth<=1000)tab('');});
+document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{const s=b.dataset.run;if(lost(s)&&!confirm(`Your changes to these items will be replaced: ${STEP[s].toLowerCase()}. Everything else stays. Continue?`))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),step:s,best:b.dataset.q==='best'}});if(innerWidth<=1000)tab('');});
 function stepsUp(){for(const s of ENG.STEPS){const e=steps[s],p=$('n_'+s);p.textContent=!e?'Not run yet':`${e.n} item${e.n===1?'':'s'}, ${e.best?'best quality':'quick'}${e.old?'. Out of date: an earlier step has changed':''}`;p.classList.toggle('late',!!(e&&e.old));}document.querySelectorAll('[data-run]').forEach(b=>b.disabled=!D);}
 const TUNE=[['curbTop','Curb top width, ft',.5,.05],['curbMin','Lowest curb face, ft',.22,.01],['wallMin','A wall starts at, ft',1.1,.1],['edgeH','Usual curb face, ft (lower finds fainter curbs)',.45,.01],['minCurb','Shortest curb, ft',15,1],['bridge','Bridge openings up to, ft',30,1],['tol','Line fit, ft',.12,.01],['maxShot','Longest gap between shots, ft',50,5],['bldgMinA','Smallest building, sq ft',120,10],['bldgMinH','Lowest roof, ft',7,.5],['treeMinH','Shortest tree, ft',10,1],['poleMinH','Shortest pole, ft',14,1],['breakSlope','Slope that counts as a bank',.22,.01],['maxBldg','Widest building, ft',120,10]];
 $('tune').innerHTML='<label class="mut" for="ground">Ground points</label><select id="ground"><option value="auto">Use class 2 if the file has it</option><option value="filter">Find the ground from scratch</option><option value="class">Only class 2</option></select>'+TUNE.map(t=>`<div class="row"><label for="t_${t[0]}">${t[1]}</label><input id="t_${t[0]}" type="number" min="0" step="${t[3]}" value="${t[2]}"></div>`).join('');
@@ -1572,7 +1585,7 @@ const safe=()=>!dirty||!F.length||confirm('This clears the current topo. Save wo
 $('file').onchange=e=>{if(e.target.files.length&&safe()){clip=null;load(e.target.files);}e.target.value='';};$('reload').onclick=()=>{if(safe())load();};
 document.querySelectorAll('label.btn[tabindex]').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.querySelector('input').click();}});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length&&safe()){clip=null;load(e.dataTransfer.files);}});
-$('run').onclick=()=>{if(F.some(f=>f.edited&&!f.manual)&&!confirm('Your changes to extracted items will be replaced. Lines and points you drew are kept. Continue?'))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),best:$('qual').value==='best'}});};
+$('run').onclick=()=>{if(lost()&&!confirm('Your changes to extracted items will be replaced. What you drew and the points you reviewed are kept. Continue?'))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),best:$('qual').value==='best'}});};
 
 /* ---------- view ---------- */
 const aci=(()=>{const base={1:'#ff4b4b',2:'#ffe94d',3:'#4be36b',4:'#4fe3e3',5:'#6a8cff',6:'#f066f0',7:'#ffffff',8:'#8f98a3',9:'#c6ccd4'};return n=>{if(base[n])return base[n];if(n>=250)return'#aab2bd';const h=((n/10|0)-1)*15,l=[62,75,52,62,44,56,40,50,36,44][n%10]||60;return`hsl(${h} 85% ${l+6}%)`;};})();
@@ -1684,14 +1697,14 @@ function click(p,add){const w=wx(...p);if(tool==='sel'){const f=pick(...p);if(ad
   if(n&&hyp(draft.v[n-1].x-x,draft.v[n-1].y-y)<.05)return;draft.v.push({x,y,z:z==null?(n?draft.v[n-1].z:0):z,t:[]});hintUp();draw();}
 cv.ondblclick=()=>{if(tool==='line'&&draft&&draft.v.length>1)finish(false);};
 const KEYS={v:'sel',p:'pan',z:'win',i:'inv',t:'trace',d:'line',n:'pt',y:'area'};
-addEventListener('keydown',e=>{const box=e.target.type==='checkbox'||e.target.type==='range';if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!box)return;const k=e.key.toLowerCase(),ctl=e.ctrlKey||e.metaKey,btn=e.target.tagName==='BUTTON'||e.target.tagName==='SUMMARY';
+addEventListener('keydown',e=>{const box=e.target.type==='checkbox'||e.target.type==='range';if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!box)return;const k=e.key.toLowerCase();if(rev.key(e,k))return;const ctl=e.ctrlKey||e.metaKey,btn=e.target.tagName==='BUTTON'||e.target.tagName==='SUMMARY';
   if(ctl){if(k==='z'){e.preventDefault();e.shiftKey?forward():back();}else if(k==='y'){e.preventDefault();forward();}return;}if(e.altKey)return;
   if(k==='escape'){if(tool==='sel'&&(sel||multi.size)){sel=null;multi.clear();inspect();draw();}cancel();}
   else if(k==='enter'&&draft&&!btn){e.preventDefault();tool==='trace'?traceKeep():tool==='line'&&finish(false);}
   else if(k==='backspace'&&draft){e.preventDefault();if(tool==='trace')traceBack();else{draft.v.pop();hintUp();draw();}}
   else if((k==='delete'||k==='backspace')&&(sel||multi.size))del();
   else if(k===' '&&!btn&&!box){e.preventDefault();if(!mods.space){mods.space=true;curs();}}
-  else if(k==='c'&&draft&&tool==='line')curve();else if(k==='f')fit();else if(k==='o')view3(!O.on);else if(k==='+'||k==='=')zoom(mid(),1.25);else if(k==='-')zoom(mid(),1/1.25);
+  else if(k==='c'&&draft&&tool==='line')curve();else if(k==='f')fit();else if(k==='r')rev.open();else if(k==='o')view3(!O.on);else if(k==='+'||k==='=')zoom(mid(),1.25);else if(k==='-')zoom(mid(),1/1.25);
   else if(KEYS[k])$$tool(KEYS[k]);});
 addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEventListener('blur',()=>{mods.space=false;});
 
@@ -1736,7 +1749,7 @@ function finish(cl){if(tool!=='line'||!draft)return;const L=draft.v[draft.v.leng
 
 /* ---------- edits ---------- */
 const snap=()=>{undo.push(JSON.stringify(F));if(undo.length>40)undo.shift();redo=[];$('undo').disabled=false;$('redo').disabled=true;};
-function swap(a,b){if(!a.length)return;b.push(JSON.stringify(F));F=JSON.parse(a.pop());sel=null;multi.clear();changed();inspect();}const back=()=>swap(undo,redo),forward=()=>swap(redo,undo);$('undo').onclick=back;$('redo').onclick=forward;
+function swap(a,b){if(!a.length)return;b.push(JSON.stringify(F));F=JSON.parse(a.pop());sel=null;multi.clear();changed();inspect();rev.undone();}const back=()=>swap(undo,redo),forward=()=>swap(redo,undo);$('undo').onclick=back;$('redo').onclick=forward;
 function changed(){dirty=true;lists();draw();auto.work();}
 function del(){if(!sel&&!multi.size)return;snap();F=F.filter(f=>f!==sel&&!multi.has(f));sel=null;multi.clear();changed();inspect();}
 function applyQ(){for(const f of F)if(!f.manual&&!f.forced)f.on=f.q>=minQ;}
@@ -1746,7 +1759,7 @@ let weakI=0;$('weak').onclick=()=>{const L=F.filter(f=>f.on&&!f.manual&&!f.force
 // things that disagree with each other, one entry for each curb or item
 const checks=()=>{const s=new Set();return F.filter(f=>{if(!f.check||f.manual)return false;const k=f.pair||f;if(s.has(k))return false;s.add(k);return true;});};let checkI=0;
 $('check').onclick=()=>{const L=checks();if(!L.length)return;const at=sel?L.findIndex(f=>f===sel||f.pair&&f.pair===sel.pair):-1;sel=L[at>=0?(at+1)%L.length:checkI++%L.length];multi.clear();goTo(sel.kind==='line'?sel.v[sel.v.length>>1]:sel);inspect();draw();};
-function lists(){{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+function lists(){rev.refresh();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   if(!ks.length&&!K.length){$('lays').textContent='Layers show here after Make topo.';return;}
   const row=(k,c,t,l,m)=>`<label class="lay"><input type="checkbox" data-l="${k}" ${hidden.has(k)?'':'checked'}><i style="background:${c}"></i><div><b>${t}</b><span>${l}</span></div><em>${m}</em></label>`;
   $('lays').className='';$('lays').innerHTML=ks.map(k=>row(k,colorOf(n[k][2]),`${k} · ${esc((STD.codes[k]||{n:k}).n)}`,X.layerOf(n[k][2]),n[k][1]===n[k][0]?n[k][0]:n[k][1]+' of '+n[k][0])).join('')+(K.length?row('contour','#d98e5a','Contours','C-SURF-EG-MAJR, C-SURF-EG-MINR',K.length):'')+'<p class="mut" style="margin-top:6px">Unticked layers are hidden and left out of the export.</p>';
@@ -1778,6 +1791,70 @@ $('xmore').onchange=e=>{const m=MORE[e.target.value];e.target.value='';if(!m)ret
 /* ---------- kept in this browser, so a refresh loses nothing ----------
    IndexedDB on this computer: 'scan' holds the files, 'work' the drawing and settings. Nothing is sent anywhere. */
 const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select[id]')].map(e=>e.id).concat('minq','qual');
+/* Review: one item at a time, with a small piece of the scan round it drawn in elevation, and the codes it could be. */
+function reviewTool(){
+const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
+const PICK={tree:'TDTR TCTR TSHRB TSTP UPP ULP TSGN TPST UTSL',pole:'UPP ULP UTPP UTSL UTS TSGN TFLG TPST UGP TDTR',ground:'TGS CHK STCB STMH SNMH WHYD WTNH WGV TSGN'};
+const LINE=[['curbs','RCFL RBCB RTOC TTW TBW'],['surface','RBIT RCED RWLK RDRC RDRA RMONO TGDN RBCL RWCL'],['buildings','BLD BGCR BDEC BCAN RSTP TPLTR'],['trees','UOHE UOHT'],['fences','TFNC RGR BHR THDG TBSH TRL'],['slopes','TOP TOE TMS TGB']];
+const R={on:false,q:[],i:0,az:0,snip:null,id:0,done:0,at:0};
+const get=()=>F.find(f=>f.id===R.q[R.i]);
+const spot=f=>f.kind==='line'?f.v[Math.min(f.v.length-1,R.at)]:f;
+const sort={pts:f=>f.kind==='point'&&f.code!=='TGS',lines:f=>f.kind==='line'&&f.grp!=='wire',tgs:f=>f.code==='TGS',all:f=>f.grp!=='wire'};
+const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find(q=>q[0]===s)||LINE[0])[1]:PICK[f.grp]||PICK.pole;return[...new Set([f.code,...l.split(' ')])].filter(c=>STD.codes[c]).slice(0,9);};
+function queue(first){const w=$('rvw').value,out=$('rvo').checked,again=$('rva').checked;const L=F.filter(f=>sort[w](f)&&(!f.manual||f===first)&&(f.on||out)&&(!f.ok||again)&&!hidden.has(f.code));
+  // least certain first; the curb lines that share one face are reviewed once each
+  L.sort((a,b)=>(a===first?-1:b===first?1:0)||!!b.check-!!a.check||a.q-b.q);R.q=L.map(f=>f.id);R.i=0;R.done=0;show();}
+function open(){if(!F.length)return;const s=sel;if(s)$('rvw').value=s.code==='TGS'?'tgs':s.kind==='line'?'lines':'pts';cancel();R.on=true;$('rev').hidden=false;$('review').setAttribute('aria-pressed',true);if(s){if(!s.on)$('rvo').checked=true;if(s.ok)$('rva').checked=true;}tab('');queue(s);$('rev').focus({preventScroll:true});}
+function close(){R.on=false;$('rev').hidden=true;$('review').setAttribute('aria-pressed',false);draw();cv.focus({preventScroll:true});}
+const okd=()=>new Set(F.filter(f=>f.ok).map(f=>f.id));
+function show(){const f=get();R.okd=okd();R.snip=null;$('rvm').hidden=!!f;$('rvb').hidden=!f;if(!f){$('rvn').textContent='';$('rvm').textContent=R.q.length?'That was the last one.':'Nothing here left to review. Change what to show, or tick Already reviewed.';paintBoth();return;}
+  if(f.kind==='line')R.at=R.pick===f.id?R.at:f.v.length>>1;R.pick=f.id;multi.clear();sel=f;const p=spot(f);
+  if(f.kind==='line'){const a=f.v[Math.max(0,R.at-1)],b=f.v[Math.min(f.v.length-1,R.at+1)];R.az=Math.atan2(b.x-a.x,b.y-a.y);}else R.az=0;
+  goTo(p);pan(0,-Math.min($('rev').offsetHeight/2,cv.clientHeight*.32));inspect();draw();text();ask();}
+function text(){const f=get();if(!f)return;const c=STD.codes[f.code]||{},left=R.q.length;$('rvn').textContent=`${R.i+1} of ${left}`;
+  $('rvc').innerHTML=`<b>${esc(f.code)}</b> ${esc(c.n||'')} <span class="mut">${X.layerOf(f)}${f.manual?'':', '+Math.round(f.q*100)+'% sure'}${f.info&&f.info.h?', '+f.info.h.toFixed(f.info.h<8?2:0)+' ft '+(f.kind==='line'?'face':'tall'):''}${f.on?'':', left out'}${f.ok?', reviewed':''}</span>${f.check?`<br><span class="late">${esc(f.check)}</span>`:''}`;
+  $('rvk').innerHTML=choices(f).map((k,i)=>`<button data-c="${k}" aria-pressed="${k===f.code}" title="${esc(STD.codes[k].n)} (${i+1})"><b>${i+1} ${k}</b><span>${esc(STD.codes[k].n)}</span></button>`).join('');$('rvk').querySelectorAll('button').forEach(b=>b.onclick=()=>code(b.dataset.c));
+  $('rvi').value='';$('rvi').setAttribute('list',f.kind==='line'?'dlL':'dlP');$('rvs').hidden=f.kind!=='line';}
+const size=()=>+$('rvz').value;
+function ask(){const f=get();if(!f)return;const p=spot(f);R.wait=true;paintBoth();if(D)send({m:'snip',id:++R.id,x:p.x,y:p.y,near:size()*.75,far:Math.max(size()*.75,20)});}
+function got(m){if(m.id!==R.id||!R.on)return;R.wait=false;R.snip=m;paintBoth();}
+/* one elevation: w ft across, looking along R.az, only what lies within deep ft of the item */
+function elevation(cv,w,deep,z0,name){const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(2,devicePixelRatio||1);if(!W)return;cv.width=W*r;cv.height=H*r;const g=cv.getContext('2d');g.scale(r,r);g.font='11px sans-serif';const f=get();if(!f)return;const say=t=>{g.fillStyle='#9fb0c4';g.fillText(t,10,20);};
+  if(!D){say('Open the scan to see its points here.');return;}if(!R.snip){say('Reading the points');return;}
+  const p=spot(f),s=W/w,X0=W/2,rx=Math.cos(R.az),ry=-Math.sin(R.az),lx=Math.sin(R.az),ly=Math.cos(R.az),Y=z=>H-(z-z0)*s,st=[.5,1,2,5,10,20,50].find(k=>k*s>17)||100;
+  g.lineWidth=1;for(let z=Math.ceil(z0/st)*st;Y(z)>0;z+=st){g.strokeStyle='#1b2a41';g.beginPath();g.moveTo(0,Y(z)+.5);g.lineTo(W,Y(z)+.5);g.stroke();g.fillStyle='#7f92aa';if(Y(z)>30&&Y(z)<H-18)g.fillText(z.toFixed(st<1?1:0),3,Y(z)-2);}
+  const{P,c,rgb}=R.snip,o=[],n=c.length;for(let i=0;i<n;i++){if(c[i]===2)continue;const x=P[i*3],y=P[i*3+1],u=x*rx+y*ry,d=x*lx+y*ly;if(Math.abs(u)<=w/2&&Math.abs(d)<=deep)o.push([d,u,P[i*3+2],i]);}
+  // far points first, and dimmer, so what stands in front is on top
+  o.sort((a,b)=>b[0]-a[0]);const k=Math.max(1.4,Math.min(4,s*.045));for(const[d,u,z,i]of o){const y=Y(z);if(y<0||y>H)continue;g.globalAlpha=.55+.45*(1-(d+deep)/(2*deep));g.fillStyle=rgb?`rgb(${rgb[i*3]},${rgb[i*3+1]},${rgb[i*3+2]})`:c[i]===1?'#d9a066':'#6fd08a';g.fillRect(X0+u*s-k/2,y-k/2,k,k);}g.globalAlpha=1;
+  // the item itself
+  g.strokeStyle='#f2b632';g.lineWidth=1.5;const y0=Y(p.z),top=f.kind==='point'&&f.info&&f.info.h?Y(p.z+f.info.h):y0-26;g.setLineDash([5,4]);g.beginPath();g.moveTo(X0,y0);g.lineTo(X0,Math.max(0,top));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X0,y0,4.5,0,7);g.stroke();
+  const tag=(t,x,y,a)=>{g.textAlign=a||'left';const q=g.measureText(t).width;g.fillStyle='#05090fcc';g.fillRect(a==='right'?x-q-3:x-3,y-11,q+6,15);g.fillStyle='#e9eef5';g.fillText(t,x,y);g.textAlign='left';};
+  tag(f.code,X0+9,y0-7);tag(name,6,14);g.strokeStyle='#e9eef5';g.lineWidth=2;const bar=[1,2,5,10,20].filter(k=>k*s<W*.35).pop()||1;g.beginPath();g.moveTo(W-10-bar*s,H-8);g.lineTo(W-10,H-8);g.stroke();tag(bar+' ft',W-10,H-14,'right');if(!o.length)tag('No points here',W/2-35,H/2);}
+function paintBoth(){const f=get(),a=$('rvA'),b=$('rvB');if(!R.on)return;const look='looking '+COMPASS[((Math.round(R.az/(Math.PI/4))%8)+8)%8];$('rvl').textContent=look;const z=f?spot(f).z:0,w=size();elevation(a,w,w/2,z-w*.14,w+' ft');
+  let t=f&&f.kind==='point'&&f.info&&f.info.h||0;if(R.snip&&f&&!t){const{P,c}=R.snip;for(let i=0;i<c.length;i++)if(c[i]!==2&&Math.hypot(P[i*3],P[i*3+1])<4)t=Math.max(t,P[i*3+2]-z);}t=Math.max(8,Math.min(130,t))*1.12;const wb=Math.max(t*(b.clientWidth/(b.clientHeight||1))*1.08,12);elevation(b,wb,Math.min(20,Math.max(w/2,8)),z-t*.05,'Whole height');}
+const next=n=>{if(!R.q.length)return;R.i=Math.max(0,Math.min(R.q.length,R.i+n));R.pick=0;show();};
+function mark(f,on){for(const q of f.kind==='line'&&f.pair&&f.check?F.filter(q=>q.pair===f.pair):[f])delete q.check;f.was=f.was||f.code;f.ok=f.forced=true;f.on=on;}
+function code(c){const f=get();if(!f)return;c=c.trim().toUpperCase();const n=STD.codes[c];if(!n||(f.kind==='line')!==!!n.l){$('rvt').textContent=`${c||'That'} is not a St Paul ${f.kind==='line'?'line':'point'} code.`;return;}snap();mark(f,true);if(c!==f.code){f.code=c;f.edited=true;hidden.delete(c);}step(f,'coded '+c);}
+function right(){const f=get();if(!f)return;snap();mark(f,true);step(f,f.code+' kept');}
+function wrong(){const f=get();if(!f)return;snap();mark(f,false);step(f,f.code+' left out');}
+function step(f,t){R.done++;$('rvt').textContent=`Last one ${t}. ${R.done} reviewed.`;changed();next(1);}
+function turn(a){R.az+=a;paintBoth();}
+/* true when the key was used here */
+function key(e,k){if(!R.on||e.ctrlKey||e.metaKey||e.altKey)return false;const btn=e.target.tagName==='BUTTON'&&(k==='enter'||k===' ');if(btn)return true;
+  if(k==='escape')close();else if(k==='enter')right();else if(k==='x')wrong();else if(k==='arrowright')next(1);else if(k==='arrowleft')next(-1);else if(k>='1'&&k<='9'){const c=get()&&choices(get())[k-1];if(c)code(c);}else return false;e.preventDefault();return true;}
+$('review').onclick=()=>R.on?close():open();$('rvx').onclick=close;$('rvy').onclick=right;$('rvd').onclick=wrong;$('rvp').onclick=()=>next(-1);$('rvf').onclick=()=>next(1);$('rvL').onclick=()=>turn(-Math.PI/4);$('rvR').onclick=()=>turn(Math.PI/4);
+$('rvz').onchange=ask;for(const i of['rvw','rvo','rva'])$(i).onchange=()=>queue();$('rvi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();code(e.target.value);$('rev').focus({preventScroll:true});}else if(e.key==='Escape'){e.target.value='';$('rev').focus({preventScroll:true});}};$('rvg').onclick=()=>code($('rvi').value);
+$('rvs').onclick=()=>{const f=get();if(f){R.at=(R.at+1)%f.v.length;show();}};
+for(const c of[$('rvA'),$('rvB')]){let x=null;c.onpointerdown=e=>{x=e.clientX;c.setPointerCapture(e.pointerId);};c.onpointermove=e=>{if(x!=null){turn((e.clientX-x)*.012);x=e.clientX;}};c.onpointerup=c.onpointercancel=()=>{x=null;};}
+new ResizeObserver(()=>paintBoth()).observe($('rvA'));
+return{open,close,got,key,state:R,get,
+  // after undo the same items are looked up again; after a new cloud there is nothing to review
+  refresh(){$('review').disabled=!F.length;if(!R.on)return;if(!F.length)close();else if(!get()&&R.i<R.q.length)queue();else text();},
+  // undo goes back to the item it undid, redo goes on past the one it did again
+  undone(){if(!R.on)return;const now=okd(),i=R.q.findIndex(id=>R.okd.has(id)&&!now.has(id)),j=R.q.findIndex(id=>!R.okd.has(id)&&now.has(id));if(i>=0){R.i=i;R.done=Math.max(0,R.done-1);$('rvt').textContent='Undone.';}else if(j>=0){R.i=j+1;R.done++;}R.pick=0;show();}};
+}
+
+const rev=reviewTool();
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
   async run(mode,f){const d=await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
@@ -1802,6 +1879,6 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();auto.offer();window.CSTP={get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;}};
+boot();auto.offer();window.CSTP={get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;}};
 })();
 </script></body></html>
