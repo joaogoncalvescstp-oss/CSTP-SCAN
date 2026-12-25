@@ -16,13 +16,22 @@ A file over the point limit is thinned evenly. Use **Set area** to load every po
 
 | Item | Codes | Layer |
 |---|---|---|
-| Curbs | RBCB, RCFL | V-ROAD-CURB-BOC, V-ROAD-CURB-FL |
+| Curbs | RBCB, RCFL, RTOC, RBTC, RAMP | V-ROAD-CURB-BOC, V-ROAD-CURB-FL, V-ROAD-TOC, V-ROAD-TOC-ASPH, V-SWLK-RAMP |
+| Road edges | RBIT, RCED, RBRK, RGED, RTW | V-ROAD-ASPH-EDGE, V-ROAD-EGSH, V-ROAD-PAVR-EDGE, V-ROAD |
+| Center lines | RBCL, RCCL, RPCL, RGCL, RWCL | V-ROAD-CNTR, V-ROAD-EGSW |
+| Driveways | RDRA, RDRC, RDRB, RDRG | V-DRIV-ASPH, V-DRIV-CONC, V-DRIV |
+| Walks | RWLK, RWBK, RMONO | V-SWLK, V-SWLK-PAVR, V-ROAD-EGSW |
+| Fences and rails | TFNC, RGR, BHR | V-SITE-FENC-LINE, V-ROAD-GRAL, V-BLDG-HRAL |
+| Plants | THDG, TBSH, TRL, TGDN, TPLTR | V-VEGE-HDGE, V-VEGE-BUSH, V-VEGE-TREE, V-VEGE-GRDN, V-VEGE-PLTR |
+| Structures | RSTP, BDEC, BCAN, BGCR, RR, TWE | V-SWLK-STEP, V-BLDG-DECK, V-BLDG-OVHD, V-BLDG-OTLN, V-RAIL-TRAK, V-WATR-EDGE |
+| Bridges | OBDK, OABT, OPRP, OPIR, OCOL | V-BRDG-DECK, V-BRDG-ABUT, V-BRDG-PRPT, V-BRDG-PIER, V-BRDG-COLM |
+| Locate paint | UEL, UGAS, UTEL, WML, SANL, WIRL | V-UTIL-... |
 | Walls | TTW, TBW | V-WALL-TOP, V-WALL-BOTM |
-| Slope breaks | TOP, TOE | V-BRKL-TOP, V-BRKL-TOE |
+| Slope breaks | TOP, TMS, TOE, TGB | V-BRKL-TOP, V-BRKL-MID, V-BRKL-TOE, V-BRKL |
 | Buildings | BLD | V-BLDG-OTLN |
 | Trees | TDTR, TCTR | V-NODE-TREE-SYMB |
 | Power and light poles | UPP, ULP | V-NODE-POLE-SYMB |
-| Overhead lines | UOHE | V-UTIL-ELEC-OVHD |
+| Overhead lines | UOHE, UOHT | V-UTIL-ELEC-OVHD, V-UTIL-TELE-OVHD |
 | Ground shots | TGS | V-NODE-TOPO-MRKR |
 | Contours | (DXF only) | C-SURF-EG-MAJR, C-SURF-EG-MINR |
 
@@ -32,7 +41,11 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 ## Limits
 
-- It does **not** find sidewalk or pavement edges without a height step, striping, signs, hydrants, manholes, valves or fences. Draw or add those.
+- 56 of the 82 line codes are found. The app lists the other 26 under **Line codes it cannot find**: most bridge parts, pavement joints, tile walks, notes, and codes that look the same as another one in a scan.
+- It does **not** find signs, hydrants, manholes or valves. Add those.
+- Walk, driveway and pavement edges need intensity or colour. Brick, gravel, garden beds and locate paint need colour.
+- Buried lines are found only where locate paint shows in a dense colour scan. Their elevation is the ground.
+- Fences, rails, steps, ramps, track and planters need a dense scan, about 6 points per square foot or more. In a sparse aerial scan, walks, driveways, brush and fences are mostly left out by the confidence setting; they show dashed.
 - An aerial scan shows the roof edge, not the wall. BLD and UOHE elevations are at the ground.
 - Trunk size needs a dense ground-level scan. Species is never known. Deciduous or coniferous is a guess from crown shape.
 - Aerial lidar at a few points per square foot gives approximate curbs, and misses some poles and wires.
@@ -42,6 +55,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
+    node test/lines.js 1                         # line codes: scenes 1, 1i (no colour), 2, 3, 4
     node test/facade.js                          # street-level building walls
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv

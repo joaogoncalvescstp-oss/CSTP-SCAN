@@ -247,8 +247,8 @@ function sharpen(D){D=D.slice();const n0=D.length;for(let g=0;g<20;g++){let bi=-
 function line(code,D,P,x){return Object.assign({kind:'line',code,v:codeVerts(D,P),closed:false},x);}
 
 /* ---------- slope breaks ---------- */
-function findBreaks(c,S,P,say,edges){
-  say('Tracing top and toe of slopes');const cs=Math.max(1.5,S.gs*1.2),b={x0:S.dem.x0,y0:S.dem.y0,x1:S.dem.x0+S.dem.nx*S.dem.cs,y1:S.dem.y0+S.dem.ny*S.dem.cs};
+function findBreaks(c,S,P,say,edges,tgb){
+  say(tgb?'Tracing grade breaks':'Tracing top and toe of slopes');const cs=Math.max(1.5,S.gs*1.2),b={x0:S.dem.x0,y0:S.dem.y0,x1:S.dem.x0+S.dem.nx*S.dem.cs,y1:S.dem.y0+S.dem.ny*S.dem.cs};
   let g=new Grid(b,cs);for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++)g.v[j*g.nx+i]=S.dem.bil(g.cx(i),g.cy(j));g=gauss(g,2.5);
   const nx=g.nx,ny=g.ny,GX=g.like(),GY=g.like(),out=[];
   for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;GX.v[k]=(g.v[k+1]-g.v[k-1])/(2*cs);GY.v[k]=(g.v[k+nx]-g.v[k-nx])/(2*cs);}
@@ -258,14 +258,15 @@ function findBreaks(c,S,P,say,edges){
     for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i,x=g.cx(i),y=g.cy(j),gx=GX.v[k],gy=GY.v[k],h=hyp(gx,gy);if(h<.03||S.away.at(x,y)>6+2*S.gs)continue;
       const xx=(g.v[k+1]-2*g.v[k]+g.v[k-1])/cs/cs,yy=(g.v[k+nx]-2*g.v[k]+g.v[k-nx])/cs/cs,xy=(g.v[k+nx+1]-g.v[k+nx-1]-g.v[k-nx+1]+g.v[k-nx-1])/(4*cs*cs);
       K.v[k]=Math.max(0,sg*(gx*gx*xx+2*gx*gy*xy+gy*gy*yy)/(h*h));}
-    const T=traceRidges(K,GX,GY,{hi:.03,lo:.013,gap:6,minLen:20,snap:2.2,clear:5});
+    const T=traceRidges(K,GX,GY,tgb?{hi:.014,lo:.006,gap:6,minLen:30,snap:2.2,clear:8}:{hi:.03,lo:.013,gap:6,minLen:20,snap:2.2,clear:5});
     for(let t of T){t=smoothPath(resample(t,2),4,2,[0,1]);const N=normals(t);
       const ok=t.map((p,i)=>{const ux=-sg*0+N[i][0]*sg,uy=N[i][1]*sg;                      // toward the steep side: up from a toe, down from a top
         const z0=g.bil(p[0],p[1]),z1=g.bil(p[0]+ux*8,p[1]+uy*8),z2=g.bil(p[0]-ux*8,p[1]-uy*8);
+        if(tgb){const u=Math.abs(z1-z0)/8;return u>=.09&&u<P.breakSlope*1.15&&Math.abs((z1-z0)/8-(z0-z2)/8)>=.075&&dn.at(p[0],p[1])>7&&!(S.nb&&S.nb.at(p[0],p[1])<8);}
         return Math.abs(z1-z0)/8>=P.breakSlope&&Math.abs(z1-z0)>=2*Math.abs(z0-z2)&&dn.at(p[0],p[1])>4;});
       let i=0;while(i<t.length){if(!ok[i]){i++;continue;}let e=i,m=0,j=i;while(j+1<t.length&&m<=4){j++;if(ok[j]){e=j;m=0;}else m++;}
-        if((e-i)*2>=P.minBreak){const D=t.slice(i,e+1).map(p=>[p[0],p[1],S.dem.bil(p[0],p[1])]);
-          out.push(line(code,smoothPath(D,3,2,[2]),{...P,tol:Math.max(.5,P.tol*2.5),ztol:Math.max(.25,P.ztol*2),maxShot:50},{grp:'slope',q:.6,info:{len:(e-i)*2}}));}
+        if((e-i)*2>=(tgb?Math.max(40,P.minBreak):P.minBreak)){const D=t.slice(i,e+1).map(p=>[p[0],p[1],S.dem.bil(p[0],p[1])]);
+          out.push(line(tgb?'TGB':code,smoothPath(D,3,2,[2]),{...P,tol:Math.max(.5,P.tol*2.5),ztol:Math.max(.25,P.ztol*2),maxShot:50},{grp:'slope',q:tgb?(S.dens<2?.25:.45):.6,info:{len:(e-i)*2}}));}
         i=e+1;}}}
   return out;}
 
@@ -291,7 +292,7 @@ function dpRing(P,tol){if(P.length<5)return P;let a=0,b=0,m=0;for(let i=1;i<P.le
   return half(P.slice(a,b+1)).slice(0,-1).concat(half(P.slice(b).concat([P[0]])).slice(0,-1));}
 function findBuildings(c,b,S,P,say){
   say('Outlining buildings');const up=S.up,dA=density(c,b,up)||.1,cs=clamp(1.15/Math.sqrt(dA),.75,3),hg=new Float32Array(c.n),hi=[];let n6=0;
-  for(const i of up){hg[i]=c.z[i]-S.dem.bil(c.x[i],c.y[i]);if(hg[i]>=P.bldgMinH&&hg[i]<400){hi.push(i);if(c.C[i]===6)n6++;}}
+  for(const i of up){hg[i]=c.z[i]-S.dem.bil(c.x[i],c.y[i]);if(hg[i]>=P.bldgMinH&&hg[i]<400){hi.push(i);if(c.C[i]===6&&!P.low&&!P.c17)n6++;}}
   const use6=n6>200,roofPts=new Uint8Array(c.n);S.hg=hg;S.roof=roofPts;S.bmask=null;if(!hi.length)return[];
   const src=use6?hi.filter(i=>c.C[i]===6):hi,I=new Index(c,b,cs,src),g=I.g,nx=g.nx,ny=g.ny;let m=new Uint8Array(nx*ny);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(I.s[k+1]===I.s[k])continue;if(use6){m[k]=1;continue;}
@@ -347,17 +348,21 @@ function findBuildings(c,b,S,P,say){
 function bigMin(a){let m=Infinity;for(const v of a)if(v<m)m=v;return[m];}
 function bigMax(a){let m=-Infinity;for(const v of a)if(v>m)m=v;return m;}
 
+// straight thin strips in a cell mask, each followed to its ends
+function strips(g,m,o){const cs=g.cs,nx=g.nx,ny=g.ny;
+  const used=new Uint8Array(m.length),out=[];
+  for(let s=0;s<m.length;s++){if(!m[s]||used[s])continue;const X=s%nx,Y=(s/nx)|0,L=[];for(let q=-o.win;q<=o.win;q++)for(let p=-o.win;p<=o.win;p++){const a=X+p,d=Y+q;if(a>=0&&d>=0&&a<nx&&d<ny&&m[d*nx+a]&&!used[d*nx+a])L.push([a,d]);}
+    if(L.length<8)continue;const pca=Q=>{let x=0,y=0;for(const p of Q){x+=p[0];y+=p[1];}x/=Q.length;y/=Q.length;let a=0,d=0,e=0;for(const p of Q){a+=(p[0]-x)**2;d+=(p[1]-y)**2;e+=(p[0]-x)*(p[1]-y);}const t=.5*Math.atan2(2*e,a-d),r=Math.sqrt((a-d)**2/4+e*e);return{x,y,t,s:Math.sqrt(Math.max(0,(a+d)/2-r)/Q.length),l:Math.sqrt(((a+d)/2+r)/Q.length)};};
+    let f=pca(L);if(f.s>o.sd||f.l<.44*o.win)continue;let Q=[];
+    for(let it=0;it<4;it++){Q=[];const ux=Math.cos(f.t),uy=Math.sin(f.t);for(const sg of[1,-1]){let gap=0;for(let r=sg>0?0:1;gap<o.gap&&r<4000;r++){let hit=false;for(let w=-o.half-1;w<=o.half+1;w++){const a=Math.round(f.x+sg*r*ux-w*uy),d=Math.round(f.y+sg*r*uy+w*ux);if(a>=0&&d>=0&&a<nx&&d<ny&&m[d*nx+a]&&!used[d*nx+a]){Q.push([a,d]);hit=true;}}gap=hit?0:gap+1;}}if(Q.length<8)break;f=pca(Q);}
+    if(Q.length<8)continue;const ux=Math.cos(f.t),uy=Math.sin(f.t),T=Q.map(p=>(p[0]-f.x)*ux+(p[1]-f.y)*uy),t0=Math.min(...T),t1=Math.max(...T);for(const p of Q)used[p[1]*nx+p[0]]=1;
+    if((t1-t0)*cs<o.min||f.s>o.sd+.1)continue;out.push({p:[t0,t1].map(t=>[g.x0+(f.x+t*ux+.5)*cs,g.y0+(f.y+t*uy+.5)*cs]),s:f.s*cs});}
+  return out;}
 /* walls seen from the ground (tripod / mobile scans): vertical, straight strips of points */
 function findFacades(c,b,S,P,have){const cs=.5,g=new Grid(b,cs);if(g.v.length>30e6||S.dens<8)return[];const bits=new Uint32Array(g.v.length),hg=S.hg;
   for(const i of S.up){const h=hg[i];if(h<1||h>17||S.roof[i])continue;const k=g.k(c.x[i],c.y[i]);bits[k]|=1<<Math.floor(h-1);}
   const pc=v=>{let n=0;while(v){v&=v-1;n++;}return n;},nx=g.nx,ny=g.ny,m=new Uint8Array(bits.length);for(let k=0;k<bits.length;k++)if(bits[k]&&pc(bits[k])>=7)m[k]=1;
-  const used=new Uint8Array(m.length),out=[];
-  for(let s=0;s<m.length;s++){if(!m[s]||used[s])continue;const X=s%nx,Y=(s/nx)|0,L=[];for(let q=-5;q<=5;q++)for(let p=-5;p<=5;p++){const a=X+p,d=Y+q;if(a>=0&&d>=0&&a<nx&&d<ny&&m[d*nx+a]&&!used[d*nx+a])L.push([a,d]);}
-    if(L.length<8)continue;const pca=Q=>{let x=0,y=0;for(const p of Q){x+=p[0];y+=p[1];}x/=Q.length;y/=Q.length;let a=0,d=0,e=0;for(const p of Q){a+=(p[0]-x)**2;d+=(p[1]-y)**2;e+=(p[0]-x)*(p[1]-y);}const t=.5*Math.atan2(2*e,a-d),r=Math.sqrt((a-d)**2/4+e*e);return{x,y,t,s:Math.sqrt(Math.max(0,(a+d)/2-r)/Q.length),l:Math.sqrt(((a+d)/2+r)/Q.length)};};
-    let f=pca(L);if(f.s>.9||f.l<2.2)continue;let Q=[];
-    for(let it=0;it<4;it++){Q=[];const ux=Math.cos(f.t),uy=Math.sin(f.t);for(const sg of[1,-1]){let gap=0;for(let r=sg>0?0:1;gap<6&&r<600;r++){let hit=false;for(let w=-2;w<=2;w++){const a=Math.round(f.x+sg*r*ux-w*uy),d=Math.round(f.y+sg*r*uy+w*ux);if(a>=0&&d>=0&&a<nx&&d<ny&&m[d*nx+a]&&!used[d*nx+a]){Q.push([a,d]);hit=true;}}gap=hit?0:gap+1;}}if(Q.length<8)break;f=pca(Q);}
-    if(Q.length<8)continue;const ux=Math.cos(f.t),uy=Math.sin(f.t),T=Q.map(p=>(p[0]-f.x)*ux+(p[1]-f.y)*uy),t0=Math.min(...T),t1=Math.max(...T);for(const p of Q)used[p[1]*nx+p[0]]=1;
-    if((t1-t0)*cs<P.minFacade||f.s>1)continue;out.push([t0,t1].map(t=>[g.x0+(f.x+t*ux+.5)*cs,g.y0+(f.y+t*uy+.5)*cs]));}
+  const out=strips(g,m,{win:5,half:1,sd:.9,gap:6,min:P.minFacade}).map(o=>o.p);
   // meet neighbouring walls at their corner
   for(let a=0;a<out.length;a++)for(let q=a+1;q<out.length;q++){const A=out[a],B=out[q],d1=[A[1][0]-A[0][0],A[1][1]-A[0][1]],d2=[B[1][0]-B[0][0],B[1][1]-B[0][1]],cr=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(cr)<.3*hyp(...d1)*hyp(...d2))continue;
     const t=((B[0][0]-A[0][0])*d2[1]-(B[0][1]-A[0][1])*d2[0])/cr,p=[A[0][0]+t*d1[0],A[0][1]+t*d1[1]];const ia=hyp(p[0]-A[0][0],p[1]-A[0][1])<hyp(p[0]-A[1][0],p[1]-A[1][1])?0:1,ib=hyp(p[0]-B[0][0],p[1]-B[0][1])<hyp(p[0]-B[1][0],p[1]-B[1][1])?0:1;
@@ -472,7 +477,7 @@ function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[
 
 /* ---------- 5. ground shots and contours ---------- */
 function groundShots(c,b,S,P,feats){const st=P.shotGrid,out=[];if(!(st>0))return out;const near=new Grid(b,1);
-  for(const f of feats){if(f.kind!=='line'||f.code==='UOHE')continue;const V=f.closed?f.v.concat([f.v[0]]):f.v;for(let i=1;i<V.length;i++){const a=V[i-1],q=V[i],m=Math.ceil(hyp(q.x-a.x,q.y-a.y))+1;for(let t=0;t<=m;t++)near.v[near.k(a.x+(q.x-a.x)*t/m,a.y+(q.y-a.y)*t/m)]=1;}}
+  for(const f of feats){if(f.kind!=='line'||f.grp==='wire'||f.code==='TRL')continue;const V=f.closed?f.v.concat([f.v[0]]):f.v;for(let i=1;i<V.length;i++){const a=V[i-1],q=V[i],m=Math.ceil(hyp(q.x-a.x,q.y-a.y))+1;for(let t=0;t<=m;t++)near.v[near.k(a.x+(q.x-a.x)*t/m,a.y+(q.y-a.y)*t/m)]=1;}}
   const d=distTo(near,i=>near.v[i]>0),keep=Math.min(4,st*.2);
   // lined up on even coordinates, like a staked grid
   const X0=Math.ceil((b.x0+c.ox)/st)*st-c.ox,Y0=Math.ceil((b.y0+c.oy)/st)*st-c.oy;
@@ -494,7 +499,7 @@ function thin(Q,tol){const keep=new Uint8Array(Q.length);keep[0]=keep[Q.length-1
 
 /* ---------- run everything ---------- */
 const DEFAULTS={ground:'auto',maxBldg:120,slope:.15,curbs:true,curbMin:.22,wallMin:1.1,curbTop:.5,minCurb:15,minWall:8,bridge:30,tol:.12,ztol:.08,maxShot:50,
-  breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,poleMinH:14,wires:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
+  breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,poleMinH:14,wires:true,surface:true,marks:true,fences:true,structures:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
 function extract(c,opt,say){const P={...DEFAULTS,...opt};say=say||(()=>{});const t0=Date.now(),b=c.b=bounds(c),G=classifyGround(c,b,P,say);say('Building the surface');
   const S=surface(c,b,G.cls);S.hg=new Float32Array(c.n);let F=[],note=[];
   if(P.curbs){if(S.dens<.25)note.push('Ground points are too sparse to trace curbs ('+S.dens.toFixed(2)+' per sq ft).');else{F=findEdges(c,S,P,say);if(S.dens<4)note.push('Curbs and walls come from a sparse surface ('+S.dens.toFixed(1)+' ground points per sq ft). Treat their position as approximate and check them.');}}
@@ -508,6 +513,9 @@ function extract(c,opt,say){const P={...DEFAULTS,...opt};say=say||(()=>{});const
   if(P.poles)for(const p of poles){const pw=p.spans>0||p.row;F.push({kind:'point',code:pw?'UPP':'ULP',x:p.x,y:p.y,z:gz(p.x,p.y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}});}
   if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
   if(P.trees)for(const t of findTrees(c,b,S,P,W,poles,say)){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
+  {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
+    const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
+    F=L.run(c,b,S,P,F,{W,poles,chains,trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}
   say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));say('Drawing contours');const K=contours(b,S,P);
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});
   return{features:F,contours:K,note,stats:{n:c.n,ground:S.ids.length,dens:G.dAll,gdens:S.dens,useCls:G.useCls,ms:Date.now()-t0,area:(b.x1-b.x0)*(b.y1-b.y0)},S,cls:G.cls};}

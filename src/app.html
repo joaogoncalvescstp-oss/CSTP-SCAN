@@ -18,7 +18,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 #sec{width:100%;height:170px;background:#05090f;border:1px solid var(--ln);border-radius:6px}.warn{border:1px solid #6b5420;background:#2f2710;border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}.err{border-color:#7c3a31;background:#351814}
 .tabs{display:none}@media(max-width:1000px){body{grid-template:auto auto 1fr/1fr}aside{grid-row:3;grid-column:1;z-index:3;display:none;border:0!important}aside.on{display:block}main{grid-row:3;grid-column:1}.tabs{display:flex;gap:6px;padding:6px 10px;background:#0b1422;border-bottom:1px solid var(--ln)}.tabs button{flex:1;justify-content:center;min-height:42px}.bar button{min-height:42px}header{padding:8px 10px}h1 small{display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small>point cloud to topo · build 1</small></h1>
+<header><h1>CSTP Scan<small>point cloud to topo · build 2</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.xyz,.txt,.csv,.pts,.asc" hidden></label>
 <button class="main" id="run" disabled>Make topo</button><span style="flex:1"></span>
 <button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><button id="xrep" disabled>Export report</button></header>
@@ -30,6 +30,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 <button id="reload" disabled>Reload with these</button><p class="mut" style="margin-top:8px">A bigger file is thinned evenly. Draw an area to load every point inside it.</p></details>
 <h2>What to extract</h2><div id="what"></div>
 <details><summary>Fine tuning</summary><div id="tune"></div></details>
+<details><summary>Line codes it cannot find</summary><p class="mut">Pick these with Draw line. A scan does not show them, or nothing in it tells them apart.</p><p class="mut"><b>Bridge parts:</b> OAPR, OAPS, OARC, OBDR, OBEM, OBRG, OCAP, OCBL, OEXP, OFTG, OGRD, OMDL, OPIL, ORBR, ORIP, OSET, OWW<br><b>Pavement:</b> RJNT, RTILE<br><b>Same line as another code:</b> RLTC, RRTC and RGTC (found as RTOC), UFO and UCATV (found as UTEL), STL (found as SANL)<br><b>Your own note:</b> MISCL</p><p class="mut">Buried lines are only found where locate paint shows in a colour scan.</p></details>
 <h2>Export</h2><div class="row"><label for="start">First point number</label><input id="start" type="number" min="1" value="1000"></div><div class="row"><label for="scale">Drawing scale 1" =</label><select id="scale"><option>10</option><option selected>20</option><option>30</option><option>40</option><option>50</option><option>100</option></select></div>
 <label class="chk"><input type="checkbox" id="oflat">DXF lines as 2D with true arcs</label><label class="chk"><input type="checkbox" id="osym" checked>DXF symbols and labels</label><label class="chk"><input type="checkbox" id="onum">DXF point numbers</label><label class="chk"><input type="checkbox" id="overt">DXF nodes on line shots</label><label class="chk"><input type="checkbox" id="ohead">Header row in the CSV</label>
 <p class="mut">Lines are 3D unless you choose 2D. In Civil 3D, import the CSV as PNEZD (comma) and the city description keys turn it into styled COGO points. If you do that, untick DXF symbols so points are not doubled.</p>
