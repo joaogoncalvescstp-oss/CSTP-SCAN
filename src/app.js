@@ -6,7 +6,7 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 let send;const boot=()=>{const go=(post)=>CSTPWorker(post,(()=>{let p;return()=>p=p||createLazPerf({wasmBinary:b64(LAZ_WASM)});})());
-  const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPTiles,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
+  const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPTiles,CSTPPano,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
   const inline=()=>{let h;send=async d=>{if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';let P;const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>P=P||createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();inline();if(pendingMsg)send(pendingMsg);}else fail(e.message);};send=d=>{pendingMsg=d;w.postMessage(d);};}catch(e){inline();}};
@@ -31,13 +31,14 @@ function on(m){
     const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy],ram=c[0]>380000&&c[0]<720000&&c[1]>60000&&c[1]<300000;
     note(i.unsupported?`This file uses ${i.unsupported}, which the app cannot convert. The numbers were used as they are, so check the position.`:i.units==='unknown'?'This file does not say its units or position. The numbers were used as feet. If they are metres, open Position and size, choose Local metres, and reload.':ram?'':'These coordinates are outside Ramsey County. Check Position and size before you rely on the location.');
     $('color').querySelector('[value=rgb]').disabled=!D.rgb;if(D.rgb)$('color').value='rgb';else if(['rgb','shade'].includes($('color').value))$('color').value='z';$('color').querySelector('[value=shade]').disabled=true;$('gl').hidden=true;$('gonly').checked=false;
-    $('run').disabled=$('reload').disabled=false;fit();lists();stepsUp();if(kept){if(kept.view)Object.assign(V,kept.view);if(kept.ground)send({m:'extract',opt:{...opts(),groundOnly:true,best:true}});else auto.on=true;}else{auto.on=true;auto.scan();auto.work();}}
+    $('run').disabled=$('reload').disabled=false;fit();lists();stepsUp();pho.stations(m.stations,!!kept,i.stride);if(kept){if(kept.view)Object.assign(V,kept.view);if(kept.ground)send({m:'extract',opt:{...opts(),groundOnly:true,best:true}});else auto.on=true;}else{auto.on=true;auto.scan();auto.work();}}
   else if(m.m==='ground'){busy();ground(m);$('color').querySelector('[value=shade]').disabled=false;$('gl').hidden=false;if($('color').value==='z')$('color').value='shade';auto.on=true;lists();draw();}
   else if(m.m==='done'&&m.step!=='all')stepDone(m);
   else if(m.m==='points'){if(D&&m.gen===D.gen)gotPoints(m.list);}
   else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one'):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
     note(m.note.join(' '));lists();stepsUp();inspect();draw();auto.work();if(tool==='trace'&&draft)traceGo();cv.focus({preventScroll:true});}
   else if(m.m==='snip')rev.got(m);
+  else if(['around','photo','ray','spot'].includes(m.m))pho.got(m);
   else if(m.m==='section'&&m.id===secReq)drawSection(m);
   else if(m.m==='trace'){if(tool==='trace'&&m.id===tr.id){tr.wait=false;tr.res=m.r.error?null:m.r;tr.err=m.r.error||'';hintUp();draw();}}
   else if(m.m==='more'){busy();const G=new Map();for(const f of m.r.feats){const k=f.pair||0;G.has(k)?G.get(k).push(f):G.set(k,[f]);}const have=F.filter(isEdge),add=[];for(const g of G.values()){if(covered(g[0],have,2.5)>.4)continue;const k='m'+nid;for(const f of g){f.pair=k;f.id=nid++;f.on=f.q>=minQ;f.forced=f.on;f.more=true;add.push(f);}}
@@ -54,7 +55,7 @@ $('tune').innerHTML='<label class="mut" for="ground">Ground points</label><selec
 const num=(i,d)=>{const v=parseFloat($(i).value);return Number.isFinite(v)?v:d;};
 const opts=()=>{const o={ground:$('ground').value,shotGrid:num('t_shotGrid',0),contour:num('t_contour',0),minQ};for(const w of WHAT)o[w[0]]=$('w_'+w[0]).checked;for(const t of TUNE)o[t[0]]=num('t_'+t[0],t[2]);if(o.shotGrid)o.shotGrid=Math.max(2,o.shotGrid);if(o.contour)o.contour=Math.max(.1,o.contour);o.tol=Math.max(.02,o.tol);o.edgeH=Math.max(.05,o.edgeH);o.maxShot=Math.max(3,o.maxShot);return o;};
 let keepWork=false;
-function load(fs){if(fs)files=[...fs];if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip}});}
+function load(fs){if(fs){const p=[...fs].filter(f=>/\.(jpe?g|png)$/i.test(f.name));if(p.length)pho.add(p);fs=[...fs].filter(f=>!p.includes(f));if(!fs.length)return;files=fs;}if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip}});}
 const safe=()=>!dirty||!F.length||confirm('This clears the current topo. Save work first if you need it. Continue?');
 $('file').onchange=e=>{if(e.target.files.length&&safe()){clip=null;load(e.target.files);}e.target.value='';};$('reload').onclick=()=>{if(safe())load();};
 document.querySelectorAll('label.btn[tabindex]').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.querySelector('input').click();}});
@@ -131,6 +132,7 @@ function paint(){raf=0;const W=cv.width/dpr,H=cv.height/dpr;cx.setTransform(1,0,
       if(ZS>4&&f.code==='TGS'){cx.font='11px sans-serif';cx.fillText(f.z.toFixed(2),q[0]+5,q[1]+4);}}}
   cx.globalAlpha=1;const poly=(P,c,close)=>{cx.strokeStyle=c;cx.lineWidth=2;cx.beginPath();P.forEach((p,i)=>{const q=px(p[0],p[1],p[2]);i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]);});if(close)cx.closePath();cx.stroke();};
   if(draft){if(tool==='line'){const f={kind:'line',v:draft.v,closed:false};poly(X.path(f),'#f2b632');}else if(tool==='trace'){cx.lineWidth=2;for(const f of tr.res?tr.res.feats:[]){const Q=X.path(f);cx.strokeStyle='#000a';cx.lineWidth=5;poly(Q,'#000c');poly(Q,f.code==='RCFL'||f.code==='TBW'?'#ffd75e':'#f2b632');}}else poly(draft.v.map(v=>[v.x,v.y,v.z]),'#f2b632',tool==='area'&&draft.v.length>2);cx.fillStyle='#f2b632';for(const v of draft.v){const q=px(v.x,v.y,v.z);if(tool==='trace'){cx.beginPath();cx.arc(q[0],q[1],5,0,7);cx.lineWidth=2;cx.strokeStyle='#0b1422';cx.fill();cx.stroke();}else cx.fillRect(q[0]-3,q[1]-3,6,6);}if(hover&&draft.v.length&&tool!=='trace'&&!(tool==='inv'&&draft.v.length>1)){const l=draft.v[draft.v.length-1];cx.setLineDash([5,5]);poly([[l.x,l.y,l.z],hover],'#f2b632');cx.setLineDash([]);}}
+  pho.map();if(pho.state.on)pho.redraw2();
   if(B&&D&&!O.on){const t=[1,2,5,10,20,50,100,200,500,1000].find(v=>v*V.s>60)||1000;cx.fillStyle='#e9eef5';cx.fillRect(12,H-10,t*V.s,2);cx.font='12px sans-serif';cx.fillText(t+' ft',12,H-15);}}
 $('color').onchange=()=>{planKey='';cloudKey='';tilesPlan();draw();};$('gonly').onchange=draw;$('scale').onchange=draw;
 const zAt=(x,y)=>{if(!DEM)return null;const u=(x-DEM.x0)/DEM.cs-.5,v=(y-DEM.y0)/DEM.cs-.5;if(!(u>=0&&v>=0&&u<DEM.nx-1&&v<DEM.ny-1))return null;const i=u|0,j=v|0,a=u-i,b=v-j,o=j*DEM.nx+i,z=DEM.v;return z[o]*(1-a)*(1-b)+z[o+1]*a*(1-b)+z[o+DEM.nx]*(1-a)*b+z[o+DEM.nx+1]*a*b;};
@@ -162,29 +164,31 @@ function pan(x,y){if(O.on){O.ox+=x;O.oy+=y;}else{V.x+=x;V.y+=y;}}
 function zoom(m,k){const s=sc();k=Math.max(.02/s,Math.min(400/s,k));if(O.on){const c=mid(),x=m[0]-c[0]-O.ox,y=m[1]-c[1]-O.oy;O.s*=k;O.ox=m[0]-c[0]-x*k;O.oy=m[1]-c[1]-y*k;}else{V.x=m[0]-(m[0]-V.x)*k;V.y=m[1]-(m[1]-V.y)*k;V.s*=k;}moving=1;settle();draw();}
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(at(e),Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));},{passive:false});
 $('zin').onclick=()=>zoom(mid(),1.25);$('zout').onclick=()=>zoom(mid(),1/1.25);
-function click(p,add){const w=wx(...p);if(tool==='sel'){const f=pick(...p);if(add){if(sel){multi.add(sel);sel=null;}if(f)multi.has(f)?multi.delete(f):multi.add(f);if(multi.size===1){sel=[...multi][0];multi.clear();}}else{multi.clear();sel=f;}inspect();draw();return;}if(!D&&!(tool==='inv'&&F.length)||tool==='pan'||tool==='win')return;
-  if(tool==='trace'){traceClick(w,p);return;}if(tool==='inv'&&draft&&draft.v.length>1)draft=null;
-  if(tool==='pt'){const c=codeIn('P');if(!c)return;const z=zAt(...w);snap();F.push(sel={kind:'point',code:c,x:w[0],y:w[1],z:z==null?0:z,on:true,q:1,manual:true,id:nid++,info:{},grp:'manual'});changed();inspect();return;}
+function click(p,add){const w=wx(...p);if(pho.tap(p,w))return;if(tool==='sel'){const f=pick(...p);if(add){if(sel){multi.add(sel);sel=null;}if(f)multi.has(f)?multi.delete(f):multi.add(f);if(multi.size===1){sel=[...multi][0];multi.clear();}}else{multi.clear();sel=f;}inspect();draw();return;}if(!D&&!(tool==='inv'&&F.length)||tool==='pan'||tool==='win')return;
+  place(w[0],w[1],null,p);}
+/* puts a click to work: p is where on the map, or none when it came from the photo view with its own elevation */
+function place(X0,Y0,Z0,p){const w=[X0,Y0];if(tool==='trace'){traceClick(w);return;}if(tool==='inv'&&draft&&draft.v.length>1)draft=null;
+  if(tool==='pt'){const c=codeIn('P');if(!c)return;const z=Z0??zAt(...w);snap();F.push(sel={kind:'point',code:c,x:w[0],y:w[1],z:z==null?0:z,on:true,q:1,manual:true,id:nid++,info:{},grp:'manual'});changed();inspect();return;}
   if(!draft)draft={v:[],bc:false};const n=draft.v.length;
   // a click on an existing shot takes its exact position
-  let x=w[0],y=w[1],z=zAt(x,y);if(tool==='line'||tool==='inv'){let bd=9;for(const f of F){if(hidden.has(f.code))continue;for(const v of f.kind==='line'?f.v:[f]){const q=px(v.x,v.y,v.z),d=hyp(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;x=v.x;y=v.y;z=v.z;}}}}
-  if(n&&hyp(draft.v[n-1].x-x,draft.v[n-1].y-y)<.05)return;draft.v.push({x,y,z:z==null?(n?draft.v[n-1].z:0):z,t:[]});hintUp();draw();}
+  let x=w[0],y=w[1],z=Z0??zAt(x,y);if(p&&(tool==='line'||tool==='inv')){let bd=9;for(const f of F){if(hidden.has(f.code))continue;for(const v of f.kind==='line'?f.v:[f]){const q=px(v.x,v.y,v.z),d=hyp(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;x=v.x;y=v.y;z=v.z;}}}}
+  if(n&&hyp(draft.v[n-1].x-x,draft.v[n-1].y-y,p?0:draft.v[n-1].z-z)<.05)return;draft.v.push({x,y,z:z==null?(n?draft.v[n-1].z:0):z,t:[]});hintUp();draw();}
 cv.ondblclick=()=>{if(tool==='line'&&draft&&draft.v.length>1)finish(false);};
 const KEYS={v:'sel',p:'pan',z:'win',i:'inv',t:'trace',d:'line',n:'pt',y:'area'};
-addEventListener('keydown',e=>{const box=e.target.type==='checkbox'||e.target.type==='range';if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!box)return;const k=e.key.toLowerCase();if(rev.key(e,k))return;const ctl=e.ctrlKey||e.metaKey,btn=e.target.tagName==='BUTTON'||e.target.tagName==='SUMMARY';
+addEventListener('keydown',e=>{const box=e.target.type==='checkbox'||e.target.type==='range';if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!box)return;const k=e.key.toLowerCase();if(rev.key(e,k)||pho.key(e,k))return;const ctl=e.ctrlKey||e.metaKey,btn=e.target.tagName==='BUTTON'||e.target.tagName==='SUMMARY';
   if(ctl){if(k==='z'){e.preventDefault();e.shiftKey?forward():back();}else if(k==='y'){e.preventDefault();forward();}return;}if(e.altKey)return;
   if(k==='escape'){if(tool==='sel'&&(sel||multi.size)){sel=null;multi.clear();inspect();draw();}cancel();}
   else if(k==='enter'&&draft&&!btn){e.preventDefault();tool==='trace'?traceKeep():tool==='line'&&finish(false);}
   else if(k==='backspace'&&draft){e.preventDefault();if(tool==='trace')traceBack();else{draft.v.pop();hintUp();draw();}}
   else if((k==='delete'||k==='backspace')&&(sel||multi.size))del();
   else if(k===' '&&!btn&&!box){e.preventDefault();if(!mods.space){mods.space=true;curs();}}
-  else if(k==='c'&&draft&&tool==='line')curve();else if(k==='f')fit();else if(k==='r')rev.open();else if(k==='o')view3(!O.on);else if(k==='+'||k==='=')zoom(mid(),1.25);else if(k==='-')zoom(mid(),1/1.25);
+  else if(k==='c'&&draft&&tool==='line')curve();else if(k==='f')fit();else if(k==='r'){pho.state.on&&pho.close();rev.open();}else if(k==='h')pho.open();else if(k==='o')view3(!O.on);else if(k==='+'||k==='=')zoom(mid(),1.25);else if(k==='-')zoom(mid(),1/1.25);
   else if(KEYS[k])$$tool(KEYS[k]);});
 addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEventListener('blur',()=>{mods.space=false;});
 
 /* ---------- drawing tools ---------- */
 const lastCode={L:'RWLK',P:'MISC'};
-function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();}
+function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
 function $$tool(t){if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM)note('Run Make topo first. New lines take their elevation from the ground it finds.');setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{$$tool(b.dataset.tool);cv.focus();});
 const cancel=()=>setTool('sel');
@@ -210,7 +214,7 @@ function retrace(f){const g=F.find(q=>q.pair===f.pair&&['RCFL','TBW'].includes(q
 
 function hintUp(){const h=$('hint');h.hidden=tool==='sel';if(tool==='sel')return;
   if(tool==='pan'||tool==='win'){h.innerHTML=`<span>${tool==='win'?'Drag a box to zoom to it.':O.on?'Drag to pan. Shift-drag orbits.':'Drag to pan.'}</span><button id="hx">Done</button>`;$('hx').onclick=cancel;return;}
-  if(tool==='inv'){const v=draft?draft.v:[];let t=v.length?'Click the second point.':'Click two points to measure between them.';if(v.length>1){const[a,b]=v,x=b.x-a.x,y=b.y-a.y,d=hyp(x,y),z=b.z-a.z,q=Math.round(Math.acos(Math.min(1,Math.abs(y)/(d||1)))*648000/Math.PI),p=n=>String(n).padStart(2,'0');t=`<b>${d.toFixed(2)} ft</b>, ${y<0?'S':'N'} ${p(q/3600|0)}°${p((q%3600)/60|0)}'${p(q%60)}" ${x<0?'W':'E'}, rise ${z.toFixed(2)} ft${d>.01?' ('+(100*z/d).toFixed(2)+'%)':''}`;}
+  if(tool==='inv'){const v=draft?draft.v:[];let t=v.length?'Click the second point.':'Click two points to measure between them.';if(v.length>1){const[a,b]=v,x=b.x-a.x,y=b.y-a.y,d=hyp(x,y),z=b.z-a.z,q=Math.round(Math.acos(Math.min(1,Math.abs(y)/(d||1)))*648000/Math.PI),p=n=>String(n).padStart(2,'0');t=`<b>${d.toFixed(2)} ft</b>, ${y<0?'S':'N'} ${p(q/3600|0)}°${p((q%3600)/60|0)}'${p(q%60)}" ${x<0?'W':'E'}, rise ${z.toFixed(2)} ft${Math.abs(z)>.05?`, straight line ${hyp(d,z).toFixed(2)} ft`:''}${d>.01?' ('+(100*z/d).toFixed(2)+'%)':''}`;}
     h.innerHTML=`<span role="status">${t}</span><button id="hx">Done</button>`;$('hx').onclick=cancel;return;}
   if(tool==='trace'){const n=draft?draft.v.length:0,r=tr.res;h.innerHTML=`<span role="status">${tr.wait?'Following the curb…':tr.err?esc(tr.err):r?`<b>${r.wall?'Wall':'Curb'} ${r.len} ft</b>, face ${r.h.toFixed(2)} ft${r.gap>5?', longest gap '+r.gap+' ft':''}${r.seen<.5?'. Less than half of it shows in the scan, so check it':''}${r.limit?'. It goes on: click further along to continue':''}. Click again to steer it.`:'Click a curb or wall. The line follows it both ways.'}</span><label class="chk" style="margin:0"><input type="checkbox" id="tpast" ${tr.past?'checked':''}>Go past my clicks</label><button id="tk" class="main" ${r&&!tr.wait?'':'disabled'}>Keep</button><button id="tm" ${r&&!tr.wait?'':'disabled'}>Keep and find more like it</button><button id="tb" ${n?'':'disabled'}>Undo click</button><button id="hx">Done</button>`;
     $('tpast').onchange=e=>{tr.past=e.target.checked;tr.again=false;traceGo();cv.focus();};$('tk').onclick=()=>{traceKeep();cv.focus();};$('tm').onclick=()=>{const q=r.h;if(traceKeep())findMore(q);};$('tb').onclick=()=>{traceBack();cv.focus();};$('hx').onclick=cancel;return;}
@@ -266,7 +270,8 @@ $('xmore').onchange=e=>{const m=MORE[e.target.value];e.target.value='';if(!m)ret
    IndexedDB on this computer: 'scan' holds the files, 'work' the drawing and settings. Nothing is sent anywhere. */
 const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select[id]')].map(e=>e.id).concat('minq','qual');
 /*@@REVIEW@@*/
-const rev=reviewTool();
+/*@@PHOTO@@*/
+const rev=reviewTool(),pho=photoTool();
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
   async run(mode,f){const d=await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
@@ -291,5 +296,5 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();auto.offer();window.CSTP={get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;}};
+boot();auto.offer();window.CSTP={get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
 })();

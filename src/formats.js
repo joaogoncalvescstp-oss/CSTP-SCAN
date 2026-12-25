@@ -19,6 +19,17 @@ async function unpack(buf,name){const U=new Uint8Array(buf),dv=new DataView(buf)
   // readme and metadata text travels with scans in a zip; a .txt counts only when nothing better is there
   const real=out.filter(o=>!/\.(txt|csv|asc)$/i.test(o.name)),use=real.length?real:out;if(!use.length)throw new Error('There is no scan in this zip'+(skipped.length?' (found '+skipped.slice(0,3).join(', ')+').':'.'));return use;}
 
+/* ---------- where the scanner stood, and the photos it took ----------
+   A station is {name, t:[x,y,z], R (3 by 3, rows, instrument to file axes), imgs}. A photo stays in the file; off, len and page say where. */
+const quat=r=>{if(!r)return null;let w=num(kid(r,'w'),1),x=num(kid(r,'x'),0),y=num(kid(r,'y'),0),z=num(kid(r,'z'),0);const l=Math.hypot(w,x,y,z)||1;w/=l;x/=l;y/=l;z/=l;return[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];};
+const ONE=[1,0,0,0,1,0,0,0,1],place=e=>{const p=kid(e,'pose'),t=p&&kid(p,'translation');return p?{t:[num(kid(t,'x'),0),num(kid(t,'y'),0),num(kid(t,'z'),0)],R:quat(kid(p,'rotation'))||ONE}:null;},says=(e,n)=>{const k=kid(e,n);return k?k.t.trim():'';};
+function stations(root,scans,page){const L=scans.map((s,i)=>({name:says(s,'name')||'Scan '+(i+1),id:says(s,'guid'),imgs:[],...(place(s)||{t:[0,0,0],R:ONE})}));
+  for(const e of(kid(root,'images2D')||{c:[]}).c){const sp=kid(e,'sphericalRepresentation'),pi=kid(e,'pinholeRepresentation'),r=sp||pi,b=r&&(kid(r,'jpegImage')||kid(r,'pngImage'));if(!b||!(+b.a.length>0))continue;
+    const g=says(e,'associatedData3DGuid'),own=place(e),near=(a,q)=>Math.hypot(a[0]-q[0],a[1]-q[1],a[2]-q[2]);let s=g&&L.find(s=>s.id===g)||own&&L.find(s=>near(s.t,own.t)<.5);const at=own||s||{t:[0,0,0],R:ONE};if(!s){s={name:says(e,'name')||'Photo '+(L.length+1),imgs:[],t:at.t,R:at.R};L.push(s);}
+    const n=(k,d)=>num(kid(r,k),d),q={name:says(e,'name'),type:kid(r,'jpegImage')?'image/jpeg':'image/png',off:+b.a.fileOffset,len:+b.a.length,page,kind:sp?'sph':'pin',w:n('imageWidth'),h:n('imageHeight'),pw:n('pixelWidth'),ph:n('pixelHeight'),R:at.R,t:at.t};if(pi){q.fl=n('focalLength');q.cx=n('principalPointX');q.cy=n('principalPointY');}if(q.pw>0&&q.ph>0)s.imgs.push(q);}
+  return L.filter(s=>s.imgs.length||scans.length&&s.t.some(v=>v));}
+// a photo out of an E57: the file is cut in pages that each end in a 4 byte check
+async function blob(slice,q){const use=q.page-4,l0=Math.floor(q.off/q.page)*use+q.off%q.page+16,p0=Math.floor(l0/use),p1=Math.floor((l0+q.len-1)/use),U=new Uint8Array(await slice(p0*q.page,(p1+1)*q.page)),o=new Uint8Array(q.len);let k=0,l=l0;while(k<q.len){const r=l%use,a=(Math.floor(l/use)-p0)*q.page+r,n=Math.min(use-r,q.len-k);o.set(U.subarray(a,a+n),k);k+=n;l+=n;}return o;}
 /* ---------- E57 (ASTM E2807) ---------- */
 function xml(s){const root={n:'',a:{},c:[],t:''},st=[root],re=/<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/([^>]+)>|<([^\s\/>]+)((?:\s+[^\s=>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;let m;
   while((m=re.exec(s))){const top=st[st.length-1];if(m[1]!==undefined)top.t+=m[1];else if(m[2]){if(st.length>1)st.pop();}else if(m[3]){const e={n:m[3].replace(/^.*:/,''),a:{},c:[],t:''};for(const q of m[4].matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g))e.a[q[1]]=q[2]??q[3];top.c.push(e);if(!m[5])st.push(e);}else if(m[6])top.t+=m[6];}return root;}
@@ -27,7 +38,7 @@ async function e57(buf,say,start,pt){const U=new Uint8Array(buf),dv=new DataView
   const log=p=>Math.floor(p/page)*use+p%page,rd=(o,len)=>{const R=new Uint8Array(len);let k=0;while(k<len){const q=Math.floor((o+k)/use),r=(o+k)%use,n=Math.min(len-k,use-r),a=q*page+r;if(a+n>U.length)throw new Error('The E57 file is cut short.');R.set(U.subarray(a,a+n),k);k+=n;}return R;};
   const root=kid(xml(new TextDecoder().decode(rd(log(u64(dv,24)),u64(dv,32)))),'e57Root'),scans=((kid(root,'data3D')||{c:[]}).c).filter(s=>kid(s,'points')&&+kid(s,'points').a.recordCount>0);if(!scans.length)throw new Error('This E57 has no scan points (it may hold only photos).');
   const total=scans.reduce((s,e)=>s+ +kid(e,'points').a.recordCount,0),wk=kid(root,'coordinateMetadata'),crs=wk&&wk.t.trim()?Crs.crsFromWKT(wk.t.trim()):null,has=(s,n)=>!!kid(s,'points','prototype',n);
-  start({total,rgb:scans.some(s=>has(s,'colorRed')),metric:true,crs,type:'E57'+(scans.length>1?', '+scans.length+' scans':'')});let done=0;
+  start({total,rgb:scans.some(s=>has(s,'colorRed')),metric:true,crs,type:'E57'+(scans.length>1?', '+scans.length+' scans':''),stations:stations(root,scans,page)});let done=0;
   for(const s of scans){const P=kid(s,'points'),n=+P.a.recordCount,pose=kid(s,'pose'),t=pose&&kid(pose,'translation'),r=pose&&kid(pose,'rotation'),T=[num(kid(t,'x'),0),num(kid(t,'y'),0),num(kid(t,'z'),0)];let R=null;
     if(r){let w=num(kid(r,'w'),1),x=num(kid(r,'x'),0),y=num(kid(r,'y'),0),z=num(kid(r,'z'),0);const l=Math.hypot(w,x,y,z)||1;w/=l;x/=l;y/=l;z/=l;R=[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];}
     const fl=kid(P,'prototype').c.map(f=>{const ty=f.a.type,o={n:f.n,q:new Uint8Array(0),bit:0,v:[],at:0};if(ty==='Float'){o.w=f.a.precision==='single'?32:64;o.f=true;}else{const lo=f.a.minimum===undefined?-(2n**63n):BigInt(f.a.minimum),hi=f.a.maximum===undefined?2n**63n-1n:BigInt(f.a.maximum);let b=0,d=hi-lo;while(d>0n){b++;d>>=1n;}o.w=b;o.lo=Number(lo);o.L=lo;o.sc=ty==='ScaledInteger'?+(f.a.scale??1):1;o.of=ty==='ScaledInteger'?+(f.a.offset??0):0;}return o;}),by=k=>fl.findIndex(f=>f.n===k);
@@ -72,10 +83,10 @@ async function pcd(buf,say,start,pt){let U=new Uint8Array(buf);const head=str(U,
   for(;k<n;k++){put(g,raw);if(k%400000===0)say('Reading PCD',k/n);}}
 
 /* ---------- PTX: one or more scans, each with its own position ---------- */
-async function ptx(buf,say,start,pt){const U=new Uint8Array(buf);let left=0,h=[],M=null,scans=0,begun=false,k=0;const rows=U.length/40|0;
+async function ptx(buf,say,start,pt){const U=new Uint8Array(buf);const sts=[];let left=0,h=[],M=null,scans=0,begun=false,k=0;const rows=U.length/40|0;
   for(const[l,f]of lines(U,0)){const s=l.trim();if(!s)continue;const v=s.split(/\s+/).map(Number);
-    if(!left){h.push(v);if(h.length===10){if(h[0].length!==1||h[1].length!==1||h.slice(2,6).some(q=>q.length!==3)||h.slice(6).some(q=>q.length!==4))throw new Error('The PTX header is damaged.');left=h[0][0]*h[1][0];M=h.slice(6);h=[];scans++;}continue;}
-    left--;if(!begun){begun=true;start({total:rows,guess:true,rgb:v.length>=7,metric:true,type:'PTX'});}if(!v[0]&&!v[1]&&!v[2]){pt(NaN);continue;}const[x,y,z]=v;pt(x*M[0][0]+y*M[1][0]+z*M[2][0]+M[3][0],x*M[0][1]+y*M[1][1]+z*M[2][1]+M[3][1],x*M[0][2]+y*M[1][2]+z*M[2][2]+M[3][2],v[3]||0,v[4]||0,v[5]||0,v[6]||0,0);if(++k%200000===0)say('Reading PTX',f);}
+    if(!left){h.push(v);if(h.length===10){if(h[0].length!==1||h[1].length!==1||h.slice(2,6).some(q=>q.length!==3)||h.slice(6).some(q=>q.length!==4))throw new Error('The PTX header is damaged.');left=h[0][0]*h[1][0];M=h.slice(6);sts.push({name:'Scan '+(sts.length+1),imgs:[],t:M[3].slice(0,3),R:[M[0][0],M[1][0],M[2][0],M[0][1],M[1][1],M[2][1],M[0][2],M[1][2],M[2][2]]});h=[];scans++;}continue;}
+    left--;if(!begun){begun=true;start({total:rows,guess:true,rgb:v.length>=7,metric:true,type:'PTX',stations:sts});}if(!v[0]&&!v[1]&&!v[2]){pt(NaN);continue;}const[x,y,z]=v;pt(x*M[0][0]+y*M[1][0]+z*M[2][0]+M[3][0],x*M[0][1]+y*M[1][1]+z*M[2][1]+M[3][1],x*M[0][2]+y*M[1][2]+z*M[2][2]+M[3][2],v[3]||0,v[4]||0,v[5]||0,v[6]||0,0);if(++k%200000===0)say('Reading PTX',f);}
   if(!begun)throw new Error('This PTX has no points.');}
 
 /* ---------- plain text ---------- */
@@ -97,6 +108,6 @@ function detect(buf,name){const U=new Uint8Array(buf,0,Math.min(buf.byteLength,2
   const v=VENDOR.find(q=>q[0].test(name));if(v)throw new Error((v[1]==='3D mesh'?'':'This is a '+v[1]+' file, which only its own software can open. ')+v[2]);
   let bad=0;for(const c of U)if(c<9||c>13&&c<32)bad++;if(!bad&&U.length){if(/\.ptx$/i.test(name))return'ptx';if(/\.(xyz|xyzrgb|xyzi|txt|csv|pts|asc|neu)$/i.test(name)||/^[\s\S]*?-?\d[\d.]*[\s,;]+-?\d[\d.]*[\s,;]+-?\d/.test(str(U,0,U.length)))return'text';}
   throw new Error('This file is not a scan the app can read. It opens LAS, LAZ, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV and TXT, and any of those in a zip.');}
-return{unpack,detect,readers:{e57,ply,pcd,ptx,text}};
+return{unpack,detect,blob,readers:{e57,ply,pcd,ptx,text}};
 }
 if(typeof module!=='undefined')module.exports=CSTPFormats;

@@ -1,15 +1,16 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),QUICK=1500000;let C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),QUICK=1500000;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 const say=(t,p)=>{const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
 const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f of files){say('Opening '+f.name,0);
       // peek first, so a set of large scans is never in memory all at once
-      const h=new Uint8Array(await f.slice(0,4).arrayBuffer()),box=h[0]===0x50&&h[1]===0x4b||h[0]===0x1f&&h[1]===0x8b;if(box)list.push(...await Load.unpack(await f.arrayBuffer(),f.name));else list.push({name:f.name,read:()=>f.arrayBuffer()});}
-    for(const f of list){say('Opening '+f.name,0);const o={...opt,max:Math.floor(opt.max/list.length)};if(parts[0])o.origin=[parts[0].ox,parts[0].oy];try{parts.push(await Load.read(await f.read(),f.name,o,say));}catch(e){if(list.length>1&&/No points fall/.test(e.message))continue;throw list.length>1?new Error(f.name+': '+e.message):e;}}
+      const h=new Uint8Array(await f.slice(0,4).arrayBuffer()),box=h[0]===0x50&&h[1]===0x4b||h[0]===0x1f&&h[1]===0x8b;if(box)list.push(...(await Load.unpack(await f.arrayBuffer(),f.name)).map((q,i)=>({...q,slice:async(a,b)=>(await(await Load.unpack(await f.arrayBuffer(),f.name))[i].read()).slice(a,b)})));else list.push({name:f.name,read:()=>f.arrayBuffer(),slice:(a,b)=>f.slice(a,b).arrayBuffer()});}
+    const sts=[];
+    for(const f of list){say('Opening '+f.name,0);const o={...opt,max:Math.floor(opt.max/list.length)};if(parts[0])o.origin=[parts[0].ox,parts[0].oy];try{const p=await Load.read(await f.read(),f.name,o,say);parts.push(p);for(const s of p.info.stations||[])sts.push({...s,name:list.length>1?f.name.replace(/\.[^.]*$/,'')+(p.info.stations.length>1?' '+s.name:''):s.name,slice:f.slice});}catch(e){if(list.length>1&&/No points fall/.test(e.message))continue;throw list.length>1?new Error(f.name+': '+e.message):e;}}
     if(!parts.length){if(near)return null;throw new Error('No points fall inside the area.');}
-    let c=parts[0];if(parts.length>1){const n=parts.reduce((s,p)=>s+p.n,0),j={...c,n};for(const k of['x','y','z','I','C','NR','rgb']){if(k==='rgb'&&!parts.every(p=>p.rgb)){j.rgb=null;continue;}const w=k==='rgb'?3:1,a=new c[k].constructor(n*w);let o=0;for(const p of parts){a.set(p[k].subarray(0,p.n*w),o);o+=p.n*w;}j[k]=a;}j.info={...c.info,name:list.length+' files',total:parts.reduce((s,p)=>s+p.info.total,0),stride:Math.max(...parts.map(p=>p.info.stride)),full:parts.some(p=>p.info.full)};c=j;}return c;
+    let c=parts[0];if(parts.length>1){const n=parts.reduce((s,p)=>s+p.n,0),j={...c,n};for(const k of['x','y','z','I','C','NR','rgb']){if(k==='rgb'&&!parts.every(p=>p.rgb)){j.rgb=null;continue;}const w=k==='rgb'?3:1,a=new c[k].constructor(n*w);let o=0;for(const p of parts){a.set(p[k].subarray(0,p.n*w),o);o+=p.n*w;}j[k]=a;}j.info={...c.info,name:list.length+' files',total:parts.reduce((s,p)=>s+p.info.total,0),stride:Math.max(...parts.map(p=>p.info.stride)),full:parts.some(p=>p.info.full)};c=j;}if(!near)stand=sts;return c;
 };
 const bufs=o=>Object.values(o).filter(v=>v&&v.buffer).map(v=>v.buffer);
 /* A file over the limit was thinned on loading. This reads it once more and keeps every point within a few feet of the curbs found so far,
@@ -24,7 +25,7 @@ async function closer(r,curbs,posts){if(!src)return{};const c=C,b=r.S.b,by=c.inf
 const cmd={
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
-    const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};post({m:'cloud',d,b,info:C.info,n:C.n,dens});},
+    const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};post({m:'cloud',d,b,stations:stand.map(({slice,...s})=>s),info:{...C.info,stations:undefined},n:C.n,dens});},
   /* Quick runs once over a thin copy of a big scan. Best uses every loaded point and the extra passes; on a full run of a big scan it shows the quick result first. */
   async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK))),go=(c,o,part)=>{const before=ses&&ses.S,r=Eng.extract(c,{...o,thinBy:C.info.stride*C.n/c.n},say,ses);ses=r.ses;r.c=c;R=r;const m={m:o.groundOnly?'ground':'done',step:r.step,best:!!o.best,part,features:r.features,contours:r.contours,note:r.note,stats:r.stats},b=[];
       // the surface is sent only when it is a new one
@@ -48,6 +49,11 @@ const cmd={
     for(const t of view.tiles){if(t.x0>x+far||t.x0+T<x-far||t.y0>y+far||t.y0+T<y-far)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const d=Math.max(Math.abs(C.x[i]-x),Math.abs(C.y[i]-y));if(d<=near)a.push(i);else if(d<=far)b.push(i);}}
     const cut=(L,m)=>{const k=Math.max(1,L.length/m),o=[];for(let i=0;i<L.length;i+=k)o.push(L[i|0]);return o;},L=cut(a,40000).concat(cut(b,30000)),n=L.length,P=new Float32Array(n*3),c=new Uint8Array(n),rgb=C.rgb?new Uint8Array(n*3):null;L.forEach((p,i)=>{P[i*3]=C.x[p]-x;P[i*3+1]=C.y[p]-y;P[i*3+2]=C.z[p];c[i]=cls(p);if(rgb)for(let j=0;j<3;j++)rgb[i*3+j]=C.rgb[p*3+j];});
     post({m:'snip',id,P,c,rgb},[P.buffer,c.buffer].concat(rgb?[rgb.buffer]:[]));},
+  // photo view: one photo out of the file, the points seen from one spot, the scan point behind a click, and where a person would stand
+  async photo({s,i,key}){const q=stand[s];try{const b=await Load.blob(q.slice,q.imgs[i]);post({m:'photo',key,i,b,type:q.imgs[i].type},[b.buffer]);}catch(e){post({m:'photo',key,bad:true});}},
+  around(d){if(!C)return;const r=Pan.around(C,R?cls:null,d);post({m:'around',id:d.id,...r},[r.depth.buffer,r.rgba.buffer]);},
+  ray(d){if(C)post({m:'ray',id:d.id,p:Pan.ray(C,R?cls:null,d)});},
+  spot({x,y,id}){if(!C)return;const z=[];for(let r=3;r<40&&z.length<8;r*=2){z.length=0;for(let i=0;i<C.n;i++)if(Math.abs(C.x[i]-x)<r&&Math.abs(C.y[i]-y)<r)z.push(C.z[i]);}z.sort((a,b)=>a-b);post({m:'spot',id,x,y,z:z.length?z[z.length*.05|0]:null});},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
   section({a,b,w,id}){if(!C)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,o=[];for(let i=0;i<C.n;i++){const dx=C.x[i]-a[0],dy=C.y[i]-a[1],s=dx*ux+dy*uy;if(s<0||s>L||Math.abs(dx*uy-dy*ux)>w)continue;o.push(s,C.z[i],cls(i));if(o.length>90000)break;}post({m:'section',id,L,p:new Float32Array(o)});}
 };

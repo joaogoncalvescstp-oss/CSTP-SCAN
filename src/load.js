@@ -62,7 +62,9 @@ async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,
   const keep=i0>=0&&i1<=65535&&i1>64,ik=keep?1:i1>i0?65535/(i1-i0):0,ib=keep?0:i0;
   for(let k=0;k<n;k++){const q=put(px[k],py[k],pz[k]);c.I[q]=(I[k]-ib)*ik;c.C[q]=C[k];c.NR[q]=1;}if(rgb)c.rgb.set(rgb.subarray(0,n*3));
   finish(c);const loc=!(h.crs&&h.crs.proj)&&!h.metric&&xf==='asis'&&Math.max(Math.abs(m.minX),Math.abs(m.maxX),Math.abs(m.minY),Math.abs(m.maxY))<60000;
-  c.info={name,total:seen,stride:every,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.type,fmt:'',units:loc?'unknown':''};return c;}
-return{read,inside,unpack:Fmt.unpack,NAMES};
+  // stations go to the same county feet as the points; w turns the instrument's directions into them
+  const TT=transform(h.crs,xf),sts=(h.stations||[]).map(s=>{const go=(t,R)=>{const a=TT.f(t[0],t[1]),b=TT.f(t[0]+100,t[1]),q=Math.atan2(b[1]-a[1],b[0]-a[0]),C=Math.cos(q),S=Math.sin(q);return{x:a[0]+(o.dE||0)-c.ox,y:a[1]+(o.dN||0)-c.oy,z:t[2]*TT.z+(o.dZ||0),R:[C*R[0]-S*R[3],C*R[1]-S*R[4],C*R[2]-S*R[5],S*R[0]+C*R[3],S*R[1]+C*R[4],S*R[2]+C*R[5],R[6],R[7],R[8]]};};return{name:s.name,...go(s.t,s.R),imgs:s.imgs.map(i=>({...i,...go(i.t,i.R),t:undefined}))};});
+  c.info={name,stations:sts,total:seen,stride:every,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.type,fmt:'',units:loc?'unknown':''};return c;}
+return{read,inside,unpack:Fmt.unpack,blob:Fmt.blob,NAMES};
 }
 if(typeof module!=='undefined')module.exports=CSTPLoad;

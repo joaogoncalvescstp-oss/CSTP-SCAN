@@ -13,6 +13,26 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
 
+## Photo view
+
+**PHOTO** (H) puts you where the scanner stood and shows its panorama. It is made for bridges and other structures that a plan view hides. Your drawing is laid over the photo, and faint where something stands in front of it.
+
+- Drag to look, scroll to zoom, click for the scan point behind that spot. A click always takes a real scan point, with its own elevation, so girders, caps and deck undersides come out at their true height.
+- Pick a bridge part under the photo (OGRD, OPIR, OCAP, OBRG and the other bridge codes), click along it, and press Enter. DRAW, POINT, CURB and INV work in the photo too. INV between the road and a girder gives the clearance.
+- **Points / Photo** fades between the scan and the photo, to check that they agree.
+- **Stand at a spot** lets you look round from anywhere, with or without a photo.
+
+Where the photos come from:
+
+| File | Result |
+|---|---|
+| E57 with panoramas or square photos inside | They open in place, turned as the file says |
+| E57 or PTX without photos | The scanner spots are found, and the view is drawn from the points. **Add photos** for each |
+| Separate JPG or PNG panoramas, as FARO SCENE exports them | Matched to the scan with the same name, then **Line up** turns each one to fit the points. It says so when it is not sure |
+| LAS, LAZ and others | They do not say where the scanner stood. Use **Stand at a spot**, then **Add photos** |
+
+A separate panorama has to be the full 360 degrees and level. If it is not twice as wide as it is high, its top edge is taken as straight up. A big file is thinned when it opens, so set an AREA round the bridge to click on every point.
+
 ## Review the codes
 
 **Review codes** (R) goes through the items one at a time, least certain first, or starts with the one selected. It shows the scan round each item in elevation: a 6 ft piece close up, and the whole height beside it. Drag a picture or use the arrows to look from another side. The piece can also be 3, 12 or 25 ft.
@@ -56,6 +76,7 @@ The tool column and keys match FBK Checker.
 | O | 3D orbit on and off. Drag orbits about the spot under the pointer, Shift-drag pans, **Height** exaggerates |
 | I | Inverse: distance, bearing, rise and slope between two clicks |
 | R | Review codes one at a time |
+| H | Photo view |
 | T, D, N, Y | Trace curb, draw line, add point, set area |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
@@ -132,7 +153,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 ## Rebuild and test
 
-Version N carries the name of the Nth US president: v7 is Jackson. Raise `VERSION` in `tools/build.py` for each release.
+Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERSION` in `tools/build.py` for each release.
 
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
@@ -148,6 +169,8 @@ Version N carries the name of the Nth US president: v7 is Jackson. Raise `VERSIO
     node test/steps.js cloud.laz                 # each step alone gives what the full run gives
     node test/view.js cloud.laz outdir           # viewing range, steps and quality in the page
     node test/review.js cloud.laz outdir         # review codes in the page
+    python3 test/make_bridge.py dir              # a bridge of known size with panoramas; needs numpy, pillow, pye57
+    node test/photo.js dir outdir                # photo view on it
     node test/big.js outdir                      # writes and loads a 14 million point scan
     node test/facade.js                          # street-level building walls
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
