@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="CSTP Scan" AppVersion="@@V@@" Description="Point cloud to topo, in a docked panel" Author="CSTP" ProductCode="{4A5E3C0B-6C0B-4C55-A0E5-0B9C6A1D7@@P@@}" UpgradeCode="{0F7A4D0E-3E0D-4B6B-9B39-6E3C5A1B2C77}">
+  <CompanyDetails Name="CSTP" />
+@@C@@</ApplicationPackage>

@@ -188,7 +188,7 @@ addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEven
 
 /* ---------- drawing tools ---------- */
 const lastCode={L:'RWLK',P:'MISC'};
-function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
+function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();cad.tool(t);}
 function $$tool(t){if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM)note('Run Make topo first. New lines take their elevation from the ground it finds.');setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{$$tool(b.dataset.tool);cv.focus();});
 const cancel=()=>setTool('sel');
@@ -237,12 +237,12 @@ let weakI=0;$('weak').onclick=()=>{const L=F.filter(f=>f.on&&!f.manual&&!f.force
 // things that disagree with each other, one entry for each curb or item
 const checks=()=>{const s=new Set();return F.filter(f=>{if(!f.check||f.manual)return false;const k=f.pair||f;if(s.has(k))return false;s.add(k);return true;});};let checkI=0;
 $('check').onclick=()=>{const L=checks();if(!L.length)return;const at=sel?L.findIndex(f=>f===sel||f.pair&&f.pair===sel.pair):-1;sel=L[at>=0?(at+1)%L.length:checkI++%L.length];multi.clear();goTo(sel.kind==='line'?sel.v[sel.v.length>>1]:sel);inspect();draw();};
-function lists(){rev.refresh();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+function lists(){rev.refresh();cad.touch();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   if(!ks.length&&!K.length){$('lays').textContent='Layers show here after Make topo.';return;}
   const row=(k,c,t,l,m)=>`<label class="lay"><input type="checkbox" data-l="${k}" ${hidden.has(k)?'':'checked'}><i style="background:${c}"></i><div><b>${t}</b><span>${l}</span></div><em>${m}</em></label>`;
   $('lays').className='';$('lays').innerHTML=ks.map(k=>row(k,colorOf(n[k][2]),`${k} · ${esc((STD.codes[k]||{n:k}).n)}`,X.layerOf(n[k][2]),n[k][1]===n[k][0]?n[k][0]:n[k][1]+' of '+n[k][0])).join('')+(K.length?row('contour','#d98e5a','Contours','C-SURF-EG-MAJR, C-SURF-EG-MINR',K.length):'')+'<p class="mut" style="margin-top:6px">Unticked layers are hidden and left out of the export.</p>';
-  $('lays').querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{i.checked?hidden.delete(i.dataset.l):hidden.add(i.dataset.l);draw();});}
-function inspect(){const s=$('insp');s.hidden=!sel&&!multi.size;document.querySelector('[data-t=R]').textContent=sel?'Item: '+sel.code:multi.size?multi.size+' items':'Layers';
+  $('lays').querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{i.checked?hidden.delete(i.dataset.l):hidden.add(i.dataset.l);draw();cad.touch();});}
+function inspect(){cad.pick();const s=$('insp');s.hidden=!sel&&!multi.size;document.querySelector('[data-t=R]').textContent=sel?'Item: '+sel.code:multi.size?multi.size+' items':'Layers';
   if(!sel&&multi.size){$('R').scrollTop=0;const n={};for(const f of multi)n[f.code]=(n[f.code]||0)+1;s.innerHTML=`<h2>${multi.size} items selected</h2><p class="mut">${Object.keys(n).sort().map(k=>esc(k)+' '+n[k]).join(', ')}</p><div class="g2"><button id="mi">Include</button><button id="mo">Leave out</button><button id="md">Delete</button><button id="mc">Clear</button></div>`;const set=v=>{snap();for(const f of multi){f.on=v;f.forced=true;}changed();};$('mi').onclick=()=>set(true);$('mo').onclick=()=>set(false);$('md').onclick=del;$('mc').onclick=()=>{multi.clear();inspect();draw();};return;}
   if(!sel)return;$('R').scrollTop=0;const f=sel,i=f.info||{},k=f.kind==='line'?'L':'P',c=STD.codes[f.code]||{},R=[];const add=(a,b)=>R.push(`<div class="row" style="margin:3px 0"><span class="mut">${a}</span><span style="text-align:right">${b}</span></div>`);
   if(!f.manual)add('Confidence',Math.round(f.q*100)+'%');if(f.traced)add('Source','Traced from your clicks');if(k==='P')add('Elevation',f.z.toFixed(2));if(i.h)add(['curb','wall'].includes(f.grp)?'Face height':'Height',i.h.toFixed(['curb','wall'].includes(f.grp)?2:0)+' ft');if(i.dbh)add('Trunk',i.dbh.toFixed(1)+' in');if(i.crown)add('Crown',i.crown.toFixed(0)+' ft');if(i.len)add('Length',i.len.toFixed(0)+' ft');if(i.w)add('Width',i.w.toFixed(1)+' ft');if(i.paint)add('Paint',i.paint);if(i.gap>5)add('Longest gap bridged',i.gap.toFixed(0)+' ft');if(i.area)add('Area',i.area.toFixed(0)+' sq ft');if(k==='L')add('Shots',f.v.length);
@@ -271,15 +271,17 @@ $('xmore').onchange=e=>{const m=MORE[e.target.value];e.target.value='';if(!m)ret
 const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select[id]')].map(e=>e.id).concat('minq','qual');
 /*@@REVIEW@@*/
 /*@@PHOTO@@*/
-const rev=reviewTool(),pho=photoTool();
+/*@@CAD@@*/
+const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){}};
 const auto={on:false,t:0,
-  db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
-  async run(mode,f){const d=await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
+  db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
+  // once the store is open a write starts at once, so the last one before a refresh is not left waiting
+  async run(mode,f){const d=this.d||await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));if(mode==='readwrite'&&t.commit)t.commit();t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
   say(t){$('auto').textContent=t;},
   fail(){this.say('This browser is not letting the page keep your work. Use Save work before you close or refresh.');},
   async scan(){const n=files.reduce((s,f)=>s+f.size,0),id=this.id=String(Date.now());try{await this.run('readwrite',s=>s.delete('scan'));if(n>1.5e9)throw 0;await this.run('readwrite',s=>{if(this.id===id)s.put({id,files},'scan');});this.big=false;}catch(_){this.big=true;}},
   pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,set:s,hidden:[...hidden],dirty};},
-  work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),500);},
+  work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),150);},
   async now(){clearTimeout(this.t);if(!this.on)return;try{const w=this.pack();await this.run('readwrite',s=>s.put(w,'work'));this.say('Kept in this browser at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(this.big&&files.length?'. The scan is too big to keep, so open it again after a refresh.':'. A refresh will not lose it.'));}catch(_){this.fail();}},
   async clear(){clearTimeout(this.t);this.on=false;try{await this.run('readwrite',s=>s.clear());}catch(_){}},
   async offer(){let w=null;try{w=await this.run('readonly',s=>s.get('work'));}catch(_){this.fail();return;}if(!w||D||F.length)return;const n=w.features.length;$('first').hidden=true;$('again').hidden=false;$('againT').textContent=`${w.names.join(', ')||w.name}: ${n?n.toLocaleString()+' items':'scan only, no topo yet'}, last changed ${new Date(w.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`;$('restore').onclick=()=>this.restore(w);$('fresh').onclick=()=>{if(!n||confirm('Delete the kept work and start fresh?')){this.clear();first();}};$('restore').focus();},
@@ -296,5 +298,5 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();auto.offer();window.CSTP={get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
+boot();auto.offer();cad=cadLink();window.CSTP={get cad(){return cad;},get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
 })();

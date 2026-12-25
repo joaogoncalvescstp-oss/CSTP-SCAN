@@ -105,6 +105,6 @@ function kml(feats,org,o){const by=new Map(),N=points(feats,o),no=new Map();for(
   for(const l of ls){const k=ACI[(layers[l]||[7])[0]]||'dddddd',c='ff'+k.slice(4)+k.slice(2,4)+k.slice(0,2);R.push(`<Style id="${x(l)}"><LineStyle><color>${c}</color><width>2</width></LineStyle><IconStyle><color>${c}</color><scale>.5</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>${l==='V-NODE-TOPO-MRKR'?0:.7}</scale></LabelStyle></Style>`);}
   for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?ptDesc(f):f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
   R.push('</Document></kml>');return R.join('\n')+'\n';}
-return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc};
+return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc,label};
 }
 if(typeof module!=='undefined')module.exports=CSTPExport;

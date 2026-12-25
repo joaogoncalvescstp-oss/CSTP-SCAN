@@ -1,0 +1,66 @@
+/* The page as a docked panel in AutoCAD or Civil 3D. The plugin in cad/plugin hosts it and draws what it is sent.
+   In an ordinary browser there is no host, and nothing here shows or runs. */
+function cadLink(){
+const W=window.chrome&&window.chrome.webview;if(!W)return{on:false,touch(){},pick(){},tool(){}};
+const C={on:true,civil:false,dwg:null,home:null,map:new Map(),of:new Map(),wait:false,again:false,n:0,gone:0,shown:0,quiet:false,picking:''};
+const r4=v=>Math.round(v*1e4)/1e4,post=m=>W.postMessage(m),say=(t,bad)=>{const s=$('cadS');s.textContent=t;s.className=bad?'late':'mut';};
+// two 32-bit hashes of the content side by side: the same thing drawn twice is seen as already there
+const hash=s=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995);b^=b>>>13;}return(a>>>0).toString(36)+(b>>>0).toString(36);};
+const opt=()=>({cogo:C.civil&&$('cadP').checked,feature:C.civil&&$('cadF').checked,verts:$('cadV').checked,scale:num('scale',20)});
+
+/* everything that is on, as the objects it becomes in the drawing */
+function items(){const o=opt(),E=org.ox,N=org.oy,L=live(),I=[],used=new Set(),blk=new Set(),seen=new Map(),fin=v=>v.every(isFinite);C.map=new Map();C.of=new Map();
+  const put=(i,f,extra)=>{const s=JSON.stringify(i)+extra,c=seen.get(s)||0;seen.set(s,c+1);i.h=i.k+hash(s)+(c?'.'+c:'');used.add(i.l);if(i.ll)used.add(i.ll);I.push(i);if(f){C.map.set(i.h,f.id);const a=C.of.get(f.id);a?a.push(i.h):C.of.set(f.id,[i.h]);}};
+  for(const f of L){if(f.kind!=='line'||f.v.length<2)continue;const P=X.path(f);if(f.closed)P.pop();const p=P.flatMap(q=>[r4(q[0]+E),r4(q[1]+N),r4(q[2])]);if(fin(p))put({k:'L',l:X.layerOf(f),c:!!f.closed,p},f,o.feature?'F':'');}
+  for(const p of X.points(L,{start:1})){const pt=p.f.kind==='point';if(!pt&&!o.verts)continue;const c=STD.codes[p.f.code]||{},i={k:'P',l:c.nl||'V-NODE-TOPO-MRKR',x:r4(p.x+E),y:r4(p.y+N),z:r4(p.z),d:p.d};if(!fin([i.x,i.y,i.z]))continue;
+    if(!o.cogo){i.ll=c.ll||i.l;i.t=[p.f.grp==='tree'?'':p.z.toFixed(2),p.f.code==='TGS'?'':X.label(p,p.f)].filter(Boolean).join(' ');if(pt&&c.b&&STD.blocks[c.b]){i.b=c.b;blk.add(c.b);}}
+    put(i,p.f,o.cogo?'G':'s'+o.scale);}
+  if(!hidden.has('contour'))for(const k of K){const c=k.p.length>3&&hyp(k.p[0][0]-k.p.at(-1)[0],k.p[0][1]-k.p.at(-1)[1])<1e-6,p=(c?k.p.slice(0,-1):k.p).flatMap(q=>[r4(q[0]+E),r4(q[1]+N)]);if(p.length>3&&fin(p))put({k:'C',l:k.major?'C-SURF-EG-MAJR':'C-SURF-EG-MINR',c,z:r4(k.z),p},null,'');}
+  return{items:I,layers:[...used].map(n=>{const l=STD.layers[n]||[7,'Continuous',1];return{n,c:l[0],lt:l[1],plot:!!l[2]};}),blocks:[...blk].map(n=>({n,e:STD.blocks[n].map(e=>e[0]==='t'?{t:'t',p:e.slice(1,4).map(Number),s:String(e[4])}:{t:e[0],p:e.slice(1).map(Number)})})),cogo:o.cogo,feature:o.feature,scale:o.scale};}
+
+function draw2(again){if(C.dwg==null){say('Open a drawing first.',true);return;}if(C.wait){C.again=true;return;}const m=items();if(!m.items.length){say('Nothing to draw yet. Open a scan and run Make topo.',true);return;}
+  C.wait=true;C.set=base();C.home=C.dwg;$('cadD').disabled=true;say(`Drawing ${m.items.length} objects`);post({m:'draw',set:C.set,again:!!again,...m});}
+
+/* ground shots for a surface: a coarse grid everywhere, and finer shots only where the ground is not flat between them */
+function shots(tol){const g=DEM,z=(i,j)=>g.v[j*g.nx+i],far=6/g.cs,ok=(i,j)=>i>=0&&j>=0&&i<g.nx&&j<g.ny&&(!away||away[j*g.nx+i]<=far)&&isFinite(z(i,j)),o=[],put=(i,j)=>o.push(r4(g.x0+(i+.5)*g.cs+org.ox),r4(g.y0+(j+.5)*g.cs+org.oy),r4(z(i,j)));
+  let S=1;while(S*2*g.cs<=26)S*=2;const step=Math.max(1,Math.round(1.5/g.cs));
+  for(let j=0;j<g.ny;j+=S)for(let i=0;i<g.nx;i+=S)if(ok(i,j))put(i,j);
+  for(let s=S/2;s>=step;s/=2)for(let j=0;j<g.ny;j+=s)for(let i=0;i<g.nx;i+=s){const a=(i/s)%2,b=(j/s)%2;if(!a&&!b||!ok(i,j))continue;
+    const C4=a&&b?[[i-s,j-s],[i+s,j-s],[i-s,j+s],[i+s,j+s]]:a?[[i-s,j],[i+s,j]]:[[i,j-s],[i,j+s]];let t=0,n=0;for(const c of C4)if(ok(...c)){t+=z(...c);n++;}if(n<C4.length||Math.abs(t/n-z(i,j))>tol)put(i,j);}
+  return o;}
+const BREAK=new Set(['curb','wall','surface','slope','water']);
+function surface(){if(!DEM){say('Run Make topo first. The surface is made from the ground it finds.',true);return;}
+  const lines=live().filter(f=>f.kind==='line'&&f.v.length>1&&(BREAK.has(f.grp)||f.manual&&BREAK.has(grpOf(f.code)))).map(f=>X.path(f).flatMap(q=>[r4(q[0]+org.ox),r4(q[1]+org.oy),r4(q[2])])),pts=shots(.08);
+  $('cadT').disabled=true;say(`Making a surface from ${(pts.length/3).toLocaleString()} ground shots and ${lines.length} breaklines`);post({m:'surface',name:base()+' EG',pts,lines});}
+const grpOf=c=>{const s=ENG.stepOf(c);return s==='curbs'?'curb':s==='surface'?'surface':s==='slopes'?'slope':'';};
+
+let t=0;
+/* called whenever the work changed */
+function touch(){$('cadD').disabled=!F.length||C.wait;$('cadT').disabled=!C.civil||!DEM;if(!$('cadL').checked||C.home==null)return;clearTimeout(t);t=setTimeout(()=>{if($('cadL').checked&&live().length)draw2();},900);}
+/* the item in hand is shown in the drawing too */
+function pick(){if(C.quiet||!sel||!$('cadO').checked||C.home!==C.dwg||C.home==null||C.shown===sel.id)return;const hs=C.of.get(sel.id);if(!hs)return;C.shown=sel.id;let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const v of sel.kind==='line'?sel.v:[sel]){x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}
+  post({m:'look',set:C.set,hs,x:(x0+x1)/2+org.ox,y:(y0+y1)/2+org.oy,r:Math.max(25,(y1-y0)*.6,(x1-x0)*.4)});}
+/* the drawing tools take their clicks from the drawing when that is ticked */
+function tool2(k){const want=$('cadK').checked&&['line','pt','trace','inv'].includes(k)?k:'';if(want===C.picking)return;C.picking=want;post(want?{m:'pick',name:want}:{m:'unpick'});}
+
+// Enter in the drawing keeps the curb once the last click has been followed; the tool then waits for the next one
+function keepTrace(n=0){if(tool!=='trace')return;if(tr.wait&&n<100){setTimeout(()=>keepTrace(n+1),100);return;}if(!traceKeep())setTool('sel');}
+W.addEventListener('message',e=>{const m=e.data;
+  if(m.m==='hello'){C.civil=!!m.civil;const other=C.dwg!=null&&m.name!==C.dwg;C.dwg=m.name||null;$('cadN').textContent=(m.name||'No drawing open')+(m.product?', '+(C.civil?'Civil 3D':m.product):'');for(const i of['cadP','cadF'])$(i).disabled=!C.civil;$('cadC').hidden=C.civil;
+    // another drawing came to the front: nothing goes into it by itself
+    if(other&&$('cadL').checked){$('cadL').checked=false;say('You changed drawings, so automatic updates are off. Tick it again to draw in this one.');}else if(m.warn)say(m.warn,true);
+    if(other)C.home=null;touch();}
+  else if(m.m==='drew'){C.wait=false;$('cadD').disabled=!F.length;if(m.error){$('cadL').checked=false;C.again=false;say(m.error,true);return;}C.n++;C.gone=(m.hs||[]).length;$('cadB').hidden=!C.gone;const a=[m.added?m.added+' drawn':'',m.removed?m.removed+' taken out':'',m.kept?m.kept+' already there':''].filter(Boolean).join(', ')||'Nothing to change';
+    say(a+'.'+(C.gone?` ${C.gone} you erased in the drawing stay out.`:'')+(m.warn?' '+m.warn:''),!!m.warn);if(C.again){C.again=false;touch();}}
+  else if(m.m==='surface'){$('cadT').disabled=false;say(m.error||`Surface "${m.name}" made: ${m.added.toLocaleString()} ground shots, ${m.kept} breaklines${m.removed?', '+m.removed+' breaklines not accepted':''}.${m.warn?' '+m.warn:''}`,!!(m.error||m.warn));}
+  else if(m.m==='sel'){const f=F.filter(q=>m.hs.some(h=>C.map.get(h)===q.id));if(!f.length||f.length===1&&f[0]===sel||rev.state.on||tool!=='sel')return;C.quiet=true;multi.clear();if(f.length>1){sel=null;for(const q of f)multi.add(q);}else{sel=f[0];C.shown=sel.id;}const q=f[0];goTo(q.kind==='line'?q.v[q.v.length>>1]:q);inspect();draw();C.quiet=false;}
+  else if(m.m==='picked'){if(m.what!=='sel'&&m.what!==C.picking)return;const x=m.x-org.ox,y=m.y-org.oy;
+    if(m.end){C.picking='';if(m.name==='enter'&&tool==='trace'&&draft)keepTrace();else if(m.name==='enter'&&tool==='line'&&draft&&draft.v.length>1){finish(false);tool2(tool);}else setTool('sel');return;}
+    if(!D){say('Open the scan first.',true);return;}goTo({x,y,z:zAt(x,y)??0});place(x,y,null,null);}
+  else if(m.m==='cmd'){if(m.name==='review'){if(F.length)rev.state.on||rev.open();else say('Nothing to review yet. Open a scan and run Make topo.',true);}
+    else if(m.name==='photo'){const S=pho.state.S||[];if(!S.length){say('This scan has no photos. Add them in Photo view.',true);return;}let k=0,b=1e18;S.forEach((s,i)=>{const d=hyp(s.x+org.ox-m.x,s.y+org.oy-m.y);if(d<b){b=d;k=i;}});pho.open(k);}}});
+
+$('cad').hidden=false;document.body.classList.add('incad');
+$('cadD').onclick=()=>draw2();$('cadB').onclick=()=>draw2(true);$('cadT').onclick=surface;$('cadL').onchange=()=>{if($('cadL').checked)draw2();};for(const i of['cadP','cadF','cadV'])$(i).onchange=()=>{if($('cadL').checked)draw2();};$('cadK').onchange=()=>tool2(tool);
+post({m:'ready'});
+return Object.assign(C,{touch,pick,tool:tool2,items,shots,ground:()=>({...DEM,away})});}

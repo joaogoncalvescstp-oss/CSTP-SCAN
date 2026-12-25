@@ -18,11 +18,15 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 .lay{display:grid;grid-template-columns:16px 14px 1fr auto;gap:8px;align-items:center;padding:5px 4px;border-radius:5px}.lay:hover{background:#1f2f49}.lay i{width:14px;height:14px;border-radius:3px;border:1px solid #0006}.lay b{font-weight:600}.lay span{color:var(--mut);font-size:11.5px;display:block;overflow-wrap:anywhere}.lay em{font-style:normal;font-variant-numeric:tabular-nums}
 #xmore{width:auto;max-width:150px;min-height:34px;background:#22334e;font-weight:600;font-size:13px;border-color:#38506f}#xmore:disabled{opacity:.45}#sec{width:100%;height:170px;background:#05090f;border:1px solid var(--ln);border-radius:6px}.warn{border:1px solid #6b5420;background:#2f2710;border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}.err{border-color:#7c3a31;background:#351814}
 #rev{position:absolute;left:62px;right:10px;bottom:10px;max-width:780px;max-height:calc(100% - 64px);overflow:auto;background:#0f1a2cf5;border:1px solid var(--ln);border-radius:8px;padding:10px 12px;z-index:2}#rev:focus{outline:none}#rev p{margin:6px 0}.rh{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}.rh select{width:auto}.rh .chk{margin:0;font-size:12.5px}#rvx{margin-left:auto}#rvl{min-width:108px;text-align:center}.rv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rv canvas{width:100%;height:min(250px,30vh);background:#05090f;border:1px solid var(--ln);border-radius:6px;cursor:ew-resize;touch-action:none}#rvk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:8px 0}#rvk button{display:block;text-align:left;padding:6px 8px;overflow:hidden}#rvk span{display:block;font-weight:400;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pho{position:absolute;left:62px;right:8px;top:8px;height:68%;display:flex;flex-direction:column;gap:6px;background:#0f1a2cf8;border:1px solid var(--ln);border-radius:8px;padding:8px 10px;z-index:2}#pho.big{height:calc(100% - 84px)}#pho:focus{outline:none}#phM{width:90px}#phS{max-width:190px}#pho details{margin:0}#pho summary{margin:0 0 4px;font-size:12.5px}#phV{position:relative;flex:1;min-height:120px;background:#05090f;border-radius:6px;overflow:hidden}#phV canvas{position:absolute;inset:0;width:100%;height:100%}#phO{cursor:crosshair;touch-action:none}#phE{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;pointer-events:none}#phR{position:absolute;right:8px;top:6px;font-size:12px;background:#05090fbb;padding:2px 6px;border-radius:4px;pointer-events:none;font-variant-numeric:tabular-nums}#phB{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;flex:none}#phB button{display:block;flex:none;text-align:left;padding:5px 8px;min-height:0;font-size:12px}#phB span{display:block;font-weight:400;font-size:11px;margin-top:2px}#phT{margin:0;font-size:13px;min-height:19px}#qual{width:auto;min-height:34px;margin-left:-6px}.step{border-top:1px solid var(--ln);padding:10px 0 12px}.step h3{font-size:13.5px;margin:0}.step p{margin:2px 0 6px}.step .g2{margin-top:8px}.late{color:var(--go)}.tabs{display:none}@media(max-width:1000px){body{grid-template:auto auto 1fr/1fr}aside{grid-row:3;grid-column:1;z-index:3;display:none;border:0!important}aside.on{display:block}main{grid-row:3;grid-column:1}.tabs{display:flex;gap:6px;padding:6px 10px;background:#0b1422;border-bottom:1px solid var(--ln)}.tabs button{flex:1;justify-content:center;min-height:42px}.bar button{min-height:42px}.rail{gap:4px}.rail button{width:44px;height:42px}.rail .gap{margin-top:0}.bar{left:62px}#rev{left:6px;right:6px;bottom:6px;max-height:calc(100% - 12px)}#rvk{grid-template-columns:repeat(3,1fr)}.ans{position:sticky;bottom:-10px;background:#0f1a2c;padding:6px 0}.ans button{min-height:42px}.rv canvas{height:20vh}#pho{left:4px;right:4px;top:4px}#phB button{min-height:42px}#hint{left:62px;right:8px;transform:none;max-width:none;bottom:30px}header{padding:8px 10px}h1 small:not(#ver){display:none}}
+#cad{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-top:1px solid var(--ln);padding-top:8px}#cad .chk{margin:0}#cad{position:relative}#cad details>div{position:absolute;left:0;top:100%;width:290px;background:#0b1422;border:1px solid var(--ln);border-radius:8px;padding:10px 12px;z-index:9;box-shadow:0 4px 18px #000a}#cad details .chk{margin:8px 0}#cad summary{margin:0}#cad p{flex-basis:100%;margin:0;overflow-wrap:anywhere}#cadN{color:var(--ink);font-weight:600}#cad .late{color:var(--bad);font-size:12.5px}.incad #xdxf,.incad #zin,.incad #zout{display:none}.incad .rail{gap:3px;bottom:8px}.incad .rail .gap{margin-top:3px}.incad .rail button{height:37px;gap:1px}
 </style></head><body>
 <header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v8 Van Buren</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz,.jpg,.jpeg,.png" hidden></label>
 <button class="main" id="run" disabled>Make topo</button><select id="qual" aria-label="Quality of Make topo" title="Quick: one pass. Best: every point, a second look for missed curbs, and a cross-check"><option value="best">Best quality</option><option value="quick">Quick</option></select><span style="flex:1"></span>
-<button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option></select></header>
+<button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option></select>
+<div id="cad" hidden><button class="main" id="cadD" disabled>Draw in CAD</button><label class="chk"><input type="checkbox" id="cadL">Keep the drawing up to date</label><label class="chk"><input type="checkbox" id="cadK">Click in the drawing</label><button id="cadT" disabled>Make surface</button><button id="cadB" hidden>Bring back what I erased</button>
+<details><summary>Options</summary><div><label class="chk"><input type="checkbox" id="cadP" checked>Points as Civil 3D COGO points</label><label class="chk"><input type="checkbox" id="cadV">Points at line shots too</label><label class="chk"><input type="checkbox" id="cadF">Lines as Civil 3D feature lines</label><label class="chk"><input type="checkbox" id="cadO" checked>Show the item I pick in the drawing</label><p class="mut" id="cadC">COGO points, feature lines and surfaces need Civil 3D. Here points are drawn as city symbols with labels.</p></div></details>
+<p><span id="cadN" class="mut"></span> <span id="cadS" class="mut" role="status"></span></p></div></header>
 <div class="tabs"><button data-t="" aria-pressed="true">Drawing</button><button data-t="L" aria-pressed="false">Settings</button><button data-t="R" aria-pressed="false">Layers</button></div>
 <aside id="L"><h2>Cloud</h2><div id="info" class="mut">Nothing loaded yet.</div><p id="phoN" class="mut" hidden></p>
 <details><summary>Position and size</summary><label class="mut" for="xf">Coordinates in the file</label><select id="xf"><option value="auto">Work it out from the file</option><option value="file">From the file header, to Ramsey County ft</option><option value="utm15">UTM 15N metres, to Ramsey County ft</option><option value="asis">Already Ramsey County ft</option><option value="m2us">Local metres, scale to US ft</option></select>
@@ -1666,7 +1670,7 @@ function kml(feats,org,o){const by=new Map(),N=points(feats,o),no=new Map();for(
   for(const l of ls){const k=ACI[(layers[l]||[7])[0]]||'dddddd',c='ff'+k.slice(4)+k.slice(2,4)+k.slice(0,2);R.push(`<Style id="${x(l)}"><LineStyle><color>${c}</color><width>2</width></LineStyle><IconStyle><color>${c}</color><scale>.5</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>${l==='V-NODE-TOPO-MRKR'?0:.7}</scale></LabelStyle></Style>`);}
   for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?ptDesc(f):f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
   R.push('</Document></kml>');return R.join('\n')+'\n';}
-return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc};
+return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc,label};
 }
 if(typeof module!=='undefined')module.exports=CSTPExport;
 
@@ -1860,7 +1864,7 @@ addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEven
 
 /* ---------- drawing tools ---------- */
 const lastCode={L:'RWLK',P:'MISC'};
-function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
+function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();cad.tool(t);}
 function $$tool(t){if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM)note('Run Make topo first. New lines take their elevation from the ground it finds.');setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{$$tool(b.dataset.tool);cv.focus();});
 const cancel=()=>setTool('sel');
@@ -1909,12 +1913,12 @@ let weakI=0;$('weak').onclick=()=>{const L=F.filter(f=>f.on&&!f.manual&&!f.force
 // things that disagree with each other, one entry for each curb or item
 const checks=()=>{const s=new Set();return F.filter(f=>{if(!f.check||f.manual)return false;const k=f.pair||f;if(s.has(k))return false;s.add(k);return true;});};let checkI=0;
 $('check').onclick=()=>{const L=checks();if(!L.length)return;const at=sel?L.findIndex(f=>f===sel||f.pair&&f.pair===sel.pair):-1;sel=L[at>=0?(at+1)%L.length:checkI++%L.length];multi.clear();goTo(sel.kind==='line'?sel.v[sel.v.length>>1]:sel);inspect();draw();};
-function lists(){rev.refresh();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+function lists(){rev.refresh();cad.touch();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   if(!ks.length&&!K.length){$('lays').textContent='Layers show here after Make topo.';return;}
   const row=(k,c,t,l,m)=>`<label class="lay"><input type="checkbox" data-l="${k}" ${hidden.has(k)?'':'checked'}><i style="background:${c}"></i><div><b>${t}</b><span>${l}</span></div><em>${m}</em></label>`;
   $('lays').className='';$('lays').innerHTML=ks.map(k=>row(k,colorOf(n[k][2]),`${k} · ${esc((STD.codes[k]||{n:k}).n)}`,X.layerOf(n[k][2]),n[k][1]===n[k][0]?n[k][0]:n[k][1]+' of '+n[k][0])).join('')+(K.length?row('contour','#d98e5a','Contours','C-SURF-EG-MAJR, C-SURF-EG-MINR',K.length):'')+'<p class="mut" style="margin-top:6px">Unticked layers are hidden and left out of the export.</p>';
-  $('lays').querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{i.checked?hidden.delete(i.dataset.l):hidden.add(i.dataset.l);draw();});}
-function inspect(){const s=$('insp');s.hidden=!sel&&!multi.size;document.querySelector('[data-t=R]').textContent=sel?'Item: '+sel.code:multi.size?multi.size+' items':'Layers';
+  $('lays').querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{i.checked?hidden.delete(i.dataset.l):hidden.add(i.dataset.l);draw();cad.touch();});}
+function inspect(){cad.pick();const s=$('insp');s.hidden=!sel&&!multi.size;document.querySelector('[data-t=R]').textContent=sel?'Item: '+sel.code:multi.size?multi.size+' items':'Layers';
   if(!sel&&multi.size){$('R').scrollTop=0;const n={};for(const f of multi)n[f.code]=(n[f.code]||0)+1;s.innerHTML=`<h2>${multi.size} items selected</h2><p class="mut">${Object.keys(n).sort().map(k=>esc(k)+' '+n[k]).join(', ')}</p><div class="g2"><button id="mi">Include</button><button id="mo">Leave out</button><button id="md">Delete</button><button id="mc">Clear</button></div>`;const set=v=>{snap();for(const f of multi){f.on=v;f.forced=true;}changed();};$('mi').onclick=()=>set(true);$('mo').onclick=()=>set(false);$('md').onclick=del;$('mc').onclick=()=>{multi.clear();inspect();draw();};return;}
   if(!sel)return;$('R').scrollTop=0;const f=sel,i=f.info||{},k=f.kind==='line'?'L':'P',c=STD.codes[f.code]||{},R=[];const add=(a,b)=>R.push(`<div class="row" style="margin:3px 0"><span class="mut">${a}</span><span style="text-align:right">${b}</span></div>`);
   if(!f.manual)add('Confidence',Math.round(f.q*100)+'%');if(f.traced)add('Source','Traced from your clicks');if(k==='P')add('Elevation',f.z.toFixed(2));if(i.h)add(['curb','wall'].includes(f.grp)?'Face height':'Height',i.h.toFixed(['curb','wall'].includes(f.grp)?2:0)+' ft');if(i.dbh)add('Trunk',i.dbh.toFixed(1)+' in');if(i.crown)add('Crown',i.crown.toFixed(0)+' ft');if(i.len)add('Length',i.len.toFixed(0)+' ft');if(i.w)add('Width',i.w.toFixed(1)+' ft');if(i.paint)add('Paint',i.paint);if(i.gap>5)add('Longest gap bridged',i.gap.toFixed(0)+' ft');if(i.area)add('Area',i.area.toFixed(0)+' sq ft');if(k==='L')add('Shots',f.v.length);
@@ -2126,15 +2130,83 @@ return{pair,measure,redraw2(){if(mark()!==P.stamp&&!rq){P.quiet=true;redraw();}}
   tap(p,w){if(P.sit){P.sit=null;send({m:'spot',id:1,x:w[0],y:w[1]});return true;}if(tool!=='sel')return false;const i=P.S.findIndex(s=>{const q=px(s.x,s.y,s.z);return hyp(q[0]-p[0],q[1]-p[1])<11;});if(i<0)return false;open(i);return true;}};
 }
 
-const rev=reviewTool(),pho=photoTool();
+/* The page as a docked panel in AutoCAD or Civil 3D. The plugin in cad/plugin hosts it and draws what it is sent.
+   In an ordinary browser there is no host, and nothing here shows or runs. */
+function cadLink(){
+const W=window.chrome&&window.chrome.webview;if(!W)return{on:false,touch(){},pick(){},tool(){}};
+const C={on:true,civil:false,dwg:null,home:null,map:new Map(),of:new Map(),wait:false,again:false,n:0,gone:0,shown:0,quiet:false,picking:''};
+const r4=v=>Math.round(v*1e4)/1e4,post=m=>W.postMessage(m),say=(t,bad)=>{const s=$('cadS');s.textContent=t;s.className=bad?'late':'mut';};
+// two 32-bit hashes of the content side by side: the same thing drawn twice is seen as already there
+const hash=s=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995);b^=b>>>13;}return(a>>>0).toString(36)+(b>>>0).toString(36);};
+const opt=()=>({cogo:C.civil&&$('cadP').checked,feature:C.civil&&$('cadF').checked,verts:$('cadV').checked,scale:num('scale',20)});
+
+/* everything that is on, as the objects it becomes in the drawing */
+function items(){const o=opt(),E=org.ox,N=org.oy,L=live(),I=[],used=new Set(),blk=new Set(),seen=new Map(),fin=v=>v.every(isFinite);C.map=new Map();C.of=new Map();
+  const put=(i,f,extra)=>{const s=JSON.stringify(i)+extra,c=seen.get(s)||0;seen.set(s,c+1);i.h=i.k+hash(s)+(c?'.'+c:'');used.add(i.l);if(i.ll)used.add(i.ll);I.push(i);if(f){C.map.set(i.h,f.id);const a=C.of.get(f.id);a?a.push(i.h):C.of.set(f.id,[i.h]);}};
+  for(const f of L){if(f.kind!=='line'||f.v.length<2)continue;const P=X.path(f);if(f.closed)P.pop();const p=P.flatMap(q=>[r4(q[0]+E),r4(q[1]+N),r4(q[2])]);if(fin(p))put({k:'L',l:X.layerOf(f),c:!!f.closed,p},f,o.feature?'F':'');}
+  for(const p of X.points(L,{start:1})){const pt=p.f.kind==='point';if(!pt&&!o.verts)continue;const c=STD.codes[p.f.code]||{},i={k:'P',l:c.nl||'V-NODE-TOPO-MRKR',x:r4(p.x+E),y:r4(p.y+N),z:r4(p.z),d:p.d};if(!fin([i.x,i.y,i.z]))continue;
+    if(!o.cogo){i.ll=c.ll||i.l;i.t=[p.f.grp==='tree'?'':p.z.toFixed(2),p.f.code==='TGS'?'':X.label(p,p.f)].filter(Boolean).join(' ');if(pt&&c.b&&STD.blocks[c.b]){i.b=c.b;blk.add(c.b);}}
+    put(i,p.f,o.cogo?'G':'s'+o.scale);}
+  if(!hidden.has('contour'))for(const k of K){const c=k.p.length>3&&hyp(k.p[0][0]-k.p.at(-1)[0],k.p[0][1]-k.p.at(-1)[1])<1e-6,p=(c?k.p.slice(0,-1):k.p).flatMap(q=>[r4(q[0]+E),r4(q[1]+N)]);if(p.length>3&&fin(p))put({k:'C',l:k.major?'C-SURF-EG-MAJR':'C-SURF-EG-MINR',c,z:r4(k.z),p},null,'');}
+  return{items:I,layers:[...used].map(n=>{const l=STD.layers[n]||[7,'Continuous',1];return{n,c:l[0],lt:l[1],plot:!!l[2]};}),blocks:[...blk].map(n=>({n,e:STD.blocks[n].map(e=>e[0]==='t'?{t:'t',p:e.slice(1,4).map(Number),s:String(e[4])}:{t:e[0],p:e.slice(1).map(Number)})})),cogo:o.cogo,feature:o.feature,scale:o.scale};}
+
+function draw2(again){if(C.dwg==null){say('Open a drawing first.',true);return;}if(C.wait){C.again=true;return;}const m=items();if(!m.items.length){say('Nothing to draw yet. Open a scan and run Make topo.',true);return;}
+  C.wait=true;C.set=base();C.home=C.dwg;$('cadD').disabled=true;say(`Drawing ${m.items.length} objects`);post({m:'draw',set:C.set,again:!!again,...m});}
+
+/* ground shots for a surface: a coarse grid everywhere, and finer shots only where the ground is not flat between them */
+function shots(tol){const g=DEM,z=(i,j)=>g.v[j*g.nx+i],far=6/g.cs,ok=(i,j)=>i>=0&&j>=0&&i<g.nx&&j<g.ny&&(!away||away[j*g.nx+i]<=far)&&isFinite(z(i,j)),o=[],put=(i,j)=>o.push(r4(g.x0+(i+.5)*g.cs+org.ox),r4(g.y0+(j+.5)*g.cs+org.oy),r4(z(i,j)));
+  let S=1;while(S*2*g.cs<=26)S*=2;const step=Math.max(1,Math.round(1.5/g.cs));
+  for(let j=0;j<g.ny;j+=S)for(let i=0;i<g.nx;i+=S)if(ok(i,j))put(i,j);
+  for(let s=S/2;s>=step;s/=2)for(let j=0;j<g.ny;j+=s)for(let i=0;i<g.nx;i+=s){const a=(i/s)%2,b=(j/s)%2;if(!a&&!b||!ok(i,j))continue;
+    const C4=a&&b?[[i-s,j-s],[i+s,j-s],[i-s,j+s],[i+s,j+s]]:a?[[i-s,j],[i+s,j]]:[[i,j-s],[i,j+s]];let t=0,n=0;for(const c of C4)if(ok(...c)){t+=z(...c);n++;}if(n<C4.length||Math.abs(t/n-z(i,j))>tol)put(i,j);}
+  return o;}
+const BREAK=new Set(['curb','wall','surface','slope','water']);
+function surface(){if(!DEM){say('Run Make topo first. The surface is made from the ground it finds.',true);return;}
+  const lines=live().filter(f=>f.kind==='line'&&f.v.length>1&&(BREAK.has(f.grp)||f.manual&&BREAK.has(grpOf(f.code)))).map(f=>X.path(f).flatMap(q=>[r4(q[0]+org.ox),r4(q[1]+org.oy),r4(q[2])])),pts=shots(.08);
+  $('cadT').disabled=true;say(`Making a surface from ${(pts.length/3).toLocaleString()} ground shots and ${lines.length} breaklines`);post({m:'surface',name:base()+' EG',pts,lines});}
+const grpOf=c=>{const s=ENG.stepOf(c);return s==='curbs'?'curb':s==='surface'?'surface':s==='slopes'?'slope':'';};
+
+let t=0;
+/* called whenever the work changed */
+function touch(){$('cadD').disabled=!F.length||C.wait;$('cadT').disabled=!C.civil||!DEM;if(!$('cadL').checked||C.home==null)return;clearTimeout(t);t=setTimeout(()=>{if($('cadL').checked&&live().length)draw2();},900);}
+/* the item in hand is shown in the drawing too */
+function pick(){if(C.quiet||!sel||!$('cadO').checked||C.home!==C.dwg||C.home==null||C.shown===sel.id)return;const hs=C.of.get(sel.id);if(!hs)return;C.shown=sel.id;let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const v of sel.kind==='line'?sel.v:[sel]){x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}
+  post({m:'look',set:C.set,hs,x:(x0+x1)/2+org.ox,y:(y0+y1)/2+org.oy,r:Math.max(25,(y1-y0)*.6,(x1-x0)*.4)});}
+/* the drawing tools take their clicks from the drawing when that is ticked */
+function tool2(k){const want=$('cadK').checked&&['line','pt','trace','inv'].includes(k)?k:'';if(want===C.picking)return;C.picking=want;post(want?{m:'pick',name:want}:{m:'unpick'});}
+
+// Enter in the drawing keeps the curb once the last click has been followed; the tool then waits for the next one
+function keepTrace(n=0){if(tool!=='trace')return;if(tr.wait&&n<100){setTimeout(()=>keepTrace(n+1),100);return;}if(!traceKeep())setTool('sel');}
+W.addEventListener('message',e=>{const m=e.data;
+  if(m.m==='hello'){C.civil=!!m.civil;const other=C.dwg!=null&&m.name!==C.dwg;C.dwg=m.name||null;$('cadN').textContent=(m.name||'No drawing open')+(m.product?', '+(C.civil?'Civil 3D':m.product):'');for(const i of['cadP','cadF'])$(i).disabled=!C.civil;$('cadC').hidden=C.civil;
+    // another drawing came to the front: nothing goes into it by itself
+    if(other&&$('cadL').checked){$('cadL').checked=false;say('You changed drawings, so automatic updates are off. Tick it again to draw in this one.');}else if(m.warn)say(m.warn,true);
+    if(other)C.home=null;touch();}
+  else if(m.m==='drew'){C.wait=false;$('cadD').disabled=!F.length;if(m.error){$('cadL').checked=false;C.again=false;say(m.error,true);return;}C.n++;C.gone=(m.hs||[]).length;$('cadB').hidden=!C.gone;const a=[m.added?m.added+' drawn':'',m.removed?m.removed+' taken out':'',m.kept?m.kept+' already there':''].filter(Boolean).join(', ')||'Nothing to change';
+    say(a+'.'+(C.gone?` ${C.gone} you erased in the drawing stay out.`:'')+(m.warn?' '+m.warn:''),!!m.warn);if(C.again){C.again=false;touch();}}
+  else if(m.m==='surface'){$('cadT').disabled=false;say(m.error||`Surface "${m.name}" made: ${m.added.toLocaleString()} ground shots, ${m.kept} breaklines${m.removed?', '+m.removed+' breaklines not accepted':''}.${m.warn?' '+m.warn:''}`,!!(m.error||m.warn));}
+  else if(m.m==='sel'){const f=F.filter(q=>m.hs.some(h=>C.map.get(h)===q.id));if(!f.length||f.length===1&&f[0]===sel||rev.state.on||tool!=='sel')return;C.quiet=true;multi.clear();if(f.length>1){sel=null;for(const q of f)multi.add(q);}else{sel=f[0];C.shown=sel.id;}const q=f[0];goTo(q.kind==='line'?q.v[q.v.length>>1]:q);inspect();draw();C.quiet=false;}
+  else if(m.m==='picked'){if(m.what!=='sel'&&m.what!==C.picking)return;const x=m.x-org.ox,y=m.y-org.oy;
+    if(m.end){C.picking='';if(m.name==='enter'&&tool==='trace'&&draft)keepTrace();else if(m.name==='enter'&&tool==='line'&&draft&&draft.v.length>1){finish(false);tool2(tool);}else setTool('sel');return;}
+    if(!D){say('Open the scan first.',true);return;}goTo({x,y,z:zAt(x,y)??0});place(x,y,null,null);}
+  else if(m.m==='cmd'){if(m.name==='review'){if(F.length)rev.state.on||rev.open();else say('Nothing to review yet. Open a scan and run Make topo.',true);}
+    else if(m.name==='photo'){const S=pho.state.S||[];if(!S.length){say('This scan has no photos. Add them in Photo view.',true);return;}let k=0,b=1e18;S.forEach((s,i)=>{const d=hyp(s.x+org.ox-m.x,s.y+org.oy-m.y);if(d<b){b=d;k=i;}});pho.open(k);}}});
+
+$('cad').hidden=false;document.body.classList.add('incad');
+$('cadD').onclick=()=>draw2();$('cadB').onclick=()=>draw2(true);$('cadT').onclick=surface;$('cadL').onchange=()=>{if($('cadL').checked)draw2();};for(const i of['cadP','cadF','cadV'])$(i).onchange=()=>{if($('cadL').checked)draw2();};$('cadK').onchange=()=>tool2(tool);
+post({m:'ready'});
+return Object.assign(C,{touch,pick,tool:tool2,items,shots,ground:()=>({...DEM,away})});}
+
+const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){}};
 const auto={on:false,t:0,
-  db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
-  async run(mode,f){const d=await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
+  db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
+  // once the store is open a write starts at once, so the last one before a refresh is not left waiting
+  async run(mode,f){const d=this.d||await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));if(mode==='readwrite'&&t.commit)t.commit();t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
   say(t){$('auto').textContent=t;},
   fail(){this.say('This browser is not letting the page keep your work. Use Save work before you close or refresh.');},
   async scan(){const n=files.reduce((s,f)=>s+f.size,0),id=this.id=String(Date.now());try{await this.run('readwrite',s=>s.delete('scan'));if(n>1.5e9)throw 0;await this.run('readwrite',s=>{if(this.id===id)s.put({id,files},'scan');});this.big=false;}catch(_){this.big=true;}},
   pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,set:s,hidden:[...hidden],dirty};},
-  work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),500);},
+  work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),150);},
   async now(){clearTimeout(this.t);if(!this.on)return;try{const w=this.pack();await this.run('readwrite',s=>s.put(w,'work'));this.say('Kept in this browser at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(this.big&&files.length?'. The scan is too big to keep, so open it again after a refresh.':'. A refresh will not lose it.'));}catch(_){this.fail();}},
   async clear(){clearTimeout(this.t);this.on=false;try{await this.run('readwrite',s=>s.clear());}catch(_){}},
   async offer(){let w=null;try{w=await this.run('readonly',s=>s.get('work'));}catch(_){this.fail();return;}if(!w||D||F.length)return;const n=w.features.length;$('first').hidden=true;$('again').hidden=false;$('againT').textContent=`${w.names.join(', ')||w.name}: ${n?n.toLocaleString()+' items':'scan only, no topo yet'}, last changed ${new Date(w.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`;$('restore').onclick=()=>this.restore(w);$('fresh').onclick=()=>{if(!n||confirm('Delete the kept work and start fresh?')){this.clear();first();}};$('restore').focus();},
@@ -2151,6 +2223,6 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();auto.offer();window.CSTP={get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
+boot();auto.offer();cad=cadLink();window.CSTP={get cad(){return cad;},get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
 })();
 </script></body></html>

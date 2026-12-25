@@ -2,6 +2,10 @@
 
 Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer.
 
+## Inside Civil 3D
+
+A docked panel does the same work in Civil 3D and draws straight into the open drawing. See [cad/README.md](cad/README.md).
+
 ## Use it
 
 1. **Open point cloud**: LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, plain or inside a zip or gz. Pick several tiles at once if you have them.

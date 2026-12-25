@@ -2,3 +2,6 @@ standard/
 node_modules/
 *.laz
 *.las
+bin/
+obj/
+cad/out/
