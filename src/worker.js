@@ -12,22 +12,28 @@ const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f o
     let c=parts[0];if(parts.length>1){const n=parts.reduce((s,p)=>s+p.n,0),j={...c,n};for(const k of['x','y','z','I','C','NR','rgb']){if(k==='rgb'&&!parts.every(p=>p.rgb)){j.rgb=null;continue;}const w=k==='rgb'?3:1,a=new c[k].constructor(n*w);let o=0;for(const p of parts){a.set(p[k].subarray(0,p.n*w),o);o+=p.n*w;}j[k]=a;}j.info={...c.info,name:list.length+' files',total:parts.reduce((s,p)=>s+p.info.total,0),stride:Math.max(...parts.map(p=>p.info.stride)),full:parts.some(p=>p.info.full)};c=j;}return c;
 };
 const bufs=o=>Object.values(o).filter(v=>v&&v.buffer).map(v=>v.buffer);
-// every point of the file within a few feet of the curbs found so far
-async function closer(r){const c=C,L=r.features.filter(f=>f.code==='RCFL');if(!L.length||!src)return null;const b=r.S.b,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny);
+/* A file over the limit was thinned on loading. This reads it once more and keeps every point within a few feet of the curbs found so far,
+   and round the things that stand on the ground. */
+async function closer(r,curbs,posts){if(!src)return{};const c=C,b=r.S.b,by=c.info.stride,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny),L=curbs?r.features.filter(f=>f.code==='RCFL'):[];
   for(const f of L)for(let i=1;i<f.v.length;i++){const p=f.v[i-1],q=f.v[i],k=Math.ceil(Math.hypot(q.x-p.x,q.y-p.y));for(let s=0;s<=k;s++){const x=Math.floor((p.x+(q.x-p.x)*s/(k||1)-b.x0)/cs),y=Math.floor((p.y+(q.y-p.y)*s/(k||1)-b.y0)/cs);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)if(x+u>=0&&y+v>=0&&x+u<nx&&y+v<ny)m[(y+v)*nx+x+u]=1;}}
-  const old=src.opt.clip,clip=(E,N)=>{const x=E-c.ox-b.x0,y=N-c.oy-b.y0;return x>=0&&y>=0&&x<nx*cs&&y<ny*cs&&m[Math.floor(y/cs)*nx+Math.floor(x/cs)]===1&&(!old||old.length<3||Load.inside(old,E,N));};
-  try{const o=await readAll(src.files,{...src.opt,clip,max:8e6,origin:[c.ox,c.oy]},true);return o&&!o.info.full?o:null;}catch(e){say('Reading the file again did not work, going on');return null;}}
+  const inC=(X,Y)=>{const x=X-b.x0,y=Y-b.y0;return x>=0&&y>=0&&x<nx*cs&&y<ny*cs&&m[Math.floor(y/cs)*nx+Math.floor(x/cs)]===1;};let n=0;if(L.length)for(let i=0;i<c.n;i++)if(inC(c.x[i],c.y[i]))n++;
+  const U=posts&&r.S.dens*by>=4?Eng.uprights(r.ses,by,Math.min(5e6,7.5e6-n*by)):null,old=src.opt.clip;if(!L.length&&!(U&&U.est))return{};
+  const clip=(E,N)=>{const x=E-c.ox,y=N-c.oy;return(inC(x,y)||U&&U.at(x,y))&&(!old||old.length<3||Load.inside(old,E,N));};
+  const part=(o,f)=>{const k=[];for(let i=0;i<o.n;i++)if(f(o.x[i],o.y[i]))k.push(i);const q={...o,n:k.length};for(const a of['x','y','z','I','C','NR'])q[a]=o[a]&&Float64Array.from(k,i=>o[a][i]);for(const a of['x','y','z'])q[a]=Float32Array.from(q[a]);if(o.rgb){q.rgb=new Uint8Array(k.length*3);k.forEach((p,i)=>{for(let j=0;j<3;j++)q.rgb[i*3+j]=o.rgb[p*3+j];});}return q;};
+  try{const o=await readAll(src.files,{...src.opt,clip,max:8e6,origin:[c.ox,c.oy]},true);if(!o||o.info.full)return{};const p=U&&U.est?part(o,U.at):null;if(p){p.at=U.at;p.cut=U.cut;}return{near:L.length?U?part(o,inC):o:null,nearP:p};}catch(e){say('Reading the file again did not work, going on');return{};}}
 const cmd={
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
     const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};post({m:'cloud',d,b,info:C.info,n:C.n,dens});},
   /* Quick runs once over a thin copy of a big scan. Best uses every loaded point and the extra passes; on a full run of a big scan it shows the quick result first. */
-  async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK))),go=(c,o,part)=>{const before=ses&&ses.S,r=Eng.extract(c,o,say,ses);ses=r.ses;r.c=c;R=r;const m={m:o.groundOnly?'ground':'done',step:r.step,best:!!o.best,part,features:r.features,contours:r.contours,note:r.note,stats:r.stats},b=[];
+  async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK))),go=(c,o,part)=>{const before=ses&&ses.S,r=Eng.extract(c,{...o,thinBy:C.info.stride*C.n/c.n},say,ses);ses=r.ses;r.c=c;R=r;const m={m:o.groundOnly?'ground':'done',step:r.step,best:!!o.best,part,features:r.features,contours:r.contours,note:r.note,stats:r.stats},b=[];
       // the surface is sent only when it is a new one
       if(ses.S!==before||o.groundOnly){const g=r.S.dem;m.dem={x0:g.x0,y0:g.y0,cs:g.cs,nx:g.nx,ny:g.ny,v:g.v.slice()};m.away=r.S.away.v.slice();m.gen=++gen;b.push(m.dem.v.buffer,m.away.buffer);}post(m,b);};
     if(!big||opt.best||opt.groundOnly){
       if(big&&opt.best&&!opt.step&&!opt.groundOnly){go(quick(),{...opt,best:false},true);ses=null;R=null;}Q=null;
-      if(opt.best&&!opt.groundOnly&&opt.curbs!==false&&C.info.stride>1&&(!opt.step||opt.step==='curbs')){const mine=C,r=Eng.extract(C,{...opt,step:'curbs'},say,ses),near=await closer(r);if(C!==mine)return;ses=r.ses;ses.near=near;delete ses.memo.close;}
+      const at=s=>!opt.step||opt.step===s,cu=opt.curbs!==false&&at('curbs'),po=opt.posts!==false&&at('trees');
+      if(opt.best&&!opt.groundOnly&&C.info.stride>1&&(cu||po)){const mine=C,o={...opt,thinBy:C.info.stride};let r=null;if(cu){r=Eng.extract(C,{...o,step:'curbs'},say,ses);ses=r.ses;}const L=r&&r.features;if(po){r=Eng.extract(C,{...o,step:'trees',best:false},say,ses);ses=r.ses;}
+        const got=await closer({...r,features:L||[]},cu,po);if(C!==mine)return;if(cu){ses.near=got.near;delete ses.memo.close;}if(po){ses.nearP=got.nearP;delete ses.memo.poles;delete ses.memo.trees;}}
       go(C,opt);}
     else go(quick(),opt);},
   view({need,gen:g}){if(!C||g!==gen)return;const list=[],b=[];for(const[t,l]of need){const d=Til.chunk(C,view,view.tiles[t],l,cls);list.push([t,d]);b.push(...bufs(d));}post({m:'points',gen,list},b);},
@@ -35,7 +41,11 @@ const cmd={
   trace(d){if(!R)return;const r=Eng.trace(R.c,R.S,d);post({m:'trace',id:d.id,r});},
   more(d){if(!R)return;say('Looking for more curbs like this',0);post({m:'more',h:d.h,r:Eng.more(R.c,R.S,d,say)});},
   // the points round one spot for its elevation view: all of them close in, thinned further out
-  snip({x,y,near,far,id}){if(!C)return;const a=[],b=[],T=view.T;for(const t of view.tiles){if(t.x0>x+far||t.x0+T<x-far||t.y0>y+far||t.y0+T<y-far)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const d=Math.max(Math.abs(C.x[i]-x),Math.abs(C.y[i]-y));if(d<=near)a.push(i);else if(d<=far)b.push(i);}}
+  snip({x,y,near,far,id}){if(!C)return;const a=[],b=[],T=view.T,N=ses&&ses.nearP&&ses.nearP.at(x,y)?ses.nearP:null;
+    if(N){const L=[],q=[];for(let i=0;i<N.n;i++){const d=Math.max(Math.abs(N.x[i]-x),Math.abs(N.y[i]-y));if(d<=far)(d<=near?L:q).push(i);}const thin=(L,m)=>{const k=Math.max(1,L.length/m),o=[];for(let i=0;i<L.length;i+=k)o.push(L[i|0]);return o;},K=thin(L,40000).concat(thin(q,20000)),e=[];
+      for(let i=0;i<C.n;i++)if(Math.abs(C.x[i]-x)<=far&&Math.abs(C.y[i]-y)<=far&&!N.at(C.x[i],C.y[i]))e.push(i);const E=thin(e,20000),n=K.length+E.length,P=new Float32Array(n*3),c=new Uint8Array(n),col=C.rgb&&N.rgb,rgb=col?new Uint8Array(n*3):null,put=(s,p,i,k)=>{P[i*3]=s.x[p]-x;P[i*3+1]=s.y[p]-y;P[i*3+2]=s.z[p];c[i]=k;if(rgb)for(let j=0;j<3;j++)rgb[i*3+j]=s.rgb[p*3+j];};
+      K.forEach((p,i)=>{const d=N.z[p]-R.S.dem.bil(N.x[p],N.y[p]);put(N,p,i,N.C[p]===7||N.C[p]===18||d<-3?2:d<.3?1:0);});E.forEach((p,i)=>put(C,p,K.length+i,cls(p)));post({m:'snip',id,P,c,rgb},[P.buffer,c.buffer].concat(rgb?[rgb.buffer]:[]));return;}
+    for(const t of view.tiles){if(t.x0>x+far||t.x0+T<x-far||t.y0>y+far||t.y0+T<y-far)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const d=Math.max(Math.abs(C.x[i]-x),Math.abs(C.y[i]-y));if(d<=near)a.push(i);else if(d<=far)b.push(i);}}
     const cut=(L,m)=>{const k=Math.max(1,L.length/m),o=[];for(let i=0;i<L.length;i+=k)o.push(L[i|0]);return o;},L=cut(a,40000).concat(cut(b,30000)),n=L.length,P=new Float32Array(n*3),c=new Uint8Array(n),rgb=C.rgb?new Uint8Array(n*3):null;L.forEach((p,i)=>{P[i*3]=C.x[p]-x;P[i*3+1]=C.y[p]-y;P[i*3+2]=C.z[p];c[i]=cls(p);if(rgb)for(let j=0;j<3;j++)rgb[i*3+j]=C.rgb[p*3+j];});
     post({m:'snip',id,P,c,rgb},[P.buffer,c.buffer].concat(rgb?[rgb.buffer]:[]));},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]

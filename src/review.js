@@ -7,7 +7,7 @@ const R={on:false,q:[],i:0,az:0,snip:null,id:0,done:0,at:0};
 const get=()=>F.find(f=>f.id===R.q[R.i]);
 const spot=f=>f.kind==='line'?f.v[Math.min(f.v.length-1,R.at)]:f;
 const sort={pts:f=>f.kind==='point'&&f.code!=='TGS',lines:f=>f.kind==='line'&&f.grp!=='wire',tgs:f=>f.code==='TGS',all:f=>f.grp!=='wire'};
-const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find(q=>q[0]===s)||LINE[0])[1]:PICK[f.grp]||PICK.pole;return[...new Set([f.code,...l.split(' ')])].filter(c=>STD.codes[c]).slice(0,9);};
+const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find(q=>q[0]===s)||LINE[0])[1]:PICK[f.grp]||PICK.pole;return[...new Set([f.code,...(f.was&&f.was!==f.code?[f.was]:[]),...(f.alt||[]),...l.split(' ')])].filter(c=>STD.codes[c]).slice(0,9);};
 function queue(first){const w=$('rvw').value,out=$('rvo').checked,again=$('rva').checked;const L=F.filter(f=>sort[w](f)&&(!f.manual||f===first)&&(f.on||out)&&(!f.ok||again)&&!hidden.has(f.code));
   // least certain first; the curb lines that share one face are reviewed once each
   L.sort((a,b)=>(a===first?-1:b===first?1:0)||!!b.check-!!a.check||a.q-b.q);R.q=L.map(f=>f.id);R.i=0;R.done=0;show();}
@@ -19,7 +19,7 @@ function show(){const f=get();R.okd=okd();R.snip=null;$('rvm').hidden=!!f;$('rvb
   if(f.kind==='line'){const a=f.v[Math.max(0,R.at-1)],b=f.v[Math.min(f.v.length-1,R.at+1)];R.az=Math.atan2(b.x-a.x,b.y-a.y);}else R.az=0;
   goTo(p);pan(0,-Math.min($('rev').offsetHeight/2,cv.clientHeight*.32));inspect();draw();text();ask();}
 function text(){const f=get();if(!f)return;const c=STD.codes[f.code]||{},left=R.q.length;$('rvn').textContent=`${R.i+1} of ${left}`;
-  $('rvc').innerHTML=`<b>${esc(f.code)}</b> ${esc(c.n||'')} <span class="mut">${X.layerOf(f)}${f.manual?'':', '+Math.round(f.q*100)+'% sure'}${f.info&&f.info.h?', '+f.info.h.toFixed(f.info.h<8?2:0)+' ft '+(f.kind==='line'?'face':'tall'):''}${f.on?'':', left out'}${f.ok?', reviewed':''}</span>${f.check?`<br><span class="late">${esc(f.check)}</span>`:''}`;
+  $('rvc').innerHTML=`<b>${esc(f.code)}</b> ${esc(c.n||'')} <span class="mut">${X.layerOf(f)}${f.manual?'':', '+Math.round(f.q*100)+'% sure'}${f.info&&f.info.h?', '+f.info.h.toFixed(f.info.h<8?2:0)+' ft '+(f.kind==='line'?'face':'tall'):''}${f.on?'':', left out'}${f.ok?', reviewed':''}</span>${f.why&&!f.edited?`<br><span class="mut">Why: ${esc(f.why)}.</span>`:''}${f.check?`<br><span class="late">${esc(f.check)}</span>`:''}`;
   $('rvk').innerHTML=choices(f).map((k,i)=>`<button data-c="${k}" aria-pressed="${k===f.code}" title="${esc(STD.codes[k].n)} (${i+1})"><b>${i+1} ${k}</b><span>${esc(STD.codes[k].n)}</span></button>`).join('');$('rvk').querySelectorAll('button').forEach(b=>b.onclick=()=>code(b.dataset.c));
   $('rvi').value='';$('rvi').setAttribute('list',f.kind==='line'?'dlL':'dlP');$('rvs').hidden=f.kind!=='line';}
 const size=()=>+$('rvz').value;

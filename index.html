@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v6 Quincy Adams</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v7 Jackson</title>
 <style>
 :root{--ink:#e9eef5;--mut:#9fb0c4;--bg:#101a29;--pan:#17243a;--ln:#2b3c56;--ac:#7cc0f5;--go:#f2b632;--bad:#ff9384;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto 1fr/290px 1fr 300px;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -19,7 +19,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 #xmore{width:auto;max-width:150px;min-height:34px;background:#22334e;font-weight:600;font-size:13px;border-color:#38506f}#xmore:disabled{opacity:.45}#sec{width:100%;height:170px;background:#05090f;border:1px solid var(--ln);border-radius:6px}.warn{border:1px solid #6b5420;background:#2f2710;border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}.err{border-color:#7c3a31;background:#351814}
 #rev{position:absolute;left:62px;right:10px;bottom:10px;max-width:780px;max-height:calc(100% - 64px);overflow:auto;background:#0f1a2cf5;border:1px solid var(--ln);border-radius:8px;padding:10px 12px;z-index:2}#rev:focus{outline:none}#rev p{margin:6px 0}.rh{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}.rh select{width:auto}.rh .chk{margin:0;font-size:12.5px}#rvx{margin-left:auto}#rvl{min-width:108px;text-align:center}.rv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rv canvas{width:100%;height:min(250px,30vh);background:#05090f;border:1px solid var(--ln);border-radius:6px;cursor:ew-resize;touch-action:none}#rvk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:8px 0}#rvk button{display:block;text-align:left;padding:6px 8px;overflow:hidden}#rvk span{display:block;font-weight:400;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#qual{width:auto;min-height:34px;margin-left:-6px}.step{border-top:1px solid var(--ln);padding:10px 0 12px}.step h3{font-size:13.5px;margin:0}.step p{margin:2px 0 6px}.step .g2{margin-top:8px}.late{color:var(--go)}.tabs{display:none}@media(max-width:1000px){body{grid-template:auto auto 1fr/1fr}aside{grid-row:3;grid-column:1;z-index:3;display:none;border:0!important}aside.on{display:block}main{grid-row:3;grid-column:1}.tabs{display:flex;gap:6px;padding:6px 10px;background:#0b1422;border-bottom:1px solid var(--ln)}.tabs button{flex:1;justify-content:center;min-height:42px}.bar button{min-height:42px}.rail{gap:4px}.rail button{width:44px;height:42px}.rail .gap{margin-top:0}.bar{left:62px}#rev{left:6px;right:6px;bottom:6px;max-height:calc(100% - 12px)}#rvk{grid-template-columns:repeat(3,1fr)}.ans{position:sticky;bottom:-10px;background:#0f1a2c;padding:6px 0}.ans button{min-height:42px}.rv canvas{height:20vh}#hint{left:62px;right:8px;transform:none;max-width:none;bottom:30px}header{padding:8px 10px}h1 small:not(#ver){display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v6 Quincy Adams</small></h1>
+<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v7 Jackson</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz" hidden></label>
 <button class="main" id="run" disabled>Make topo</button><select id="qual" aria-label="Quality of Make topo" title="Quick: one pass. Best: every point, a second look for missed curbs, and a cross-check"><option value="best">Best quality</option><option value="quick">Quick</option></select><span style="flex:1"></span>
 <button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option></select></header>
@@ -668,6 +668,63 @@ return{run,materials,iso,middles,curbTops};
 }
 if(typeof module!=='undefined')module.exports=CSTPLines;
 
+/* What sticks up from the ground: follows each thing from its foot upward, measures its shape, and names it from that.
+   Needs a dense scan. Every item says why it got its code and what else it could be. */
+function CSTPStand(H_){
+'use strict';
+const{Index,Grid,components,morph,med,quant,density}=H_,hyp=Math.hypot;
+const ALT={TSGN:'TPST UPED MAIL UTS',TPST:'TSGN TFEN UBX TSTP',WHYD:'TPST UPD WTNH UBX',UPD:'UBX WHYD TPST UTPD',MAIL:'TSGN UBX TPST',UTS:'UTSL USLPD ULP TSGN',UTSL:'UTS ULP UPP',USLPD:'UTS TSGN UPED ULP',ULP:'ULS UTSL UPP TFLG',UPP:'ULP UTPP UTSL UGP',TFLG:'ULP UPP UGP TPST'};
+function measure(c,hg,L,x0,y0){const n=L.length,h=new Float32Array(n),dx=new Float32Array(n),dy=new Float32Array(n),d=new Float32Array(n);for(let i=0;i<n;i++){h[i]=hg[L[i]];dx[i]=c.x[L[i]]-x0;dy[i]=c.y[L[i]]-y0;d[i]=hyp(dx[i],dy[i]);}
+  const m={n,h:quant(h,.998)},pick=f=>{const o=[];for(let i=0;i<n;i++)if(f(i))o.push(i);return o;},dist=(o,q)=>o.length>3?quant(o.map(i=>d[i]),q):0;
+  // how wide it is at each foot of height
+  const nb=Math.max(1,Math.ceil(m.h)),lev=Array.from({length:nb},()=>[]);for(let i=0;i<n;i++)lev[Math.min(nb-1,Math.max(0,h[i]|0))].push(d[i]);const w=lev.map(a=>a.length>3?quant(a,.9):0);
+  let f=0;for(let k=1;k<nb;k++)if(lev[k].length)f++;m.cover=nb>1?f/(nb-1):1;m.stem=med(w.slice(1,Math.max(2,Math.min(nb,Math.ceil(m.h*.45)))).filter(v=>v>0))||w[0];m.w=w;m.reach=quant(d,.985);
+  // crown: points well out from the stem, on most sides, through some depth
+  const far=pick(i=>d[i]>2&&h[i]>2),sec=new Set(far.map(i=>Math.floor((Math.atan2(dy[i],dx[i])+Math.PI)/(Math.PI/6))%12)),fz=far.map(i=>h[i]);m.sides=sec.size;m.crown=far.length>.12*n&&sec.size>=7&&quant(fz,.9)-quant(fz,.1)>1.5;
+  // flat panel: thin one way, wide the other
+  const up=pick(i=>h[i]>Math.min(3.2,.45*m.h));let a=0,b=0,e=0,mx=0,my=0;for(const i of up){mx+=dx[i]/up.length;my+=dy[i]/up.length;}for(const i of up){const u=dx[i]-mx,v=dy[i]-my;a+=u*u;b+=v*v;e+=u*v;}const th=.5*Math.atan2(2*e,a-b),ux=Math.cos(th),uy=Math.sin(th),U=up.map(i=>(dx[i]-mx)*ux+(dy[i]-my)*uy),V=up.map(i=>(dy[i]-my)*ux-(dx[i]-mx)*uy);
+  m.wide=up.length>8?quant(U,.97)-quant(U,.03):0;m.thick=up.length>8?quant(V,.95)-quant(V,.05):0;const wing=up.filter((i,k)=>Math.abs(U[k])>Math.max(.28,.3*m.wide));m.tall=wing.length>6?quant(wing.map(i=>h[i]),.95)-quant(wing.map(i=>h[i]),.05):0;m.wingAt=wing.length>6?med(wing.map(i=>h[i])):0;m.wings=wing.length/Math.max(1,up.length);
+  // arm: points far from the stem high up, along one line
+  const hi=pick(i=>d[i]>2.6&&h[i]>Math.max(9,.35*m.h));m.arm=0;m.heads=0;m.both=false;m.lamp=false;if(hi.length>8){let A=0,B=0,C=0;for(const i of hi){A+=dx[i]*dx[i];B+=dy[i]*dy[i];C+=dx[i]*dy[i];}const t=.5*Math.atan2(2*C,A-B),p=Math.cos(t),q=Math.sin(t),on=hi.filter(i=>Math.abs(dy[i]*p-dx[i]*q)<1.6);
+    if(on.length>.7*hi.length){const s=on.map(i=>dx[i]*p+dy[i]*q),pos=s.filter(v=>v>0),neg=s.filter(v=>v<0),r=(v,g)=>v.length>5?Math.abs(quant(v,g)):0,R=r(pos,.98),N=r(neg,.02);m.arm=Math.max(R,N);m.both=Math.min(R,N)>.45*m.arm;const sg=R>=N?1:-1,bin=new Map();on.forEach((i,k)=>{const v=s[k]*sg;if(v>4){const z=Math.floor(v/1.2);bin.has(z)?bin.get(z).push(h[i]):bin.set(z,[h[i]]);}});
+      // the arm itself is thin; signal heads hang from it or stand on it
+      const zs=[...bin.values()].filter(v=>v.length>3).map(v=>[quant(v,.04),quant(v,.96)]),mid=med([...bin.values()].flat());m.armZ=mid||med(on.map(i=>h[i]));let run=0;for(const[k,v]of[...bin].sort((a,b)=>a[0]-b[0])){if(v.length>5){const lowv=v.filter(z=>z<m.armZ+3.2);const t=lowv.length>5?quant(lowv,.96)-quant(lowv,.04):0;if(t>1.9&&t<6.5){if(!run)m.heads++;run=1;continue;}}run=0;}
+      m.lamp=on.filter(i=>h[i]>m.armZ+4).length>5&&m.h>m.armZ+4;m.armN=zs.length;}}
+  // a box or globe near the stem in the upper part
+  const st=Math.max(.12,m.stem),out=pick(i=>d[i]>st+.28&&d[i]<=2.6&&h[i]>.5*m.h);m.bulge=out.length>Math.max(6,.03*n)?dist(out,.9):0;m.bulgeZ=m.bulge?quant(out.map(i=>h[i]),.95)-quant(out.map(i=>h[i]),.05):0;m.bulgeAt=m.bulge?med(out.map(i=>h[i])):0;
+  return m;}
+/* the code that fits the shape, how sure, and why. null: not one of these */
+function name(m){const ft=v=>v.toFixed(v<10?1:0)+' ft',r=(code,q,why)=>({code,q,why});if(m.crown)return r('TREE',0,'');
+  if(m.h<4){if(m.h<1.7||m.stem>1.15)return null;const w=m.w.slice(0,Math.max(1,Math.floor(m.h))).filter(v=>v>0),ra=Math.max(...w)/Math.max(.05,Math.min(...w));
+    if(m.reach>1.5)return null;if(m.stem<.4&&Math.max(...w)<.42)return r('TPST',.6,'A plain post '+ft(m.h)+' tall');if(m.h>1.9&&m.h<3.7&&ra>1.28&&Math.max(...w)>.42&&Math.max(...w)<1)return r('WHYD',.6,'Short and stout, '+ft(m.h)+' tall, wider part way up like a hydrant');if(m.bulge&&m.h>3&&m.stem<.4)return r('MAIL',.45,'A box on a short post');if(ra<1.28&&m.h>1.9&&Math.max(...w)>=.42)return r('UPD',.4,'A box '+ft(m.h)+' tall with straight sides');return null;}
+  if(m.stem>1.3)return null;
+  if(m.h>=12&&m.arm>=3){if(m.heads&&m.arm>6&&!m.both)return m.lamp?r('UTSL',.8,`An arm ${ft(m.arm)} long with ${m.heads} signal head${m.heads>1?'s':''} or signs on it, and a light above`):r('UTS',.8,`An arm ${ft(m.arm)} long with ${m.heads} signal head${m.heads>1?'s':''} or signs on it`);
+    if(m.both&&m.arm<8&&m.h>24)return m.h-m.armZ<9?r('UPP',.65,'A crossarm near the top'):r('UPP',.45,'Arms on both sides');if(m.arm>17&&m.armZ<25&&!m.lamp)return r('UTS',.45,`An arm ${ft(m.arm)} long, but no clear signal heads`);return r('ULP',.75,`An arm ${ft(m.arm)} long near the top with no signal heads`);}
+  if(m.h<16&&m.wide>.7&&m.wide<9&&m.thick<Math.max(.42,.24*m.wide)&&m.tall>.6&&m.wings>.12&&m.stem<.36*m.wide)return r('TSGN',m.thick<.3?.85:.65,`A flat panel ${ft(m.wide)} wide, centred ${ft(m.wingAt)} up`);
+  if(m.h<5.4&&m.bulge&&m.bulgeAt>.55*m.h&&m.reach<2.2)return r('MAIL',.55,'A box on a post, '+ft(m.h)+' tall');
+  if(m.reach>3.2)return null;
+  if(m.bulge&&m.bulgeAt>6){if(m.h<18&&m.bulgeZ>2.5)return r('UTS',.6,'A tall box beside or on a post, '+ft(m.bulgeZ)+' high');if(m.h<12.5&&m.bulgeZ>.8&&m.h-m.bulgeAt<3)return r('USLPD',.45,'A small box near the top of a post '+ft(m.h)+' tall');if(m.h>=10)return r('ULP',.6,'A lamp at the top of a pole '+ft(m.h)+' tall');}
+  if(m.reach<1.1&&m.thick<1.1){if(m.h<14&&m.stem>.45)return null;if(m.h<14)return r('TPST',.6,'A plain post '+ft(m.h)+' tall');if(m.h>18&&m.stem<.5)return r('TFLG',.45,'A bare thin pole '+ft(m.h)+' tall: no arm, lamp or wires');return r('ULP',.4,'A bare pole '+ft(m.h)+' tall');}
+  return null;}
+function find(c,b,S,W,say){if(S.dens<4)return[];say('Looking at the shape of what sticks up');const hg=S.hg,wire=new Uint8Array(c.n),ids=[];for(const p of W.o)wire[p]=1;for(const i of S.up)if(hg[i]>.35&&hg[i]<110&&!S.roof[i]&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2))ids.push(i);if(ids.length<30)return[];
+  // feet: small patches with points one above another in the first three feet
+  const g=new Grid(b,.5),bin=new Uint8Array(g.v.length);if(g.v.length>40e6)return[];for(const i of ids)if(hg[i]<3.5)bin[g.k(c.x[i],c.y[i])]|=1<<Math.min(5,(hg[i]-.35)/.5|0);const m=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++){let v=0;for(let e=bin[k];e;e&=e-1)v++;m[k]=v>=2?1:0;}
+  const V=.8,near=new Index(c,b,1.6,ids),seen=new Uint32Array(c.n),out=[];let mark=0;
+  for(const comp of components(m,g.nx,g.ny).out){if(comp.length>30)continue;let x=0,y=0;for(const k of comp){x+=g.cx(k%g.nx)/comp.length;y+=g.cy((k/g.nx)|0)/comp.length;}
+    // settle on the middle of the stem between 1 and 3 ft up
+    for(let t=0;t<3;t++){const a=[];near.each(x,y,1.3,p=>{if(hg[p]>.5&&hg[p]<3)a.push(p);});if(a.length<6)break;const X=a.map(p=>c.x[p]),Y=a.map(p=>c.y[p]);x=(quant(X,.05)+quant(X,.95))/2;y=(quant(Y,.05)+quant(Y,.95))/2;}
+    if(out.some(o=>hyp(o.x-x,o.y-y)<1.8))continue;let ring=0,core=0;near.each(x,y,3,(p,d)=>{if(hg[p]<3&&hg[p]>.6)d>2.6?ring++:core++;});if(core<8||ring>.35*core)continue;
+    // everything joined to it, going from point to point
+    // a signal arm and a wire look alike up close; one that runs on past 46 ft is a wire, and then the wires are left out
+    let L,big,far;for(const cut of[false,true]){mark++;L=[];big=far=false;const q=[];near.each(x,y,1.3,p=>{if(hg[p]<3&&seen[p]!==mark){seen[p]=mark;q.push(p);}});while(q.length){const p=q.pop();L.push(p);if(L.length>60000){big=true;break;}near.each(c.x[p],c.y[p],V*1.45,k=>{if(seen[k]===mark||cut&&wire[k]||Math.abs(hg[k]-hg[p])>V*1.7)return;if(hyp(c.x[k]-x,c.y[k]-y)>46){far=true;return;}seen[k]=mark;q.push(k);});}if(!far)break;}
+    if(big||L.length<18)continue;const s=measure(c,hg,L,x,y);if(s.h>8&&s.cover<.6||s.h<=8&&s.cover<.75)continue;const r=name(s);if(!r)continue;if(r.code==='TREE')continue;
+    // too few points to trust a shape
+    const q0=r.q*Math.min(1,.55+L.length/260);out.push({x,y,H:s.h,L,code:r.code,q:q0,why:r.why,alt:ALT[r.code].split(' '),shape:[s.h,s.stem,Math.min(s.reach,30),s.thick,s.arm,s.wide,s.heads].map(v=>+v.toFixed(2))});}
+  return out;}
+return{find,ALT};
+}
+if(typeof module!=='undefined')module.exports=CSTPStand;
+
 /* CSTP-SCAN extraction engine: point cloud -> coded topo features.
    Pure computation, no DOM. Runs inside a Web Worker in the app and under Node in test/.
    Units: US survey feet. x = Easting - ox, y = Northing - oy (local offsets keep Float32 exact). */
@@ -1175,8 +1232,8 @@ function linkPoles(c,W,poles,S){const E=[];
   const order=E.slice().sort((p,q)=>Math.min(deg[p.a].length,deg[p.b].length)-Math.min(deg[q.a].length,deg[q.b].length));
   for(const e of order)if(!e.used)chains.push(go(e,deg[e.a].length<=deg[e.b].length?e.a:e.b));
   poles.forEach((p,i)=>{p.spans=deg[i].length;});return{chains,E};}
-function findTrees(c,b,S,P,W,poles,say){
-  say('Looking for trees');const hg=S.hg,wire=new Uint8Array(c.n);for(const p of W.o)wire[p]=1;const ids=[];
+function findTrees(c,b,S,P,W,poles,say,posts=[]){
+  say('Looking for trees');const hg=S.hg,wire=new Uint8Array(c.n);for(const p of W.o)wire[p]=1;const ids=[];for(const o of posts.concat(poles.map(p=>p.is).filter(Boolean)))for(const p of o.L)wire[p]=1;     // already part of a sign, signal or pole
   for(const i of S.up)if(hg[i]>P.treeMinH*.35&&hg[i]<130&&!S.roof[i]&&!wire[i]&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<2&&hg[i]<30&&!(c.NR&&c.NR[i]>2)))ids.push(i);if(!ids.length)return[];
   const dU=density(c,b,ids),cs=clamp(1.1/Math.sqrt(dU),1,2.5),g=new Grid(b,cs,0),cnt=new Uint16Array(g.v.length);
   for(const i of ids){const k=g.k(c.x[i],c.y[i]);if(hg[i]>g.v[k])g.v[k]=hg[i];cnt[k]++;}
@@ -1191,7 +1248,7 @@ function findTrees(c,b,S,P,W,poles,say){
       if(own[m]>=0||s.v[m]>s.v[k]+.4||s.v[m]<.3*p.h||(I-p.i)**2+(J-p.j)**2>R*R)continue;own[m]=t;nq.push(m);act=true;}}Q[t]=nq;}}
   const pts=pk.map(()=>[]);for(const i of ids){const t=own[g.k(c.x[i],c.y[i])];if(t>=0)pts[t].push(i);}
   const cells=new Int32Array(pk.length);for(const t of own)if(t>=0)cells[t]++;
-  const trunks=S.dens*0+density(c,b,ids)>6?findTrunks(c,b,S,poles):[],out=[],usedT=new Set();
+  const trunks=S.dens*0+density(c,b,ids)>6?findTrunks(c,b,S,poles.concat(posts)):[],out=[],usedT=new Set();
   pk.forEach((p,t)=>{const L=pts[t];if(L.length<Math.max(6,.25*dU*cells[t]*cs*cs*.3))return;const H=quant(L.map(i=>hg[i]),.995),dia=2*Math.sqrt(cells[t]*cs*cs/Math.PI);if(H<P.treeMinH||dia<7)return;
     const zz=L.map(i=>hg[i]),sp=quant(zz,.9)-quant(zz,.1);let mr=0;for(const i of L)if(c.NR&&c.NR[i]>1)mr++;mr/=L.length;if(sp<.1*H&&mr<.15)return;          // flat and hard: a roof scrap or a vehicle
     // crown centre: the top for a cone, the middle of the canopy otherwise
@@ -1204,7 +1261,7 @@ function findTrees(c,b,S,P,W,poles,say){
   trunks.forEach((u,i)=>{if(!usedT.has(i)&&u.top>P.treeMinH)out.push({kind:'point',code:'TDTR',x:u.x,y:u.y,grp:'tree',q:.7,info:{h:u.top,dbh:u.d}});});
   return out;}
 // trunks in a dense scan: a round ring of returns at chest height that carries on up and down
-function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[i]>1.5&&hg[i]<8.5&&!S.roof[i])ids.push(i);const I=new Index(c,b,1,ids),g=new Grid(b,.5),bin=new Uint8Array(g.v.length);
+function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[i]>1.5&&hg[i]<8.5&&!S.roof[i])ids.push(i);const I=new Index(c,b,1,ids),I2=new Index(c,b,4,S.up),g=new Grid(b,.5),bin=new Uint8Array(g.v.length);
   for(const i of ids)bin[g.k(c.x[i],c.y[i])]|=1<<Math.min(6,Math.floor(hg[i]-1.5));
   const m=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++){let n=0,v=bin[k];while(v){v&=v-1;n++;}m[k]=n>=5?1:0;}
   const mm=morph(m,g.nx,g.ny,1,false),out=[];
@@ -1213,7 +1270,9 @@ function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[
     let f=null;for(let it=0;it<4&&sl.length>=8;it++){f=circleLS(sl,0,sl.length-1);if(!f)break;const e=sl.map(p=>Math.abs(hyp(p[0]-f.x,p[1]-f.y)-f.r)),t=Math.max(.06,2*med(e));sl=sl.filter((_,i)=>e[i]<=t);}
     if(!f||f.r<.12||f.r>2.5||hyp(f.x-x,f.y-y)>2)continue;const e=med(sl.map(p=>Math.abs(hyp(p[0]-f.x,p[1]-f.y)-f.r)));if(e>.12*f.r+.04)continue;
     const an=new Set(sl.map(p=>Math.floor((Math.atan2(p[1]-f.y,p[0]-f.x)+Math.PI)/(Math.PI/6))));if(an.size<4)continue;
-    let wide=0,at=0,top=0;I.each(f.x,f.y,f.r+2.2,(p,d)=>{if(hg[p]<3||hg[p]>6)return;if(Math.sqrt(d)>f.r+.5)wide++;else at++;});if(wide>.5*at)continue;S.idx&&S.up&&0;top=20;
+    let wide=0,at=0,top=0;I.each(f.x,f.y,f.r+2.2,(p,d)=>{if(hg[p]<3||hg[p]>6)return;if(Math.sqrt(d)>f.r+.5)wide++;else at++;});if(wide>.5*at)continue;
+    // a trunk has branches or a crown above it, on several sides; its height is measured, not assumed
+    const sec=new Set();I2.each(f.x,f.y,12,(p,d)=>{if(hg[p]>6.5&&d>2.2){sec.add(Math.floor((Math.atan2(c.y[p]-f.y,c.x[p]-f.x)+Math.PI)/(Math.PI/4))%8);if(d<36&&hg[p]>top)top=hg[p];}});if(sec.size<4)continue;
     out.push({x:f.x,y:f.y,d:f.r*24,top});}
   return out;}
 
@@ -1241,7 +1300,7 @@ function thin(Q,tol){const keep=new Uint8Array(Q.length);keep[0]=keep[Q.length-1
 
 /* ---------- run everything ---------- */
 const DEFAULTS={ground:'auto',maxBldg:120,slope:.15,curbs:true,curbMin:.22,wallMin:1.1,edgeH:.45,curbTop:.5,minCurb:15,minWall:8,bridge:30,tol:.12,ztol:.08,maxShot:50,
-  breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,poleMinH:14,wires:true,surface:true,marks:true,fences:true,structures:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
+  breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,posts:true,poleMinH:14,wires:true,surface:true,marks:true,fences:true,structures:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
 /* ---------- Best quality: going back over the first result ---------- */
 // share of line f that runs within d ft of any line in L
 function cover(f,L,d){const seg=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of f.v){x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}
@@ -1287,13 +1346,28 @@ function crossCheck(c,S,P,F,say){say('Checking the items against each other');co
   for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=box[i],b=box[j];if(a[2]<b[0]||b[2]<a[0]||a[3]<b[1]||b[3]<a[1])continue;let hit=false;for(let p=1;p<C[i].v.length&&!hit;p++)for(let q=1;q<C[j].v.length;q++)if(cross(C[i].v[p-1],C[i].v[p],C[j].v[q-1],C[j].v[q])){hit=true;break;}if(hit)all(C[i].q<C[j].q?C[i]:C[j],'Crosses another curb or wall',.7);}
   for(const f of F)if(f.kind==='point'&&(f.grp==='pole'||f.grp==='tree')&&G&&G.at(f.x,f.y))flag(f,'Stands inside a building outline',.7);}
 
+/* where every point of the file is worth reading again: round the foot of each small thing standing on the ground, and out along whatever a pole carries.
+   Stops adding places once about max points would come back; by is how many file points each loaded one stands for. */
+function uprights(ses,by,max){const{c,b,S}=ses,hg=S.hg,free=i=>!S.roof[i]&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2),low=[],high=[];for(const i of S.up){if(hg[i]>.5&&hg[i]<3.5){if(free(i))low.push(i);}else if(hg[i]>9&&hg[i]<110&&free(i))high.push(i);}
+  const g=new Grid(b,1),m=new Uint8Array(g.v.length),all=new Uint16Array(m.length),foot=new Uint8Array(m.length);for(let i=0;i<c.n;i++){const k=g.k(c.x[i],c.y[i]);if(all[k]<65535)all[k]++;}for(const i of low)foot[g.k(c.x[i],c.y[i])]=1;let est=0,cut=0;
+  const put=(cells)=>{let n=0;for(const k of cells)if(!m[k])n+=all[k];if(est+n*by>max){cut++;return;}est+=n*by;for(const k of cells)m[k]=1;},disc=(x,y,r)=>{const o=[];for(let j=g.iy(y-r);j<=g.iy(y+r);j++)for(let i=g.ix(x-r);i<=g.ix(x+r);i++)if(hyp(g.cx(i)-x,g.cy(j)-y)<=r)o.push(j*g.nx+i);return o;};
+  const I=new Index(c,b,4,high),P=(ses.memo.poles&&ses.memo.poles.v.poles)||[];for(const p of P){const s=new Set(disc(p.x,p.y,4.5));I.each(p.x,p.y,44,q=>{for(const k of disc(c.x[q],c.y[q],1.5))s.add(k);});put(s);}
+  for(const comp of components(foot,g.nx,g.ny).out){if(comp.length>20)continue;let x=0,y=0;for(const k of comp){x+=g.cx(k%g.nx)/comp.length;y+=g.cy((k/g.nx)|0)/comp.length;}if(comp.some(k=>hyp(g.cx(k%g.nx)-x,g.cy((k/g.nx)|0)-y)>4))continue;put(disc(x,y,4.5));}
+  return{at:(x,y)=>x>=b.x0&&y>=b.y0&&x<=b.x1&&y<=b.y1&&m[g.k(x,y)]===1,est,cut};}
+// what stands on the ground, on the loaded points or, where the file was read again, on all of them
+function standing(c,b,S,W,near,by,say){const St=(typeof CSTPStand!=='undefined'?CSTPStand:require('./stand.js'))({Index,Grid,components,morph,med,quant,density});if(!near)return St.find(c,b,S,W,say);
+  const a=[];for(const i of S.up)if(!near.at(c.x[i],c.y[i]))a.push(i);const n=a.length+near.n,m={n,x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),C:new Uint8Array(n)},hg=new Float32Array(n),roof=new Uint8Array(n),up=[];
+  a.forEach((p,i)=>{m.x[i]=c.x[p];m.y[i]=c.y[p];m.z[i]=c.z[p];m.C[i]=c.C[p];hg[i]=S.hg[p];roof[i]=S.roof[p];up.push(i);});for(let i=0,k=a.length;i<near.n;i++,k++){m.x[k]=near.x[i];m.y[k]=near.y[i];m.z[k]=near.z[i];m.C[k]=near.C[i];hg[k]=near.z[i]-S.dem.bil(near.x[i],near.y[i]);if(hg[k]>.3&&m.C[k]!==7&&m.C[k]!==18)up.push(k);}
+  const M={...S,hg,roof,up,dens:S.dens*by},out=St.find(m,b,M,findWires(m,b,M,say),say);
+  // back to the loaded points that belong to each one
+  const I=new Index(c,b,4,S.up),key=(x,y,z)=>Math.floor(x)+','+Math.floor(y)+','+Math.floor(z);for(const o of out){const v=new Set();for(const p of o.L)v.add(key(m.x[p],m.y[p],m.z[p]));const L=[];I.each(o.x,o.y,48,p=>{if(v.has(key(c.x[p],c.y[p],c.z[p])))L.push(p);});o.L=L;}return out;}
 /* ---------- steps ----------
    Each step can run alone. It uses what the other steps found, with the settings they last ran with, and returns only its own items.
    PARTS: the settings each step owns. CODES: the items each step answers for. NEEDS: steps it cannot do without. FEEDS: steps to look at again after it. */
 const STEPS=['buildings','curbs','trees','surface','fences','slopes'];
 const PARTS={ground:['ground','maxBldg','slope'],buildings:['buildings','structures','bldgMinH','bldgMinA','bldgJog','roofRough','minFacade'],curbs:['curbs','curbMin','wallMin','edgeH','curbTop','minCurb','minWall','bridge','best_curbs'],
-  trees:['trees','poles','wires','treeMinH','poleMinH'],surface:['surface','marks'],fences:['fences'],slopes:['breaks','breakSlope','minBreak','shotGrid','contour','minContour']};
-const CODES={buildings:'BLD BGCR BCAN BDEC RSTP OBDK OABT OPRP OPIR OCOL RR TWE TPLTR',curbs:'RBCB RCFL RTOC RBTC RAMP TTW TBW',trees:'TDTR TCTR UPP ULP UOHE UOHT',
+  trees:['trees','poles','wires','posts','treeMinH','poleMinH','best_trees'],surface:['surface','marks'],fences:['fences'],slopes:['breaks','breakSlope','minBreak','shotGrid','contour','minContour']};
+const CODES={buildings:'BLD BGCR BCAN BDEC RSTP OBDK OABT OPRP OPIR OCOL RR TWE TPLTR',curbs:'RBCB RCFL RTOC RBTC RAMP TTW TBW',trees:'TDTR TCTR UPP ULP UOHE UOHT TSGN TPST WHYD UPD MAIL UTS UTSL USLPD TFLG',
   surface:'RBIT RCED RBRK RGED RDRA RDRC RDRB RDRG RWLK RWBK RMONO TGDN RBCL RCCL RPCL RGCL RWCL RTW UEL UGAS UTEL WML SANL WIRL',fences:'TFNC RGR BHR THDG TBSH TRL',slopes:'TOP TMS TOE TGB TGS'};
 const NEEDS={buildings:['curbs'],curbs:['buildings'],trees:['buildings'],surface:['buildings','curbs'],fences:['buildings','curbs','trees','surface'],slopes:['buildings','curbs','trees','surface','fences']};
 const FEEDS={buildings:['curbs','trees','surface','fences','slopes'],curbs:['surface','slopes'],trees:['fences'],surface:['fences','slopes'],fences:['slopes'],slopes:[]};
@@ -1307,11 +1381,12 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   for(const s of STEPS)if(want==='all'||want===s)P['best_'+s]=!!P.best;
   if(!ses||ses.c!==c||ses.key!==keyOf(P,'ground')){const old=ses;ses=session(c,P,say);if(old&&want!=='all')ses.opts=old.opts;}
   for(const s of STEPS)if(want!=='all'&&s!==want&&ses.opts[s])Object.assign(P,ses.opts[s]);
-  const{b,G,S}=ses,go=s=>want==='all'||s===want||NEEDS[want].includes(s);let F=[],note=[];S.X=null;const kb=keyOf(P,'buildings'),kc=keyOf(P,'curbs');
+  const{b,G,S}=ses,go=s=>want==='all'||s===want||NEEDS[want].includes(s);let F=[],note=[];S.X=null;const kb=keyOf(P,'buildings'),kc=keyOf(P,'curbs'),by=P.thinBy||1,nearP=P.best_trees&&ses.nearP||null,kt=kb+P.poleMinH+(nearP?'n':'');
   const bld=()=>once(ses,'bld',kb,()=>{S.hg=new Float32Array(c.n);S.nb=null;const B=findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);return{B,fac:P.buildings?findFacades(c,b,S,P,B):[]};});
   // only what the drawing tools need: the surface, and where the buildings are
   if(P.groundOnly){bld();S.P=P;const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index});S.tops=f=>L.curbTops(c,S,P,null,f);return{features:[],contours:[],note,stats:{},S,cls:G.cls,ses};}
   if(want==='trees')P.structures=false;if(!go('curbs'))P.curbs=false;if(!go('slopes'))P.breaks=false;if(!go('trees'))P.trees=P.poles=P.wires=false;if(!go('surface'))P.surface=false;if(!go('fences'))P.fences=false;
+  if((P.poles||P.posts!==false)&&go('trees')&&S.dens<4&&!(nearP&&S.dens*by>=4))note.push(S.dens*by>=4?'Signs, signals and hydrants were not looked for, because this pass used only 1 of every '+Math.round(by)+' points. Run Trees, poles and wires with Best quality to use all of them.':'This scan is too thin ('+(S.dens*by).toFixed(1)+' ground points per sq ft) to tell signs, signals, light poles and hydrants apart. It needs about 4 or more. Check pole codes with Review codes.');
   if(P.curbs){if(S.dens<.25)note.push('Ground points are too sparse to trace curbs ('+S.dens.toFixed(2)+' per sq ft).');else{F=copy(once(ses,'edges',kc,()=>findEdges(c,S,P,say)));if(P.best_curbs){bld();F=copy(once(ses,'second',kc+kb,()=>secondLook(c,S,P,F,say)));}if(P.best_curbs&&ses.near)F=copy(once(ses,'close',kc+kb,()=>closeUp(ses.near,S,P,F,say)));if(S.dens<4)note.push('Curbs and walls come from a sparse surface ('+S.dens.toFixed(1)+' ground points per sq ft). Treat their position as approximate and check them.');}}
   if(P.breaks)F=F.concat(findBreaks(c,S,P,say,F));
   const raw=bld();let B=copy(raw.B),fac=[];const nearF=(x,y,d)=>fac.some(({v:[p,q]})=>{const dx=q.x-p.x,dy=q.y-p.y,t=clamp(((x-p.x)*dx+(y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-p.x-t*dx,y-p.y-t*dy)<d;});
@@ -1320,20 +1395,26 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
     if(fac.length){const w=f=>f.v.filter(v=>nearF(v.x,v.y,1.6)).length>.5*f.v.length,gone=new Set(F.filter(w).map(f=>f.pair).filter(Boolean));F=F.filter(f=>!w(f)&&!(f.pair&&gone.has(f.pair)));}
     if(S.bmask){const inB=S.bmask,nb=S.nb,hit=f=>{let n=0;for(const v of f.v)if(inB.at(v.x,v.y))n++;return n>.5*f.v.length;},nearB=f=>{if(f.grp!=='curb')return false;let n=0;for(const v of f.v)if(nb.at(v.x,v.y)<4)n++;return n>.5*f.v.length;};F=F.filter(f=>!hit(f)&&!nearB(f));const pr={};for(const f of F)if(f.pair)pr[f.pair]=(pr[f.pair]||0)+1;F=F.filter(f=>!f.pair||pr[f.pair]===2);}F=F.concat(B);}
   const gz=(x,y)=>{const z=[];S.idx.each(x,y,Math.max(2.5,2*S.gs),p=>z.push(c.z[p]));return z.length>2?med(z):S.dem.bil(x,y);};
-  const{W,poles,chains}=go('trees')?once(ses,'poles',kb+P.poleMinH,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say);return{W,poles,chains:linkPoles(c,W,poles,S).chains};}):{W:{o:[]},poles:[],chains:[]};
-  if(P.poles)for(const p of poles){const pw=p.spans>0||p.row;F.push({kind:'point',code:pw?'UPP':'ULP',x:p.x,y:p.y,z:gz(p.x,p.y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}});}
+  const{W,poles,chains,posts}=go('trees')?once(ses,'poles',kt,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say),posts=[];
+      // what its shape says goes before what its height alone suggested
+      for(const o of standing(c,b,S,W,nearP,by,say)){const p=poles.find(p=>hyp(p.x-o.x,p.y-o.y)<2.5);if(p){p.is=o;p.x=o.x;p.y=o.y;}else if(o.H>=P.poleMinH&&/^(ULP|UPP|UTS|UTSL|TFLG)$/.test(o.code))poles.push({x:o.x,y:o.y,H:o.H,cov:.9,wires:0,arm:0,dense:true,is:o});else posts.push(o);}
+      const arm=new Uint8Array(c.n);for(const p of poles)if(p.is)for(const i of p.is.L)arm[i]=1;return{W,poles,posts,chains:linkPoles(c,new Index(c,b,4,W.o.filter(i=>!arm[i])),poles,S).chains};}):{W:{o:[]},poles:[],chains:[],posts:[]};
+  if(P.poles)for(const p of poles){const pw=p.spans>0||p.row,o=p.is,f={kind:'point',code:pw?'UPP':'ULP',x:p.x,y:p.y,z:gz(p.x,p.y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}};
+    f.why=p.spans?'Overhead wires run to it':p.row?'Stands in a row at power pole spacing':'A pole with no wires found. The scan does not show its shape well enough to say more';f.alt=pw?['UTPP','ULP','UGP']:['UPP','UTS','UTSL','TFLG','TSGN'];if(!pw&&!o)f.q=Math.min(f.q,.45);
+    if(o){f.shape=o.shape;f.info.h=o.H;if(!pw||/^UTS/.test(o.code)&&o.q>.6){f.code=o.code;f.q=clamp(o.q,.1,.95);f.why=o.why;f.alt=o.alt;}}F.push(f);}
+  if(P.posts!==false)for(const o of posts)F.push({kind:'point',code:o.code,x:o.x,y:o.y,z:gz(o.x,o.y),grp:'pole',q:clamp(o.q,.1,.95),info:{h:o.H},why:o.why,alt:o.alt,shape:o.shape});
   if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
-  if(P.trees)for(const t of copy(once(ses,'trees',kb+P.poleMinH+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say)))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
+  if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts)))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
     S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}S.P=P;
   let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);}}
   if(P.best)crossCheck(c,S,P,F,say);
-  if(want!=='all'){F=F.filter(f=>stepOf(f.code)===want);note=note.filter(t=>/^(Curbs and walls come|Ground points are too)/.test(t)?want==='curbs':/no usable intensity/.test(t)?want==='surface':true);}
+  if(want!=='all'){F=F.filter(f=>stepOf(f.code)===want);note=note.filter(t=>/^(Curbs and walls come|Ground points are too)/.test(t)?want==='curbs':/^(Signs, signals|This scan is too thin)/.test(t)?want==='trees':/no usable intensity/.test(t)?want==='surface':true);}
   for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});
   return{features:F,contours:K,note,step:want,stats:{n:c.n,ground:S.ids.length,dens:G.dAll,gdens:S.dens,useCls:G.useCls,ms:Date.now()-t0,area:(b.x1-b.x0)*(b.y1-b.y0)},S,cls:G.cls,ses};}
-return{extract,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,codeVerts,circleLS,bounds,density,med};
+return{extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,codeVerts,circleLS,bounds,density,med};
 }
 if(typeof module!=='undefined')module.exports=CSTPEngine;
 
@@ -1381,22 +1462,28 @@ const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f o
     let c=parts[0];if(parts.length>1){const n=parts.reduce((s,p)=>s+p.n,0),j={...c,n};for(const k of['x','y','z','I','C','NR','rgb']){if(k==='rgb'&&!parts.every(p=>p.rgb)){j.rgb=null;continue;}const w=k==='rgb'?3:1,a=new c[k].constructor(n*w);let o=0;for(const p of parts){a.set(p[k].subarray(0,p.n*w),o);o+=p.n*w;}j[k]=a;}j.info={...c.info,name:list.length+' files',total:parts.reduce((s,p)=>s+p.info.total,0),stride:Math.max(...parts.map(p=>p.info.stride)),full:parts.some(p=>p.info.full)};c=j;}return c;
 };
 const bufs=o=>Object.values(o).filter(v=>v&&v.buffer).map(v=>v.buffer);
-// every point of the file within a few feet of the curbs found so far
-async function closer(r){const c=C,L=r.features.filter(f=>f.code==='RCFL');if(!L.length||!src)return null;const b=r.S.b,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny);
+/* A file over the limit was thinned on loading. This reads it once more and keeps every point within a few feet of the curbs found so far,
+   and round the things that stand on the ground. */
+async function closer(r,curbs,posts){if(!src)return{};const c=C,b=r.S.b,by=c.info.stride,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny),L=curbs?r.features.filter(f=>f.code==='RCFL'):[];
   for(const f of L)for(let i=1;i<f.v.length;i++){const p=f.v[i-1],q=f.v[i],k=Math.ceil(Math.hypot(q.x-p.x,q.y-p.y));for(let s=0;s<=k;s++){const x=Math.floor((p.x+(q.x-p.x)*s/(k||1)-b.x0)/cs),y=Math.floor((p.y+(q.y-p.y)*s/(k||1)-b.y0)/cs);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)if(x+u>=0&&y+v>=0&&x+u<nx&&y+v<ny)m[(y+v)*nx+x+u]=1;}}
-  const old=src.opt.clip,clip=(E,N)=>{const x=E-c.ox-b.x0,y=N-c.oy-b.y0;return x>=0&&y>=0&&x<nx*cs&&y<ny*cs&&m[Math.floor(y/cs)*nx+Math.floor(x/cs)]===1&&(!old||old.length<3||Load.inside(old,E,N));};
-  try{const o=await readAll(src.files,{...src.opt,clip,max:8e6,origin:[c.ox,c.oy]},true);return o&&!o.info.full?o:null;}catch(e){say('Reading the file again did not work, going on');return null;}}
+  const inC=(X,Y)=>{const x=X-b.x0,y=Y-b.y0;return x>=0&&y>=0&&x<nx*cs&&y<ny*cs&&m[Math.floor(y/cs)*nx+Math.floor(x/cs)]===1;};let n=0;if(L.length)for(let i=0;i<c.n;i++)if(inC(c.x[i],c.y[i]))n++;
+  const U=posts&&r.S.dens*by>=4?Eng.uprights(r.ses,by,Math.min(5e6,7.5e6-n*by)):null,old=src.opt.clip;if(!L.length&&!(U&&U.est))return{};
+  const clip=(E,N)=>{const x=E-c.ox,y=N-c.oy;return(inC(x,y)||U&&U.at(x,y))&&(!old||old.length<3||Load.inside(old,E,N));};
+  const part=(o,f)=>{const k=[];for(let i=0;i<o.n;i++)if(f(o.x[i],o.y[i]))k.push(i);const q={...o,n:k.length};for(const a of['x','y','z','I','C','NR'])q[a]=o[a]&&Float64Array.from(k,i=>o[a][i]);for(const a of['x','y','z'])q[a]=Float32Array.from(q[a]);if(o.rgb){q.rgb=new Uint8Array(k.length*3);k.forEach((p,i)=>{for(let j=0;j<3;j++)q.rgb[i*3+j]=o.rgb[p*3+j];});}return q;};
+  try{const o=await readAll(src.files,{...src.opt,clip,max:8e6,origin:[c.ox,c.oy]},true);if(!o||o.info.full)return{};const p=U&&U.est?part(o,U.at):null;if(p){p.at=U.at;p.cut=U.cut;}return{near:L.length?U?part(o,inC):o:null,nearP:p};}catch(e){say('Reading the file again did not work, going on');return{};}}
 const cmd={
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
     const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};post({m:'cloud',d,b,info:C.info,n:C.n,dens});},
   /* Quick runs once over a thin copy of a big scan. Best uses every loaded point and the extra passes; on a full run of a big scan it shows the quick result first. */
-  async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK))),go=(c,o,part)=>{const before=ses&&ses.S,r=Eng.extract(c,o,say,ses);ses=r.ses;r.c=c;R=r;const m={m:o.groundOnly?'ground':'done',step:r.step,best:!!o.best,part,features:r.features,contours:r.contours,note:r.note,stats:r.stats},b=[];
+  async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK))),go=(c,o,part)=>{const before=ses&&ses.S,r=Eng.extract(c,{...o,thinBy:C.info.stride*C.n/c.n},say,ses);ses=r.ses;r.c=c;R=r;const m={m:o.groundOnly?'ground':'done',step:r.step,best:!!o.best,part,features:r.features,contours:r.contours,note:r.note,stats:r.stats},b=[];
       // the surface is sent only when it is a new one
       if(ses.S!==before||o.groundOnly){const g=r.S.dem;m.dem={x0:g.x0,y0:g.y0,cs:g.cs,nx:g.nx,ny:g.ny,v:g.v.slice()};m.away=r.S.away.v.slice();m.gen=++gen;b.push(m.dem.v.buffer,m.away.buffer);}post(m,b);};
     if(!big||opt.best||opt.groundOnly){
       if(big&&opt.best&&!opt.step&&!opt.groundOnly){go(quick(),{...opt,best:false},true);ses=null;R=null;}Q=null;
-      if(opt.best&&!opt.groundOnly&&opt.curbs!==false&&C.info.stride>1&&(!opt.step||opt.step==='curbs')){const mine=C,r=Eng.extract(C,{...opt,step:'curbs'},say,ses),near=await closer(r);if(C!==mine)return;ses=r.ses;ses.near=near;delete ses.memo.close;}
+      const at=s=>!opt.step||opt.step===s,cu=opt.curbs!==false&&at('curbs'),po=opt.posts!==false&&at('trees');
+      if(opt.best&&!opt.groundOnly&&C.info.stride>1&&(cu||po)){const mine=C,o={...opt,thinBy:C.info.stride};let r=null;if(cu){r=Eng.extract(C,{...o,step:'curbs'},say,ses);ses=r.ses;}const L=r&&r.features;if(po){r=Eng.extract(C,{...o,step:'trees',best:false},say,ses);ses=r.ses;}
+        const got=await closer({...r,features:L||[]},cu,po);if(C!==mine)return;if(cu){ses.near=got.near;delete ses.memo.close;}if(po){ses.nearP=got.nearP;delete ses.memo.poles;delete ses.memo.trees;}}
       go(C,opt);}
     else go(quick(),opt);},
   view({need,gen:g}){if(!C||g!==gen)return;const list=[],b=[];for(const[t,l]of need){const d=Til.chunk(C,view,view.tiles[t],l,cls);list.push([t,d]);b.push(...bufs(d));}post({m:'points',gen,list},b);},
@@ -1404,7 +1491,11 @@ const cmd={
   trace(d){if(!R)return;const r=Eng.trace(R.c,R.S,d);post({m:'trace',id:d.id,r});},
   more(d){if(!R)return;say('Looking for more curbs like this',0);post({m:'more',h:d.h,r:Eng.more(R.c,R.S,d,say)});},
   // the points round one spot for its elevation view: all of them close in, thinned further out
-  snip({x,y,near,far,id}){if(!C)return;const a=[],b=[],T=view.T;for(const t of view.tiles){if(t.x0>x+far||t.x0+T<x-far||t.y0>y+far||t.y0+T<y-far)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const d=Math.max(Math.abs(C.x[i]-x),Math.abs(C.y[i]-y));if(d<=near)a.push(i);else if(d<=far)b.push(i);}}
+  snip({x,y,near,far,id}){if(!C)return;const a=[],b=[],T=view.T,N=ses&&ses.nearP&&ses.nearP.at(x,y)?ses.nearP:null;
+    if(N){const L=[],q=[];for(let i=0;i<N.n;i++){const d=Math.max(Math.abs(N.x[i]-x),Math.abs(N.y[i]-y));if(d<=far)(d<=near?L:q).push(i);}const thin=(L,m)=>{const k=Math.max(1,L.length/m),o=[];for(let i=0;i<L.length;i+=k)o.push(L[i|0]);return o;},K=thin(L,40000).concat(thin(q,20000)),e=[];
+      for(let i=0;i<C.n;i++)if(Math.abs(C.x[i]-x)<=far&&Math.abs(C.y[i]-y)<=far&&!N.at(C.x[i],C.y[i]))e.push(i);const E=thin(e,20000),n=K.length+E.length,P=new Float32Array(n*3),c=new Uint8Array(n),col=C.rgb&&N.rgb,rgb=col?new Uint8Array(n*3):null,put=(s,p,i,k)=>{P[i*3]=s.x[p]-x;P[i*3+1]=s.y[p]-y;P[i*3+2]=s.z[p];c[i]=k;if(rgb)for(let j=0;j<3;j++)rgb[i*3+j]=s.rgb[p*3+j];};
+      K.forEach((p,i)=>{const d=N.z[p]-R.S.dem.bil(N.x[p],N.y[p]);put(N,p,i,N.C[p]===7||N.C[p]===18||d<-3?2:d<.3?1:0);});E.forEach((p,i)=>put(C,p,K.length+i,cls(p)));post({m:'snip',id,P,c,rgb},[P.buffer,c.buffer].concat(rgb?[rgb.buffer]:[]));return;}
+    for(const t of view.tiles){if(t.x0>x+far||t.x0+T<x-far||t.y0>y+far||t.y0+T<y-far)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const d=Math.max(Math.abs(C.x[i]-x),Math.abs(C.y[i]-y));if(d<=near)a.push(i);else if(d<=far)b.push(i);}}
     const cut=(L,m)=>{const k=Math.max(1,L.length/m),o=[];for(let i=0;i<L.length;i+=k)o.push(L[i|0]);return o;},L=cut(a,40000).concat(cut(b,30000)),n=L.length,P=new Float32Array(n*3),c=new Uint8Array(n),rgb=C.rgb?new Uint8Array(n*3):null;L.forEach((p,i)=>{P[i*3]=C.x[p]-x;P[i*3+1]=C.y[p]-y;P[i*3+2]=C.z[p];c[i]=cls(p);if(rgb)for(let j=0;j<3;j++)rgb[i*3+j]=C.rgb[p*3+j];});
     post({m:'snip',id,P,c,rgb},[P.buffer,c.buffer].concat(rgb?[rgb.buffer]:[]));},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
@@ -1532,7 +1623,7 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 let send;const boot=()=>{const go=(post)=>CSTPWorker(post,(()=>{let p;return()=>p=p||createLazPerf({wasmBinary:b64(LAZ_WASM)});})());
-  const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPEngine,CSTPTiles,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
+  const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPTiles,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
   const inline=()=>{let h;send=async d=>{if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';let P;const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>P=P||createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();inline();if(pendingMsg)send(pendingMsg);}else fail(e.message);};send=d=>{pendingMsg=d;w.postMessage(d);};}catch(e){inline();}};
@@ -1570,8 +1661,8 @@ function on(m){
     const n=new Set(add.map(f=>f.pair)).size,on=new Set(add.filter(f=>f.on).map(f=>f.pair)).size;if(n){snap();F.push(...add);multi=new Set(add);sel=null;changed();inspect();}note(n?`Found ${n} more with a face near ${m.h.toFixed(2)} ft. ${on<n?(n-on)+' of them are weak and start left out. ':''}They are selected now: check them, or Undo to remove them all.`:`No other curbs with a face near ${m.h.toFixed(2)} ft were found.`);tab(innerWidth>1000?'':'R');}}
 
 /* ---------- settings ---------- */
-const WHAT=[['curbs','Curbs and walls','RBCB, RCFL, RTOC, RBTC, RAMP, TTW, TBW'],['surface','Pavement, drives and walks','RBIT, RCED, RBRK, RGED, RDRA, RDRC, RDRB, RDRG, RWLK, RWBK, RMONO, TGDN, center lines'],['marks','Paint marks','UEL, UGAS, UTEL, WML, SANL, WIRL, RTW'],['fences','Fences, rails and plants','TFNC, RGR, BHR, THDG, TBSH, TRL'],['structures','Steps, decks, bridges, track, water','RSTP, BDEC, BCAN, BGCR, OBDK, OABT, OPRP, OPIR, OCOL, RR, TWE, TPLTR'],['breaks','Slope breaks','TOP, TMS, TOE, TGB'],['buildings','Buildings','BLD'],['trees','Trees','TDTR, TCTR'],['poles','Poles','UPP, ULP'],['wires','Overhead lines','UOHE, UOHT']];
-const STEP={buildings:'Buildings and structures',curbs:'Curbs and walls',trees:'Trees, poles and wires',surface:'Pavement, walks and paint',fences:'Fences and plants',slopes:'Slopes, shots and contours'},IN={buildings:['buildings','structures'],curbs:['curbs'],trees:['trees','poles','wires'],surface:['surface','marks'],fences:['fences'],slopes:['breaks']};
+const WHAT=[['curbs','Curbs and walls','RBCB, RCFL, RTOC, RBTC, RAMP, TTW, TBW'],['surface','Pavement, drives and walks','RBIT, RCED, RBRK, RGED, RDRA, RDRC, RDRB, RDRG, RWLK, RWBK, RMONO, TGDN, center lines'],['marks','Paint marks','UEL, UGAS, UTEL, WML, SANL, WIRL, RTW'],['fences','Fences, rails and plants','TFNC, RGR, BHR, THDG, TBSH, TRL'],['structures','Steps, decks, bridges, track, water','RSTP, BDEC, BCAN, BGCR, OBDK, OABT, OPRP, OPIR, OCOL, RR, TWE, TPLTR'],['breaks','Slope breaks','TOP, TMS, TOE, TGB'],['buildings','Buildings','BLD'],['trees','Trees','TDTR, TCTR'],['poles','Poles','UPP, ULP'],['wires','Overhead lines','UOHE, UOHT'],['posts','Signs, signals, hydrants, posts','TSGN, UTS, UTSL, USLPD, WHYD, TPST, MAIL, UPD, TFLG']];
+const STEP={buildings:'Buildings and structures',curbs:'Curbs and walls',trees:'Trees, poles and wires',surface:'Pavement, walks and paint',fences:'Fences and plants',slopes:'Slopes, shots and contours'},IN={buildings:['buildings','structures'],curbs:['curbs'],trees:['trees','poles','wires','posts'],surface:['surface','marks'],fences:['fences'],slopes:['breaks']};
 $('what').innerHTML=ENG.STEPS.map(s=>`<section class="step" id="s_${s}"><h3>${STEP[s]}</h3><p class="mut" id="n_${s}"></p>${IN[s].map(k=>WHAT.find(w=>w[0]===k)).map(w=>`<label class="chk"><input type="checkbox" id="w_${w[0]}" checked><span>${w[1]} <span class="mut">${w[2]}</span></span></label>`).join('')}${s==='slopes'?'<div class="row"><label for="t_shotGrid">Ground shots every, ft <span class="mut">TGS</span></label><input id="t_shotGrid" type="number" min="0" value="25"></div><div class="row"><label for="t_contour">Contour interval, ft</label><input id="t_contour" type="number" min="0" step=".5" value="1"></div>':''}<div class="g2"><button data-run="${s}" data-q="quick" disabled aria-label="${STEP[s]}: run quick">Quick</button><button data-run="${s}" data-q="best" disabled aria-label="${STEP[s]}: run best quality">Best quality</button></div></section>`).join('');
 document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{const s=b.dataset.run;if(lost(s)&&!confirm(`Your changes to these items will be replaced: ${STEP[s].toLowerCase()}. Everything else stays. Continue?`))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),step:s,best:b.dataset.q==='best'}});if(innerWidth<=1000)tab('');});
 function stepsUp(){for(const s of ENG.STEPS){const e=steps[s],p=$('n_'+s);p.textContent=!e?'Not run yet':`${e.n} item${e.n===1?'':'s'}, ${e.best?'best quality':'quick'}${e.old?'. Out of date: an earlier step has changed':''}`;p.classList.toggle('late',!!(e&&e.old));}document.querySelectorAll('[data-run]').forEach(b=>b.disabled=!D);}
@@ -1800,7 +1891,7 @@ const R={on:false,q:[],i:0,az:0,snip:null,id:0,done:0,at:0};
 const get=()=>F.find(f=>f.id===R.q[R.i]);
 const spot=f=>f.kind==='line'?f.v[Math.min(f.v.length-1,R.at)]:f;
 const sort={pts:f=>f.kind==='point'&&f.code!=='TGS',lines:f=>f.kind==='line'&&f.grp!=='wire',tgs:f=>f.code==='TGS',all:f=>f.grp!=='wire'};
-const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find(q=>q[0]===s)||LINE[0])[1]:PICK[f.grp]||PICK.pole;return[...new Set([f.code,...l.split(' ')])].filter(c=>STD.codes[c]).slice(0,9);};
+const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find(q=>q[0]===s)||LINE[0])[1]:PICK[f.grp]||PICK.pole;return[...new Set([f.code,...(f.was&&f.was!==f.code?[f.was]:[]),...(f.alt||[]),...l.split(' ')])].filter(c=>STD.codes[c]).slice(0,9);};
 function queue(first){const w=$('rvw').value,out=$('rvo').checked,again=$('rva').checked;const L=F.filter(f=>sort[w](f)&&(!f.manual||f===first)&&(f.on||out)&&(!f.ok||again)&&!hidden.has(f.code));
   // least certain first; the curb lines that share one face are reviewed once each
   L.sort((a,b)=>(a===first?-1:b===first?1:0)||!!b.check-!!a.check||a.q-b.q);R.q=L.map(f=>f.id);R.i=0;R.done=0;show();}
@@ -1812,7 +1903,7 @@ function show(){const f=get();R.okd=okd();R.snip=null;$('rvm').hidden=!!f;$('rvb
   if(f.kind==='line'){const a=f.v[Math.max(0,R.at-1)],b=f.v[Math.min(f.v.length-1,R.at+1)];R.az=Math.atan2(b.x-a.x,b.y-a.y);}else R.az=0;
   goTo(p);pan(0,-Math.min($('rev').offsetHeight/2,cv.clientHeight*.32));inspect();draw();text();ask();}
 function text(){const f=get();if(!f)return;const c=STD.codes[f.code]||{},left=R.q.length;$('rvn').textContent=`${R.i+1} of ${left}`;
-  $('rvc').innerHTML=`<b>${esc(f.code)}</b> ${esc(c.n||'')} <span class="mut">${X.layerOf(f)}${f.manual?'':', '+Math.round(f.q*100)+'% sure'}${f.info&&f.info.h?', '+f.info.h.toFixed(f.info.h<8?2:0)+' ft '+(f.kind==='line'?'face':'tall'):''}${f.on?'':', left out'}${f.ok?', reviewed':''}</span>${f.check?`<br><span class="late">${esc(f.check)}</span>`:''}`;
+  $('rvc').innerHTML=`<b>${esc(f.code)}</b> ${esc(c.n||'')} <span class="mut">${X.layerOf(f)}${f.manual?'':', '+Math.round(f.q*100)+'% sure'}${f.info&&f.info.h?', '+f.info.h.toFixed(f.info.h<8?2:0)+' ft '+(f.kind==='line'?'face':'tall'):''}${f.on?'':', left out'}${f.ok?', reviewed':''}</span>${f.why&&!f.edited?`<br><span class="mut">Why: ${esc(f.why)}.</span>`:''}${f.check?`<br><span class="late">${esc(f.check)}</span>`:''}`;
   $('rvk').innerHTML=choices(f).map((k,i)=>`<button data-c="${k}" aria-pressed="${k===f.code}" title="${esc(STD.codes[k].n)} (${i+1})"><b>${i+1} ${k}</b><span>${esc(STD.codes[k].n)}</span></button>`).join('');$('rvk').querySelectorAll('button').forEach(b=>b.onclick=()=>code(b.dataset.c));
   $('rvi').value='';$('rvi').setAttribute('list',f.kind==='line'?'dlL':'dlP');$('rvs').hidden=f.kind!=='line';}
 const size=()=>+$('rvz').value;

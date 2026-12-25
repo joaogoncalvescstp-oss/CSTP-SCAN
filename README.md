@@ -105,6 +105,7 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | Buildings | BLD | V-BLDG-OTLN |
 | Trees | TDTR, TCTR | V-NODE-TREE-SYMB |
 | Power and light poles | UPP, ULP | V-NODE-POLE-SYMB |
+| Signs, signals, pedestals, flag poles, hydrants, mailboxes, posts | TSGN, UTS, UTSL, USLPD, TFLG, WHYD, UPD, MAIL, TPST | the city layer for each code |
 | Overhead lines | UOHE, UOHT | V-UTIL-ELEC-OVHD, V-UTIL-TELE-OVHD |
 | Ground shots | TGS | V-NODE-TOPO-MRKR |
 | Contours | (DXF only) | C-SURF-EG-MAJR, C-SURF-EG-MINR |
@@ -117,7 +118,10 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 - The curb tool needs a visible step. On aerial scans under about 1 ground point per square foot it often stops short or finds nothing; add a second click at the far end.
 - 56 of the 82 line codes are found. The app lists the other 26 under **Line codes it cannot find**: most bridge parts, pavement joints, tile walks, notes, and codes that look the same as another one in a scan.
-- It does **not** find signs, hydrants, manholes or valves. Add those.
+- Signs, signals, light poles, flag poles, hydrants, mailboxes and posts are told apart by shape, which needs a dense scan: about 4 ground points per square foot or more. In a thinner scan only trees and poles are found, and a pole without wires is coded ULP at low confidence.
+- A file over the point limit is thinned when it opens. **Best quality** reads it again and uses every point round each upright thing; Quick does not, and says so.
+- A sign seen edge on, a signal hidden in a tree, or a hydrant behind a car can still get the wrong code or be missed. Use **Review codes**: it says why each code was picked and offers the likely others.
+- It does **not** find manholes or valves. Add those.
 - Walk, driveway and pavement edges need intensity or colour. Brick, gravel, garden beds and locate paint need colour.
 - Buried lines are found only where locate paint shows in a dense colour scan. Their elevation is the ground.
 - Fences, rails, steps, ramps, track and planters need a dense scan, about 6 points per square foot or more. In a sparse aerial scan, walks, driveways, brush and fences are mostly left out by the confidence setting; they show dashed.
@@ -128,10 +132,12 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 ## Rebuild and test
 
-Version N carries the name of the Nth US president: v6 is Quincy Adams. Raise `VERSION` in `tools/build.py` for each release.
+Version N carries the name of the Nth US president: v7 is Jackson. Raise `VERSION` in `tools/build.py` for each release.
 
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
+    node test/posts.js                           # signs, signals, poles, hydrants, trees: right codes
+    node test/thin.js outdir                     # the same in the page, from a file thinned on loading
     node test/lines.js 1                         # line codes: scenes 1, 1i (no colour), 2, 3, 4
     python3 test/make_formats.py dir             # needs numpy, laspy, pye57, plyfile
     node test/formats.js dir                     # every open format gives the same points back
