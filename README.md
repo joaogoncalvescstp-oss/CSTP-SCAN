@@ -6,12 +6,29 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 
 1. **Open point cloud**: LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, plain or inside a zip or gz. Pick several tiles at once if you have them.
 2. Check the coordinates under **Cloud**. Files with a coordinate system in the header go to Ramsey County, US survey feet. Use **Position and size** to override or shift.
-3. **Make topo**.
-4. Check it. **Go to the least certain** walks through the weakest items; the small view shows the scan points behind each one. Recode, drag, delete, draw lines and add points as needed.
+3. **Make topo**. Leave it on **Best quality**, or pick **Quick** for a fast first look. See [Steps and quality](#steps-and-quality).
+4. Check it. **Check items that disagree** walks through what the cross-check flagged, such as a curb that runs through a building. **Go to the least certain** walks through the weakest items; the small view shows the scan points behind each one. Recode, drag, delete, draw lines and add points as needed.
 5. Fix the curbs. **CURB** (T): click a curb the app missed and the line follows it both ways, past driveways and parked cars. Click again to steer it, then **Keep** (Enter). It replaces what the search had there and stays through the next Make topo. **Find more like it** looks for other curbs with that face height and lowers the curb settings to match.
 6. **Export CSV**, **Export DXF**, or pick LandXML, GeoJSON, KML or the report CSV under **Other formats**.
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
+
+## Steps and quality
+
+**Make topo** runs six steps: buildings and structures, curbs and walls, trees poles and wires, pavement walks and paint, fences and plants, slopes shots and contours. Under **Steps** each can be run alone. It replaces only its own items; the other steps, and everything you drew or traced, stay as they are, and Undo brings the old ones back. Steps that used its earlier result are marked **Out of date** until you run them again.
+
+| | Quick | Best quality |
+|---|---|---|
+| Points used | About 1.5 million, evenly spread | Every point loaded |
+| Second look | No | Follows good curbs past their ends, and looks for fainter curbs beside smooth pavement |
+| File over the point limit | Thinned | Reads the file again for every point near the curbs, and measures their faces on those |
+| Cross-check | No | Lowers the confidence of items that disagree, and lists them to check |
+
+On a scan over 1.5 million points, Best quality shows the quick result first and then replaces it. Apart from curbs, the steps gain only the extra points and the cross-check.
+
+## Viewing range
+
+The page holds only the points the view needs: all of them near the middle of the view, fewer with distance. **Viewing range** sets how far full detail reaches and the most points to hold. It changes the picture only, never the topo.
 
 ## Moving around
 
@@ -96,7 +113,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 ## Rebuild and test
 
-Version N carries the name of the Nth US president: v4 is Madison. Raise `VERSION` in `tools/build.py` for each release.
+Version N carries the name of the Nth US president: v5 is Monroe. Raise `VERSION` in `tools/build.py` for each release.
 
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
@@ -106,6 +123,10 @@ Version N carries the name of the Nth US president: v4 is Madison. Raise `VERSIO
     node test/trace.js                           # curb tool on a known street; DENS=3 for a thin scan
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
     node test/restore.js cloud.laz outdir        # refresh, restore, reset
+    node test/quality.js                         # Quick against Best on known curbs
+    node test/steps.js cloud.laz                 # each step alone gives what the full run gives
+    node test/view.js cloud.laz outdir           # viewing range, steps and quality in the page
+    node test/big.js outdir                      # writes and loads a 14 million point scan
     node test/facade.js                          # street-level building walls
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv

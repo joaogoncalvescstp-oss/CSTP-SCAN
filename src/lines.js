@@ -277,13 +277,13 @@ function midSlope(c,S,P,F){const toe=F.filter(f=>f.code==='TOE'),out=[];for(cons
   return out;}
 
 /* ---------- all of it, in the order the pieces need each other ---------- */
-function run(c,b,S,P,F,ctx,say,note){let X=null;const{W,poles,chains}=ctx,skip=new Uint8Array(c.n);for(const p of W.o)skip[p]=1;
-  if(P.structures!==false){say('Looking for decks, garages, canopies and bridges');X=P.surface!==false?materials(c,b,S,P):null;const r=structures(c,b,S,P,F,note,X);F=F.filter(f=>!r.drop.has(f)).concat(r.out);
+function run(c,b,S,P,F,ctx,say,note){let X=null;const{W,poles,chains}=ctx,mats=()=>ctx.mats?ctx.mats(()=>materials(c,b,S,P)):materials(c,b,S,P),skip=new Uint8Array(c.n);for(const p of W.o)skip[p]=1;
+  if(P.structures!==false){say('Looking for decks, garages, canopies and bridges');X=P.surface!==false?mats():null;const r=structures(c,b,S,P,F,note,X);F=F.filter(f=>!r.drop.has(f)).concat(r.out);
     const st=steps(c,b,S,P),ns=reach(b,st,.5);if(st.length)F=F.filter(f=>!(['curb','wall','slope'].includes(f.grp)&&f.v.filter(v=>ns.at(v.x,v.y)<1.5).length>.5*f.v.length)).concat(st);
     const pl=reach(b,r.out.filter(f=>f.code==='TPLTR'||f.code==='BDEC'),.5);F=F.filter(f=>!(['curb','wall'].includes(f.grp)&&f.v.filter(v=>pl.at(v.x,v.y)<1.6).length>.5*f.v.length));
     const rr=rails(c,b,S),nr=reach(b,rr,.5);if(rr.length)F=F.filter(f=>!(['curb','slope'].includes(f.grp)&&f.v.filter(v=>nr.at(v.x,v.y)<3).length>.5*f.v.length)).concat(rr);
     const wt=water(c,b,S);F=F.concat(wt);}
-  if(P.surface!==false){say('Sorting pavement, concrete and grass');X=X||materials(c,b,S,P);
+  if(P.surface!==false){say('Sorting pavement, concrete and grass');X=X||mats();
     S.X=X;if(!X)note.push('The scan has no usable intensity or colour, so walk, driveway and pavement edges cannot be traced.');
     else{const r=surfaces(c,b,S,P,X,F);F=F.concat(r.out);say('Finding centre lines');
       for(const f of F)if(f.code==='RCFL')f.side=-1;

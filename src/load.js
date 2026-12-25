@@ -23,8 +23,9 @@ function finish(c){const cut=k=>{if(c[k]&&c[k].length>c.n*(k==='rgb'?3:1))c[k]=c
 /* o: {max, xf:'auto'|..., dE, dN, dZ, clip:[[E,N]...]} */
 async function read(buf,name,o,say){
   const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
-function inside(P,x,y){let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
-function sink(c,T,o,mx){let set=false;const f=fastXf(T.f,mx),cl=o.clip&&o.clip.length>2?o.clip:null;return(x,y,z)=>{const p=f(x,y),E=p[0]+(o.dE||0),N=p[1]+(o.dN||0);if(cl&&!inside(cl,E,N))return-1;
+const area=P=>typeof P==='function'||P&&P.length>2;
+function inside(P,x,y){if(typeof P==='function')return P(x,y);let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
+function sink(c,T,o,mx){let set=false;const f=fastXf(T.f,mx),cl=area(o.clip)?o.clip:null;return(x,y,z)=>{const p=f(x,y),E=p[0]+(o.dE||0),N=p[1]+(o.dN||0);if(cl&&!inside(cl,E,N))return-1;
   if(!set){set=true;if(o.origin)[c.ox,c.oy]=o.origin;else{c.ox=Math.round(E/1000)*1000;c.oy=Math.round(N/1000)*1000;}}
   const k=c.n++;c.x[k]=E-c.ox;c.y[k]=N-c.oy;c.z[k]=z*T.z+(o.dZ||0);return k;};}
 async function las(buf,name,o,say){
@@ -45,7 +46,7 @@ async function las(buf,name,o,say){
   finish(c);c.info={name,total,stride,full,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.version,fmt:h.fmt};return c;}
 /* every other format: points arrive one at a time, in the file's own numbers and order */
 async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,every=1;const m={minX:1e99,minY:1e99,maxX:-1e99,maxY:-1e99};let seen=0;
-  const clip=o.clip&&o.clip.length>2;let T=null,cbox=null;
+  const clip=area(o.clip);let T=null,cbox=null;
   const grow=k=>{const g=(a,w)=>{const b=new a.constructor(k*w);b.set(a.subarray(0,n*w));return b;};px=g(px,1);py=g(py,1);pz=g(pz,1);I=g(I,1);C=g(C,1);if(rgb)rgb=g(rgb,3);cap=k;};
   // too many points: keep every other one and carry on, which leaves the scan evenly thinned
   const halve=()=>{let k=0;for(let i=0;i<n;i+=2,k++){px[k]=px[i];py[k]=py[i];pz[k]=pz[i];I[k]=I[i];C[k]=C[i];if(rgb)for(let q=0;q<3;q++)rgb[k*3+q]=rgb[i*3+q];}n=k;every*=2;};
@@ -62,6 +63,6 @@ async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,
   for(let k=0;k<n;k++){const q=put(px[k],py[k],pz[k]);c.I[q]=(I[k]-ib)*ik;c.C[q]=C[k];c.NR[q]=1;}if(rgb)c.rgb.set(rgb.subarray(0,n*3));
   finish(c);const loc=!(h.crs&&h.crs.proj)&&!h.metric&&xf==='asis'&&Math.max(Math.abs(m.minX),Math.abs(m.maxX),Math.abs(m.minY),Math.abs(m.maxY))<60000;
   c.info={name,total:seen,stride:every,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.type,fmt:'',units:loc?'unknown':''};return c;}
-return{read,unpack:Fmt.unpack,NAMES};
+return{read,inside,unpack:Fmt.unpack,NAMES};
 }
 if(typeof module!=='undefined')module.exports=CSTPLoad;
