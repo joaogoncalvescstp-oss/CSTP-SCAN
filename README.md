@@ -4,13 +4,35 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 
 ## Use it
 
-1. **Open point cloud**: LAZ, LAS, XYZ, CSV or PTS. Pick several tiles at once if you have them.
+1. **Open point cloud**: LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, plain or inside a zip or gz. Pick several tiles at once if you have them.
 2. Check the coordinates under **Cloud**. Files with a coordinate system in the header go to Ramsey County, US survey feet. Use **Position and size** to override or shift.
 3. **Make topo**.
 4. Check it. **Go to the least certain** walks through the weakest items; the small view shows the scan points behind each one. Recode, drag, delete, draw lines and add points as needed.
-5. **Export CSV**, **Export DXF** or **Export report**.
+5. **Export CSV**, **Export DXF**, or pick LandXML, GeoJSON, KML or the report CSV under **Other formats**.
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
+
+## File formats
+
+| Open | Notes |
+|---|---|
+| LAS, LAZ, COPC | LAS 1.0 to 1.4, point formats 0 to 10. The header coordinate system is used |
+| E57, PTX | Several set-ups are put together from their stored positions. Metres become US survey feet, except E57 or PTX numbers already in Ramsey County feet |
+| PLY, PCD | Text and binary, and compressed PCD |
+| PTS, XYZ, CSV, TXT | Intensity and colour are found from the columns or a header row |
+| ZIP, GZ | Any of the above inside |
+
+ReCap (RCP, RCS), FARO, Leica, Trimble, Z+F and RIEGL project files are closed formats. The app names the export to use instead.
+
+PLY, PCD and text files do not say their units. Local numbers are used as feet; choose **Local metres** under **Position and size** if they are metres.
+
+| Export | Holds |
+|---|---|
+| CSV | PNEZD with FBK Checker codes |
+| DXF | Line work, symbols, labels and contours on city layers |
+| LandXML | COGO points and 3D lines. Curves are short straight pieces |
+| GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs Ramsey County coordinates |
+| Report CSV | Confidence, height, trunk size and so on for each item |
 
 ## What it makes
 
@@ -56,6 +78,8 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
     node test/lines.js 1                         # line codes: scenes 1, 1i (no colour), 2, 3, 4
+    python3 test/make_formats.py dir             # needs numpy, laspy, pye57, plyfile
+    node test/formats.js dir                     # every open format gives the same points back
     node test/facade.js                          # street-level building walls
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv

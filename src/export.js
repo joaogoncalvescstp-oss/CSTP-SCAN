@@ -85,6 +85,26 @@ function dxf(feats,contours,org,o){
   w(0,'ENDSEC',0,'SECTION',2,'OBJECTS',0,'DICTIONARY',5,dict,330,0,100,'AcDbDictionary',281,1,3,'ACAD_GROUP',350,grp,0,'DICTIONARY',5,grp,330,dict,100,'AcDbDictionary',281,1,0,'ENDSEC',0,'EOF');tail.push(...out);
   const seed=H.toString(16).toUpperCase(),join=A=>{const s=[];for(let i=0;i<A.length;i+=65536)s.push(A.slice(i,i+65536).join('\r\n'));return s.join('\r\n');};
   return[a,blocks,b,body,tail].filter(A=>A.length).map(join).join('\r\n').replace('@@SEED',seed)+'\r\n';}
-return{layerOf,path,bulges,points,csv,report,dxf,ptDesc};
+/* ---------- LandXML 1.2: COGO points and coded 3D lines ---------- */
+const x=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function landxml(feats,org,o){const P=points(feats,o),d=o.now||new Date(),iso=d.toISOString(),c=(a,b,z)=>(b+org.oy).toFixed(4)+' '+(a+org.ox).toFixed(4)+' '+z.toFixed(4),R=['<?xml version="1.0" encoding="UTF-8"?>',`<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" date="${iso.slice(0,10)}" time="${iso.slice(11,19)}" version="1.2" language="English" readOnly="false">`,
+    '<Units><Imperial areaUnit="squareFoot" linearUnit="USSurveyFoot" volumeUnit="cubicYard" temperatureUnit="fahrenheit" pressureUnit="inchHG" diameterUnit="inch" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>','<CoordinateSystem desc="Ramsey County, NAD83, US survey feet"/>','<Application name="CSTP Scan"/>','<CgPoints name="CSTP Scan">'];
+  for(const p of P)R.push(`<CgPoint name="${p.no}" code="${x(p.d)}" desc="${x(p.d)}">${c(p.x,p.y,p.z)}</CgPoint>`);R.push('</CgPoints>');const L=feats.filter(f=>f.on&&f.kind==='line'&&f.v.length>1);
+  if(L.length){R.push('<PlanFeatures name="CSTP Scan">');for(const f of L){const q=path(f);R.push(`<PlanFeature name="${x(f.name)}" desc="${x(layerOf(f))}"><CoordGeom>`);for(let i=1;i<q.length;i++)R.push(`<Line><Start>${c(...q[i-1])}</Start><End>${c(...q[i])}</End></Line>`);R.push('</CoordGeom></PlanFeature>');}R.push('</PlanFeatures>');}
+  R.push('</LandXML>');return R.join('\r\n')+'\r\n';}
+
+/* ---------- GeoJSON and KML in latitude / longitude; o.ll(E,N) -> [lon,lat] ---------- */
+function geojson(feats,org,o){const no=new Map();for(const p of points(feats,o)){const e=no.get(p.f);if(e)e[1]=p.no;else no.set(p.f,[p.no,p.no]);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>+v.toFixed(8)),F=[];
+  for(const f of feats){if(!f.on)continue;const n=no.get(f),i=f.info||{},c=codes[f.code]||{},pr={code:f.code,name:c.n||'',layer:layerOf(f),point_from:n[0],point_to:n[1]};if(f.note)pr.note=f.note;if(!f.manual)pr.confidence=Math.round(f.q*100);if(i.h)pr.height_ft=+i.h.toFixed(2);if(i.dbh)pr.trunk_in=+i.dbh.toFixed(1);
+    let ge;if(f.kind==='point'){pr.elevation_ft=+f.z.toFixed(3);ge={type:'Point',coordinates:g(f.x,f.y)};}else{let P=path(f).map(p=>g(p[0],p[1]));pr.figure=f.name;pr.elevations_ft=f.v.map(v=>+v.z.toFixed(2)).join(' ');
+      if(f.closed){let a=0;for(let k=1;k<P.length;k++)a+=P[k-1][0]*P[k][1]-P[k][0]*P[k-1][1];if(a<0)P.reverse();ge={type:'Polygon',coordinates:[P]};}else ge={type:'LineString',coordinates:P};}
+    F.push({type:'Feature',properties:pr,geometry:ge});}
+  return JSON.stringify({type:'FeatureCollection',features:F});}
+const ACI={1:'ff4b4b',2:'ffe94d',3:'4be36b',4:'4fe3e3',5:'6a8cff',6:'f066f0',7:'ffffff',8:'8f98a3',9:'c6ccd4'};
+function kml(feats,org,o){const by=new Map(),N=points(feats,o),no=new Map();for(const p of N)if(!no.has(p.f))no.set(p.f,p);for(const f of feats)if(f.on){const l=layerOf(f);if(!by.has(l))by.set(l,[]);by.get(l).push(f);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>v.toFixed(8)).join(',')+',0',R=['<?xml version="1.0" encoding="UTF-8"?>','<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>CSTP Scan</name>'],ls=[...by.keys()].sort();
+  for(const l of ls){const k=ACI[(layers[l]||[7])[0]]||'dddddd',c='ff'+k.slice(4)+k.slice(2,4)+k.slice(0,2);R.push(`<Style id="${x(l)}"><LineStyle><color>${c}</color><width>2</width></LineStyle><IconStyle><color>${c}</color><scale>.5</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>${l==='V-NODE-TOPO-MRKR'?0:.7}</scale></LabelStyle></Style>`);}
+  for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?ptDesc(f):f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
+  R.push('</Document></kml>');return R.join('\n')+'\n';}
+return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc};
 }
 if(typeof module!=='undefined')module.exports=CSTPExport;

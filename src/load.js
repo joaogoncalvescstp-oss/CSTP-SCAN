@@ -1,10 +1,13 @@
-/* Point cloud reading: LAS 1.0-1.4 (formats 0-10), LAZ (laz-perf), and plain text (XYZ / CSV / PTS). */
+/* Point cloud reading: LAS 1.0-1.4 (formats 0-10) and LAZ / COPC (laz-perf) here, everything else through formats.js. */
 function CSTPLoad(Crs,getLazPerf){
 'use strict';
+const Fmt=(typeof CSTPFormats!=='undefined'?CSTPFormats:require('./formats.js'))(Crs);
 const NAMES={file:"file's own coordinate system → Ramsey County ft",utm15:'UTM zone 15N metres → Ramsey County ft',asis:'used as is (already in feet)',m2us:'metres → US survey ft (scale only)'};
 // where the numbers belong when the file does not say
-function guess(crs,m){if(crs&&crs.proj)return'file';
-  if(m.minX>100000&&m.maxX<900000&&m.minY>4700000&&m.maxY<5500000)return'utm15';return'asis';}
+function guess(crs,m,metric){if(crs&&crs.proj)return'file';
+  if(m.minX>100000&&m.maxX<900000&&m.minY>4700000&&m.maxY<5500000)return'utm15';
+  // some programs write survey feet into formats that are metres by definition
+  if(metric&&!(m.minX>380000&&m.maxX<720000&&m.minY>60000&&m.maxY<300000))return'm2us';return'asis';}
 function transform(crs,xf){const F=Crs.US_FT,via=(proj,u)=>(x,y)=>{const[a,b]=proj.inv(x*u,y*u);return Crs.llToSurvey(a,b);};
   if(xf==='file'&&crs&&crs.proj)return{f:via(crs.proj,crs.hU),z:crs.vU/F};
   if(xf==='utm15')return{f:via(Crs.utmProj(15),1),z:1/F};
@@ -19,10 +22,7 @@ function alloc(cap,rgb){return{n:0,x:new Float32Array(cap),y:new Float32Array(ca
 function finish(c){const cut=k=>{if(c[k]&&c[k].length>c.n*(k==='rgb'?3:1))c[k]=c[k].slice(0,c.n*(k==='rgb'?3:1));};['x','y','z','I','C','NR','rgb'].forEach(cut);return c;}
 /* o: {max, xf:'auto'|..., dE, dN, dZ, clip:[[E,N]...]} */
 async function read(buf,name,o,say){
-  const sig=buf.byteLength>4?String.fromCharCode(...new Uint8Array(buf,0,4)):'';
-  if(sig==='LASF')return las(buf,name,o,say);
-  if(/\.(xyz|txt|csv|pts|asc)$/i.test(name))return text(buf,name,o,say);
-  throw new Error('This file is not LAS, LAZ, XYZ, CSV or PTS. Export the scan as .laz or .las (ReCap, Trimble Business Center and CloudCompare all can) and load that.');}
+  const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
 function inside(P,x,y){let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
 function sink(c,T,o,mx){let set=false;const f=fastXf(T.f,mx),cl=o.clip&&o.clip.length>2?o.clip:null;return(x,y,z)=>{const p=f(x,y),E=p[0]+(o.dE||0),N=p[1]+(o.dN||0);if(cl&&!inside(cl,E,N))return-1;
   if(!set){set=true;if(o.origin)[c.ox,c.oy]=o.origin;else{c.ox=Math.round(E/1000)*1000;c.oy=Math.round(N/1000)*1000;}}
@@ -43,17 +43,25 @@ async function las(buf,name,o,say){
     finally{z.delete();lp._free(pt);lp._free(fp);}}
   if(!c.n)throw new Error('No points fall inside the area.');
   finish(c);c.info={name,total,stride,full,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.version,fmt:h.fmt};return c;}
-async function text(buf,name,o,say){
-  const U=new Uint8Array(buf),dec=new TextDecoder(),lines=[];const chunk=1<<24,pts=[];let tail='',ord=null,hdr=null,m={minX:1e99,minY:1e99,maxX:-1e99,maxY:-1e99};
-  const X=[],Y=[],Z=[],Q=[];                                              // order: X Y Z [I] [R G B]; a header naming N before E swaps it
-  let cols=0;for(let p=0;p<U.length;p+=chunk){const s=tail+dec.decode(U.subarray(p,p+chunk),{stream:true}),L=s.split(/\r?\n/);tail=p+chunk<U.length?L.pop():'';
-    for(const l of L){if(!l)continue;const v=l.trim().split(/[\s,;]+/);if(ord===null){const nums=v.map(Number);if(v.length>=3&&nums.slice(0,3).every(Number.isFinite)){ord=[0,1,2];if(hdr){const h=hdr.map(q=>q.toLowerCase().replace(/[^a-z]/g,'')),f=(...a)=>h.findIndex(q=>a.includes(q)),e=f('x','e','easting','east'),n=f('y','n','northing','north'),z=f('z','elev','elevation','height');if(e>=0&&n>=0&&z>=0)ord=[e,n,z];}cols=v.length;}else{if(v.length>=3)hdr=v;continue;}}
-      const x=+v[ord[0]],y=+v[ord[1]],z=+v[ord[2]];if(!(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)))continue;X.push(x);Y.push(y);Z.push(z);if(cols>=6)Q.push(v.length>=7?+v[3]:0,+v[v.length-3],+v[v.length-2],+v[v.length-1]);
-      if(x<m.minX)m.minX=x;if(x>m.maxX)m.maxX=x;if(y<m.minY)m.minY=y;if(y>m.maxY)m.maxY=y;}say('Reading text',p/U.length);}
-  if(!X.length)throw new Error('No X Y Z rows were found in this text file.');
-  const xf=o.xf&&o.xf!=='auto'?o.xf==='file'?'asis':o.xf:guess(null,m),T=transform(null,xf),stride=o.clip?1:Math.max(1,Math.ceil(X.length/o.max)),hasRgb=Q.length>=X.length*4,c=alloc(Math.min(o.max,Math.ceil(X.length/stride)),hasRgb),put=sink(c,T,o,m);
-  for(let i=0;i<X.length&&c.n<c.x.length;i+=stride){const k=put(X[i],Y[i],Z[i]);if(k<0)continue;c.NR[k]=1;if(hasRgb){c.I[k]=Math.abs(Q[i*4])||0;c.rgb[k*3]=Q[i*4+1];c.rgb[k*3+1]=Q[i*4+2];c.rgb[k*3+2]=Q[i*4+3];}}
-  if(!c.n)throw new Error('No points fall inside the area.');finish(c);c.info={name,total:X.length,stride,xf,xfName:NAMES[xf],crs:null,version:'text',fmt:''};return c;}
-return{read,NAMES};
+/* every other format: points arrive one at a time, in the file's own numbers and order */
+async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,every=1;const m={minX:1e99,minY:1e99,maxX:-1e99,maxY:-1e99};let seen=0;
+  const clip=o.clip&&o.clip.length>2;let T=null,cbox=null;
+  const grow=k=>{const g=(a,w)=>{const b=new a.constructor(k*w);b.set(a.subarray(0,n*w));return b;};px=g(px,1);py=g(py,1);pz=g(pz,1);I=g(I,1);C=g(C,1);if(rgb)rgb=g(rgb,3);cap=k;};
+  // too many points: keep every other one and carry on, which leaves the scan evenly thinned
+  const halve=()=>{let k=0;for(let i=0;i<n;i+=2,k++){px[k]=px[i];py[k]=py[i];pz[k]=pz[i];I[k]=I[i];C[k]=C[i];if(rgb)for(let q=0;q<3;q++)rgb[k*3+q]=rgb[i*3+q];}n=k;every*=2;};
+  const start=q=>{h=q;cap=Math.min(o.max,Math.max(1024,q.guess?Math.ceil(q.total*1.1):q.total));if(!clip&&!q.guess&&q.total>o.max)every=Math.ceil(q.total/o.max);px=new Float64Array(cap);py=new Float64Array(cap);pz=new Float32Array(cap);I=new Float32Array(cap);C=new Uint8Array(cap);rgb=q.rgb?new Uint8Array(cap*3):null;};
+  const c8=v=>v>255?255:v>0?v+.5:0;let have=0;
+  const pt=(x,y,z,i,r,g,b,k)=>{if(!(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)))return;const s=seen++;if(x<m.minX)m.minX=x;if(x>m.maxX)m.maxX=x;if(y<m.minY)m.minY=y;if(y>m.maxY)m.maxY=y;
+    if(clip){if(!T){const w=o.xf&&o.xf!=='auto'?o.xf:guess(h.crs,m,h.metric);T=transform(h.crs,w);}const e=T.f(x,y);if(!inside(o.clip,e[0]+(o.dE||0),e[1]+(o.dN||0)))return;have++;if((have-1)%every)return;}else if(s%every)return;
+    if(n>=cap){if(cap<o.max)grow(Math.min(o.max,cap*2));else{halve();if((clip?have-1:s)%every)return;}}
+    px[n]=x;py[n]=y;pz[n]=z;I[n]=i||0;C[n]=k>0&&k<256?k:0;if(rgb){rgb[n*3]=c8(r);rgb[n*3+1]=c8(g);rgb[n*3+2]=c8(b);}n++;};
+  await Fmt.readers[kind](buf,say,start,pt,name);if(!seen)throw new Error('The file has no points.');if(!n)throw new Error('No points fall inside the area.');
+  const xf=o.xf&&o.xf!=='auto'?(o.xf==='file'&&!(h.crs&&h.crs.proj)?guess(null,m,h.metric):o.xf):guess(h.crs,m,h.metric);say('Placing the points');
+  const c=alloc(n,!!rgb),put=sink(c,transform(h.crs,xf),{...o,clip:null},m);let i0=Infinity,i1=-Infinity;for(let k=0;k<n;k++){if(I[k]<i0)i0=I[k];if(I[k]>i1)i1=I[k];}
+  const keep=i0>=0&&i1<=65535&&i1>64,ik=keep?1:i1>i0?65535/(i1-i0):0,ib=keep?0:i0;
+  for(let k=0;k<n;k++){const q=put(px[k],py[k],pz[k]);c.I[q]=(I[k]-ib)*ik;c.C[q]=C[k];c.NR[q]=1;}if(rgb)c.rgb.set(rgb.subarray(0,n*3));
+  finish(c);const loc=!(h.crs&&h.crs.proj)&&!h.metric&&xf==='asis'&&Math.max(Math.abs(m.minX),Math.abs(m.maxX),Math.abs(m.minY),Math.abs(m.maxY))<60000;
+  c.info={name,total:seen,stride:every,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.type,fmt:'',units:loc?'unknown':''};return c;}
+return{read,unpack:Fmt.unpack,NAMES};
 }
 if(typeof module!=='undefined')module.exports=CSTPLoad;
