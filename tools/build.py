@@ -6,6 +6,9 @@ safe = lambda s: s.replace('</script', '<\\/script').replace('<!--', '<\\!--')
 wasm = base64.b64encode(open(os.path.join(R, 'vendor/laz-perf.wasm'), 'rb').read()).decode()
 js = '\n'.join(['const CSTP_STD=' + rd('data/standard.json') + ';', 'const LAZ_WASM="' + wasm + '";', 'const LAZ_JS=' + json.dumps(rd('vendor/laz-perf.js')) + ';']
                + [rd('src/' + f) for f in ('crs.js', 'formats.js', 'load.js', 'lines.js', 'engine.js', 'worker.js', 'export.js', 'app.js')])
-html = rd('src/app.html').replace('/*@@BUNDLE@@*/', safe(js))
+# version N carries the name of the Nth US president; raise it by one for each release
+VERSION = 4
+NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland'.split(',')
+html = rd('src/app.html').replace('@@VERSION@@', 'v%d %s' % (VERSION, NAMES[VERSION - 1])).replace('/*@@BUNDLE@@*/', safe(js))
 open(os.path.join(R, 'index.html'), 'w', encoding='utf-8').write(html)
-print('index.html', len(html) // 1024, 'KB')
+print('v%d %s' % (VERSION, NAMES[VERSION - 1]), 'index.html', len(html) // 1024, 'KB')

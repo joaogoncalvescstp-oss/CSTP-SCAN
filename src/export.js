@@ -33,7 +33,7 @@ function csv(feats,org,o){const R=points(feats,o).map(p=>[p.no,(p.y+org.oy).toFi
 function report(feats,org,o){const by=new Map();for(const p of points(feats,o)){const e=by.get(p.f);if(e)e[1]=p.no;else by.set(p.f,[p.no,p.no]);}
   const R=['Points,Code,Layer,Confidence,Northing,Easting,Elevation,Height ft,Crown ft,Trunk in,Length ft,Curb or wall height ft,Bridged gap ft,Area sq ft,Source'];
   for(const f of feats){const e=by.get(f);if(!e)continue;const i=f.info||{},p=f.kind==='point'?f:f.v[0],n=(v,d)=>v==null||!isFinite(v)?'':(+v).toFixed(d);
-    R.push([e[0]===e[1]?e[0]:e[0]+'-'+e[1],f.name||f.code,layerOf(f),f.manual?'':Math.round(f.q*100)+'%',n(p.y+org.oy,3),n(p.x+org.ox,3),n(p.z,3),['curb','wall'].includes(f.grp)?'':n(i.h,1),n(i.crown,0),n(i.dbh,1),n(i.len,1),['curb','wall'].includes(f.grp)?n(i.h,2):'',i.gap>5?n(i.gap,0):'',n(i.area,0),f.manual?'drawn':f.edited?'edited':'extracted'].join(','));}
+    R.push([e[0]===e[1]?e[0]:e[0]+'-'+e[1],f.name||f.code,layerOf(f),f.manual?'':Math.round(f.q*100)+'%',n(p.y+org.oy,3),n(p.x+org.ox,3),n(p.z,3),['curb','wall'].includes(f.grp)?'':n(i.h,1),n(i.crown,0),n(i.dbh,1),n(i.len,1),['curb','wall'].includes(f.grp)?n(i.h,2):'',i.gap>5?n(i.gap,0):'',n(i.area,0),f.traced?'traced':f.manual?'drawn':f.edited?'edited':'extracted'].join(','));}
   return R.join('\r\n')+'\r\n';}
 
 /* ---------- DXF (AutoCAD 2000, opens in every version since) ---------- */

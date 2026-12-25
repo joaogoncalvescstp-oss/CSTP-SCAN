@@ -8,9 +8,29 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 2. Check the coordinates under **Cloud**. Files with a coordinate system in the header go to Ramsey County, US survey feet. Use **Position and size** to override or shift.
 3. **Make topo**.
 4. Check it. **Go to the least certain** walks through the weakest items; the small view shows the scan points behind each one. Recode, drag, delete, draw lines and add points as needed.
-5. **Export CSV**, **Export DXF**, or pick LandXML, GeoJSON, KML or the report CSV under **Other formats**.
+5. Fix the curbs. **CURB** (T): click a curb the app missed and the line follows it both ways, past driveways and parked cars. Click again to steer it, then **Keep** (Enter). It replaces what the search had there and stays through the next Make topo. **Find more like it** looks for other curbs with that face height and lowers the curb settings to match.
+6. **Export CSV**, **Export DXF**, or pick LandXML, GeoJSON, KML or the report CSV under **Other formats**.
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
+
+## Moving around
+
+The tool column and keys match FBK Checker.
+
+| Key | Tool |
+|---|---|
+| V | Select. Click an item, or drag a box round several; Shift adds |
+| P | Pan. Also hold Space, or drag the middle button |
+| Z | Zoom window |
+| O | 3D orbit on and off. Drag orbits about the spot under the pointer, Shift-drag pans, **Height** exaggerates |
+| I | Inverse: distance, bearing, rise and slope between two clicks |
+| T, D, N, Y | Trace curb, draw line, add point, set area |
+| F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+
+## If the page is refreshed
+
+The scan, topo, edits, settings and view are kept in the browser on this computer. After a refresh choose **Restore my work** or **Start fresh**. **Reset and start fresh** (bottom left) clears everything. Undo steps are not kept, only the latest job is, and scans over 1.5 GB must be opened again. Use **Save work** for a copy you can keep or move.
 
 ## File formats
 
@@ -63,6 +83,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 ## Limits
 
+- The curb tool needs a visible step. On aerial scans under about 1 ground point per square foot it often stops short or finds nothing; add a second click at the far end.
 - 56 of the 82 line codes are found. The app lists the other 26 under **Line codes it cannot find**: most bridge parts, pavement joints, tile walks, notes, and codes that look the same as another one in a scan.
 - It does **not** find signs, hydrants, manholes or valves. Add those.
 - Walk, driveway and pavement edges need intensity or colour. Brick, gravel, garden beds and locate paint need colour.
@@ -75,11 +96,16 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 ## Rebuild and test
 
+Version N carries the name of the Nth US president: v4 is Madison. Raise `VERSION` in `tools/build.py` for each release.
+
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
     node test/lines.js 1                         # line codes: scenes 1, 1i (no colour), 2, 3, 4
     python3 test/make_formats.py dir             # needs numpy, laspy, pye57, plyfile
     node test/formats.js dir                     # every open format gives the same points back
+    node test/trace.js                           # curb tool on a known street; DENS=3 for a thin scan
+    node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
+    node test/restore.js cloud.laz outdir        # refresh, restore, reset
     node test/facade.js                          # street-level building walls
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv

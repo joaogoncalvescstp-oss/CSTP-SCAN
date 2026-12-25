@@ -115,7 +115,7 @@ function surface(c,b,cls){
    F = strength field, (GX,GY) = the uphill direction. Traces run with the HIGH side on their left. */
 function traceRidges(F,GX,GY,o){
   const nx=F.nx,ny=F.ny,cs=F.cs,used=new Uint8Array(nx*ny),seeds=[],v=F.v;
-  for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i,m=v[k];if(m<o.hi)continue;const h=hyp(GX.v[k],GY.v[k])||1,ux=GX.v[k]/h,uy=GY.v[k]/h,x=F.cx(i),y=F.cy(j);
+  if(!o.from)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i,m=v[k];if(m<o.hi)continue;const h=hyp(GX.v[k],GY.v[k])||1,ux=GX.v[k]/h,uy=GY.v[k]/h,x=F.cx(i),y=F.cy(j);
     if(m>=F.bil(x+ux*cs,y+uy*cs)&&m>=F.bil(x-ux*cs,y-uy*cs))seeds.push(k);}
   seeds.sort((a,b)=>v[b]-v[a]);
   const dir=(x,y)=>{const a=GX.bil(x,y),b=GY.bil(x,y),h=hyp(a,b)||1e-9;return[a/h,b/h];};
@@ -131,6 +131,7 @@ function traceRidges(F,GX,GY,o){
       miss=0;let ux=a-x,uy=bb-y,h=hyp(ux,uy)||1;const[g0,g1]=dir(a,bb);ux=.5*tx+.25*ux/h+.25*sg*g1;uy=.5*ty+.25*uy/h-.25*sg*g0;h=hyp(ux,uy)||1;tx=ux/h;ty=uy/h;
       x=a;y=bb;P.push([x,y,m]);last=P.length;}
     P.length=last;return P;};
+  if(o.from)return walk(o.from[0],o.from[1],o.from[2]);
   const rad=Math.max(o.clear||1.2,1.2*cs),rc=Math.ceil(rad/cs);
   for(const k of seeds){if(used[k])continue;const x=F.cx(k%nx),y=F.cy((k/nx)|0),[n0,n1]=dir(x,y),[a,b,m]=centre(x,y,n0,n1);if(usedAt(a,b)){used[k]=1;continue;}
     const L=walk(a,b,1),B=walk(a,b,-1).reverse(),T=B.concat([[a,b,m]],L);
@@ -158,16 +159,8 @@ function stepFit(D,Z,ex){const n=D.length;let best=null;
       const at=k=>k<=0?A[0][0]:k>=A.length?A[A.length-1][0]:(A[k-1][0]+A[k][0])/2;if(m<.2*A.length)best.d=clamp((at(s0)+at(s1))/2,c0-.6,c0+.6);}}
   return best;}
 
-function findEdges(c,S,P,say){
-  say('Tracing curbs and walls');
-  const{dem,away,gs,dens}=S,sig=Math.max(.35,.8*gs),A=gauss(dem,sig),B=gauss(dem,Math.max(3,4*sig)),D=A.like();
-  for(let i=0;i<D.v.length;i++)D.v[i]=A.v[i]-B.v[i];
-  const GX=D.like(),GY=D.like(),M=D.like(),nx=D.nx,ny=D.ny,q=1/(2*D.cs),far=Math.max(1.5,2.2*gs);
-  for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;GX.v[k]=(D.v[k+1]-D.v[k-1])*q;GY.v[k]=(D.v[k+nx]-D.v[k-nx])*q;M.v[k]=away.v[k]>far?0:hyp(GX.v[k],GY.v[k]);}
-  const pk=.45/(Math.hypot(sig,.25)*2.507);           // slope a 0.45 ft step leaves after the smoothing
-  let T=traceRidges(M,GX,GY,{hi:.5*pk,lo:.27*pk,gap:3+gs,minLen:8,snap:Math.max(1.2*D.cs,.6),clear:Math.max(1.3,gs)});
-  const half=clamp(2.2/dens,.6,6),ex=dens>4?.3:dens>1?.2:.12,ds=1,runs=[];let upI=null;
-  for(let t of T){t=smoothPath(resample(t,ds),1.2+gs*.6,ds,[0,1]);const N=normals(t),n=t.length;
+// what the scan shows square across a trace, station by station: exact face, height, and the elevations either side
+function stations(c,S,P,t,ds){const{dens}=S,half=clamp(2.2/dens,.6,6),ex=dens>4?.3:dens>1?.2:.12,N=normals(t),n=t.length;let upI=S.upI;
     const bin=t.map(()=>[]),seen=new Map();                              // every ground point near the trace → (station, offset)
     for(let i=0;i<n;i++)S.idx.each(t[i][0],t[i][1],3.2,p=>{const dx=c.x[p]-t[i][0],dy=c.y[p]-t[i][1],al=Math.abs(dx*N[i][1]-dy*N[i][0]);const o=seen.get(p);if(!o||al<o[1])seen.set(p,[i,al,dx*N[i][0]+dy*N[i][1],c.z[p]]);});
     seen.forEach(o=>{if(o[1]<=.8*ds)bin[o[0]].push(o);});
@@ -175,11 +168,23 @@ function findEdges(c,S,P,say){
     for(let i=0;i<n;i++){const X=[],Z=[];for(let j=Math.max(0,i-W);j<=Math.min(n-1,i+W);j++)for(const o of bin[j]){X.push(o[2]);Z.push(o[3]);}
       const f=X.length>=12?stepFit(X,Z,ex):null;if(!f||f.rms>.35){st.push(null);continue;}
       if(f.h>=P.wallMin){// the ground filter shies away from the brink of a wall; its top edge is found from the points it left out
-        upI=upI||new Index(c,S.b,2,S.up);const e=[];upI.each(t[i][0],t[i][1],2.5,p=>{const dx=c.x[p]-t[i][0],dy=c.y[p]-t[i][1],u=dx*N[i][0]+dy*N[i][1];if(Math.abs(dx*N[i][1]-dy*N[i][0])<=(W+.8)*ds&&u<f.d+.3&&u>f.d-1.2&&Math.abs(c.z[p]-f.hi[0]-f.hi[1]*(u-f.d))<.15)e.push(u);});
+        upI=S.upI=upI||new Index(c,S.b,2,S.up);const e=[];upI.each(t[i][0],t[i][1],2.5,p=>{const dx=c.x[p]-t[i][0],dy=c.y[p]-t[i][1],u=dx*N[i][0]+dy*N[i][1];if(Math.abs(dx*N[i][1]-dy*N[i][0])<=(W+.8)*ds&&u<f.d+.3&&u>f.d-1.2&&Math.abs(c.z[p]-f.hi[0]-f.hi[1]*(u-f.d))<.15)e.push(u);});
         if(e.length>=4)f.d=Math.min(f.d,quant(e,.1));}
       const near=(a,b,qz)=>{const w=[];for(let k=0;k<X.length;k++)if(X[k]>=f.d+a&&X[k]<=f.d+b)w.push(Z[k]);return w.length>=5?quant(w,qz):null;};
       const zl=near(-ex-.45,-ex+.05,.35),zh=near(ex,ex+.6,.5);
       st.push({x:t[i][0],y:t[i][1],n:N[i],d:f.d,h:f.h,rms:f.rms,zl:zl==null?f.lo[0]-f.lo[1]*.1:zl,zh:zh==null?f.hi[0]+f.hi[1]*.35:zh,ls:f.lo[1]});}
+  return st;}
+function edgeField(dem,away,gs){const sig=Math.max(.35,.8*gs),A=gauss(dem,sig),B=gauss(dem,Math.max(3,4*sig)),D=A.like();
+  for(let i=0;i<D.v.length;i++)D.v[i]=A.v[i]-B.v[i];
+  const GX=D.like(),GY=D.like(),M=D.like(),nx=D.nx,ny=D.ny,q=1/(2*D.cs),far=Math.max(1.5,2.2*gs);
+  for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;GX.v[k]=(D.v[k+1]-D.v[k-1])*q;GY.v[k]=(D.v[k+nx]-D.v[k-nx])*q;M.v[k]=away.v[k]>far?0:hyp(GX.v[k],GY.v[k]);}
+  return{GX,GY,M,sig,far,pk:h=>h/(Math.hypot(sig,.25)*2.507)};}       // pk: slope a step of h ft leaves after the smoothing
+function findEdges(c,S,P,say){
+  say('Tracing curbs and walls');
+  const{dem,away,gs,dens}=S,E=edgeField(dem,away,gs),{GX,GY,M,far}=E,D=M,pk=E.pk(P.edgeH||.45);
+  let T=traceRidges(M,GX,GY,{hi:.5*pk,lo:.27*pk,gap:3+gs,minLen:8,snap:Math.max(1.2*D.cs,.6),clear:Math.max(1.3,gs)});
+  const ds=1,runs=[];
+  for(let t of T){t=smoothPath(resample(t,ds),1.2+gs*.6,ds,[0,1]);const st=stations(c,S,P,t,ds),n=t.length;
     const kind=s=>!s?0:s.h>=P.wallMin?2:s.h>=P.curbMin?1:0;
     // runs of one kind; short interruptions are absorbed
     let i=0;while(i<n){const k=kind(st[i]);if(!k){i++;continue;}let e=i,miss=0,j=i;
@@ -199,10 +204,12 @@ function findEdges(c,S,P,say){
       if(!best||g<best.g)best={a,b,g};}
     if(!best)break;const R=runs[best.a],Q=runs[best.b];R.F=R.F.concat(Q.F);R.gap=Math.max(R.gap||0,best.g,Q.gap||0);R.rms=Math.max(R.rms,Q.rms);R.h=(R.h+Q.h)/2;R.ls=Math.max(R.ls,Q.ls);runs.splice(best.b,1);}
   const feats=[];let id=0;
-  for(const r of runs){let L=0;for(let i=1;i<r.F.length;i++)L+=hyp(r.F[i][0]-r.F[i-1][0],r.F[i][1]-r.F[i-1][1]);
-    if(L<(r.k===2?P.minWall:P.minCurb))continue;
-    let F=smoothPath(resample(r.F,ds),1+gs,ds,[0,1,2,3]);if(F.length>12)F=F.slice(2,-2);      // the last stations of a trace only see one side
-    const N=normals(F),pair=++id;
+  for(const r of runs)feats.push(...edgeLines(S,P,r,++id,far));
+  return feats;}
+function edgeLines(S,P,r,pair,far){const{dem,away,dens,gs}=S,ds=1;  let L=0;for(let i=1;i<r.F.length;i++)L+=hyp(r.F[i][0]-r.F[i-1][0],r.F[i][1]-r.F[i-1][1]);
+    if(L<(r.k===2?P.minWall:P.minCurb))return[];
+    let F=smoothPath(resample(r.F,ds),1+gs,ds,[0,1,2,3]);if(F.length>12&&!r.whole)F=F.slice(2,-2);      // the last stations of a trace only see one side
+    const N=normals(F),feats=[];
     const off=(d,z)=>F.map((p,i)=>[p[0]+N[i][0]*d,p[1]+N[i][1]*d,p[z]]);
     let q=clamp((dens>4?.55:dens>1?.35:.15)+.25*clamp((L-15)/60,0,1)+.2*clamp((.12-r.rms)/.1,-1,1)-(r.gap>12?.1:0)-(r.ls>.12?.25:0),.05,.98);
     // a street curb has a strip of smooth, nearly level pavement on its low side
@@ -211,8 +218,73 @@ function findEdges(c,S,P,say){
     const road=rn>2?rd/rn:.5;if(r.k===1)q=clamp(q+.35*(road-.6),.05,.98);
     const info={len:L,h:r.h,rms:r.rms,gap:r.gap||0,road};
     if(r.k===1){feats.push(line('RCFL',off(-.1,2),P,{grp:'curb',q,pair,info}));feats.push(line('RBCB',off(.1+P.curbTop,3),P,{grp:'curb',q,pair,info}));}
-    else{feats.push(line('TBW',sharpen(off(-.15,2)),P,{grp:'wall',q,pair,info}));feats.push(line('TTW',sharpen(off(.15,3)),P,{grp:'wall',q,pair,info}));}}
+    else{feats.push(line('TBW',sharpen(off(-.15,2)),P,{grp:'wall',q,pair,info}));feats.push(line('TTW',sharpen(off(.15,3)),P,{grp:'wall',q,pair,info}));}
   return feats;}
+/* ---------- a curb the user points at ----------
+   pts: clicks in order along the curb. One click follows the step both ways; more clicks steer it.
+   Between clicks the line takes the route with the clearest step, so shadows and parked cars are crossed. */
+function windowOf(S,pts,pad){const d=S.dem,W=S.win;if(W&&pts.every(p=>p[0]>W.x0+pad/3&&p[0]<W.x1-pad/3&&p[1]>W.y0+pad/3&&p[1]<W.y1-pad/3))return W;
+  const X=pts.map(p=>p[0]),Y=pts.map(p=>p[1]),i0=d.ix(Math.min(...X)-pad),i1=d.ix(Math.max(...X)+pad),j0=d.iy(Math.min(...Y)-pad),j1=d.iy(Math.max(...Y)+pad),cut=g=>{const o=g.like();o.x0=g.x0+i0*g.cs;o.y0=g.y0+j0*g.cs;o.nx=i1-i0+1;o.ny=j1-j0+1;o.v=new Float32Array(o.nx*o.ny);for(let j=0;j<o.ny;j++)o.v.set(g.v.subarray((j+j0)*g.nx+i0,(j+j0)*g.nx+i1+1),j*o.nx);return o;};
+  if((i1-i0+1)*(j1-j0+1)>12e6)throw new Error('The clicks are too far apart. Keep this curb in shorter pieces.');
+  // a side that is the edge of the scan is no limit
+  const w={E:edgeField(cut(d),cut(S.away),S.gs),x0:i0?d.cx(i0):-1e9,x1:i1<d.nx-1?d.cx(i1):1e9,y0:j0?d.cy(j0):-1e9,y1:j1<d.ny-1?d.cy(j1):1e9};return S.win=w;}
+function route(M,a,b,ref){const pad=12+.25*hyp(b[0]-a[0],b[1]-a[1]),i0=M.ix(Math.min(a[0],b[0])-pad),i1=M.ix(Math.max(a[0],b[0])+pad),j0=M.iy(Math.min(a[1],b[1])-pad),j1=M.iy(Math.max(a[1],b[1])+pad),nx=i1-i0+1,ny=j1-j0+1,n=nx*ny,cost=new Float32Array(n).fill(1e9),from=new Int32Array(n).fill(-1),done=new Uint8Array(n);
+  const at=p=>(M.iy(p[1])-j0)*nx+M.ix(p[0])-i0,s=at(a),e=at(b),H=[[0,s]];cost[s]=0;                         // binary heap, cheapest on top
+  const push=x=>{let i=H.push(x)-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p;}},pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let m=i,q=2*i+1;if(q<H.length&&H[q][0]<H[m][0])m=q;if(q+1<H.length&&H[q+1][0]<H[m][0])m=q+1;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m;}}return r;};
+  while(H.length){const[d,k]=pop();if(done[k])continue;done[k]=1;if(k===e)break;const x=k%nx,y=(k/nx)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=nx||Y>=ny)continue;const q=Y*nx+X;if(done[q])continue;const m=1-Math.min(1,M.v[(Y+j0)*M.nx+X+i0]/ref),c=d+(dx&&dy?1.4142:1)*(.05+m*m);if(c<cost[q]){cost[q]=c;from[q]=k;push([c,q]);}}}
+  const o=[];for(let k=e;k>=0;k=from[k]){o.push([M.cx(k%nx+i0),M.cy(((k/nx)|0)+j0)]);if(k===s)break;}return o.reverse();}
+function trace(c,S,opt){// a thin scan cannot tell a very low lip from noise
+  const P={...S.P,curbMin:S.dens<1.5?.2:S.dens<4?.12:.06},{pts,r=3,past=true}=opt,W=windowOf(S,pts,220),{GX,GY,M,far,pk}=W.E,ds=1,min=pk(S.dens<1.5?.16:S.dens<4?.11:.09);
+  // each click moves to the clearest step near it
+  const near=pts.map(p=>{let b=null,w=0;for(let y=p[1]-r;y<=p[1]+r;y+=M.cs*.7)for(let x=p[0]-r;x<=p[0]+r;x+=M.cs*.7){const d=hyp(x-p[0],y-p[1]);if(d>r)continue;const m=M.bil(x,y),s=m*(1-.45*d/r);if(s>w){w=s;b=[x,y,m];}}return b&&b[2]>=min?b:[p[0],p[1],0];});
+  if(!near.some(p=>p[2]))return{error:pts.length>1?'No curb step shows in the scan at these clicks. Use Draw line there.':'No curb step shows in the scan here. Zoom in and click right on the curb, or add a second click further along it.'};
+  const ref=Math.max(min*1.5,.75*med(near.filter(p=>p[2]).map(p=>p[2])));let T=[[near[0][0],near[0][1]]];
+  for(let i=1;i<near.length;i++)T=T.concat(route(M,near[i-1],near[i],ref).slice(1,-1),[[near[i][0],near[i][1]]]);
+  // high side on the left, as everywhere else
+  if(T.length>1){let s=0;const N=normals(T);T.forEach((p,i)=>{s+=N[i][0]*GX.bil(p[0],p[1])+N[i][1]*GY.bil(p[0],p[1]);});if(s<0){T.reverse();near.reverse();}}
+  const thin=S.dens<2,lo1=thin?.45:.55,hi1=thin?2.1:1.7,need=thin?5:6;let limit=false;const n0=near[0],n1=near[near.length-1];
+  if(past||pts.length<2){const go=(p,sg,seed)=>{if(!p[2])return[];const lo=Math.max(min,Math.min(.45*p[2],pk(.2))),o=[p];let L=0;
+      const add=q=>{const e=o[o.length-1];L+=hyp(q[0]-e[0],q[1]-e[1]);o.push(q);return L>25&&hyp(q[0]-p[0],q[1]-p[1])<1.2;};
+      // the face at the click sets what counts as the same curb further on
+      const face=(x,y,ux,uy,n)=>{const q=[];for(let k=0;k<n;k++)q.push([x+ux*k,y+uy*k]);if(sg<0)q.reverse();return stations(c,S,P,q,1).filter(s=>s&&Math.abs(s.d)<1.1&&(!h0||s.h>lo1*h0&&s.h<hi1*h0));};let h0=0;{const E=W.E,a=E.GX.bil(p[0],p[1]),b=E.GY.bil(p[0],p[1]),g=hyp(a,b)||1,q=face(p[0]-sg*b/g*4,p[1]+sg*a/g*4,sg*b/g,-sg*a/g,9);h0=med(q.map(s=>s.h))||0;if(!h0)return[];}
+      while(L<1500){const e=o[o.length-1],E=windowOf(S,[e],220).E,n=o.length;
+        for(const q of traceRidges(E.M,E.GX,E.GY,{from:[e[0],e[1],sg],lo,gap:4+S.gs,snap:Math.max(1.2*M.cs,.6)}))if(add(q))return o.slice(1);
+        // nothing clear in the slope: look straight ahead for the same face, past openings and shadows
+        const tail=[];let far=0;for(let i=o.length-1;i>=0;i--){tail.unshift(o[i]);far+=i?hyp(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]):0;if(far>18)break;}let ux,uy,x,y;const g0=E.GX.bil(e[0],e[1]),g1=E.GY.bil(e[0],e[1]);
+        if(tail.length<5){const g=hyp(g0,g1)||1;ux=sg*g1/g;uy=-sg*g0/g;[x,y]=o[o.length-1];}
+        else{let mx=0,my=0;for(const q of tail){mx+=q[0]/tail.length;my+=q[1]/tail.length;}let a=0,b=0,d=0;for(const q of tail){const X=q[0]-mx,Y=q[1]-my;a+=X*X;b+=Y*Y;d+=X*Y;}const th=.5*Math.atan2(2*d,a-b),z=tail[tail.length-1],q=tail[0];ux=Math.cos(th);uy=Math.sin(th);if((z[0]-q[0])*ux+(z[1]-q[1])*uy<0){ux=-ux;uy=-uy;}const s=(z[0]-mx)*ux+(z[1]-my)*uy;x=mx+ux*s;y=my+uy*s;}
+        let hit=false;for(let g=1;g<=Math.min(P.bridge,40)+1;g+=4){const q=face(x+ux*g,y+uy*g,ux,uy,8);if(q.length<need)continue;const d=q.map(s=>s.d);if(quant(d,.9)-quant(d,.1)>.4+.25*Math.min(1.2,S.gs))continue;if(sg<0)q.reverse();hit=true;for(const s of q)if(add([s.x+s.n[0]*s.d,s.y+s.n[1]*s.d]))return o.slice(1);break;}
+        if(!hit)return o.slice(1);if(o.length-n<4)return o.slice(1);}
+      limit=true;return o.slice(1);};
+    const f=go(n1,1),z=f[f.length-1],ring=T.length<2&&f.length>25&&hyp(z[0]-n0[0],z[1]-n0[1])<2;T=(ring?[]:go(n0,-1)).reverse().concat(T,f).map(p=>[p[0],p[1]]);}
+  // stopping at the clicks: still measure a little beyond them, so the ends are as good as the middle
+  let cut=null;if(!past&&pts.length>1){let Q=resample(T,1);if(Q.length>6){const w=Math.min(12,Q.length-1),e=(p,q)=>{const o=[];let a=0,b=0;for(let y=-2.5;y<=2.5;y+=.5)for(let x=-2.5;x<=2.5;x+=.5){a+=GX.bil(p[0]+x,p[1]+y);b+=GY.bil(p[0]+x,p[1]+y);}let ux=b,uy=-a,h=hyp(ux,uy);const X=p[0]-q[0],Y=p[1]-q[1];if(h<1e-6){ux=X;uy=Y;h=hyp(X,Y)||1;}if(ux*X+uy*Y<0)h=-h;for(let k=1;k<=10;k++)o.push([p[0]+ux/h*k,p[1]+uy/h*k]);return o;};cut=[10,9+Q.length];T=e(Q[0],Q[w]).reverse().concat(Q,e(Q[Q.length-1],Q[Q.length-1-w]));}}
+  let L=0;for(let i=1;i<T.length;i++)L+=hyp(T[i][0]-T[i-1][0],T[i][1]-T[i-1][1]);if(L<4)return{error:'The step here is only a few feet long. Add a second click further along the curb.'};
+  const t=smoothPath(resample(T,ds),1.2+S.gs*.6,ds,[0,1]),st=stations(c,S,P,t,ds),N=normals(t),good=st.map(s=>s&&s.h>=P.curbMin?s:null),hs=good.filter(Boolean).map(s=>s.h);if(hs.length<4)return{error:'The scan is too thin here to measure the curb face. Use Draw line, or add clicks further apart.'};
+  const h=med(hs),wall=h>=P.wallMin;for(let i=0;i<good.length;i++)if(good[i]&&((good[i].h>=P.wallMin)!==wall||cut&&(i<cut[0]||i>cut[1])&&Math.abs(good[i].h-h)>.4*h))good[i]=null;
+  // ends that nothing in the scan supports are cut, unless the user clicked there
+  let a=0,b=t.length-1;const by=(i,p)=>pts.length>1&&hyp(t[i][0]-p[0],t[i][1]-p[1])<1.5;while(a<b&&!good[a]&&!by(a,n0))a++;while(b>a&&!good[b]&&!by(b,n1))b--;if(b-a<4)return{error:'The step here is only a few feet long. Add a second click further along the curb.'};
+  // the stations beside a hole in the scan see only half a face
+  {const runs=[];for(let i=a;i<=b;i++)if(good[i]){const l=runs[runs.length-1];if(l&&i-l[1]<=5)l[1]=i;else runs.push([i,i]);}for(let k=1;k<runs.length;k++)for(const[r,at,s]of[[runs[k-1],1,-1],[runs[k],0,1]]){const e=r[at];if(r[1]-r[0]>=9)for(let j=0;j<3;j++)good[e+s*j]=null;}}
+  const ok=[];for(let i=a;i<=b;i++)if(good[i])ok.push(i);if(!ok.length)return{error:'The scan is too thin here to measure the curb face. Use Draw line.'};
+  // one click: what was followed has to be the step that was clicked
+  if(pts.length<2&&!ok.some(i=>hyp(t[i][0]+N[i][0]*good[i].d-n0[0],t[i][1]+N[i][1]*good[i].d-n0[1])<3.5))return{error:'No clear curb face shows at this click. Click where the step is plain, or add a second click further along the curb.'};
+  const ci=near.map(p=>{let k=0,w=1e9;t.forEach((q,i)=>{const d=hyp(q[0]-p[0],q[1]-p[1]);if(d<w){w=d;k=i;}});return k;}),key=['d','zl','zh','h'],F=[];let gap=0,q=0;for(let i=1;i<ok.length;i++)gap=Math.max(gap,ok[i]-ok[i-1]);
+  const md=new Map(ok.map((k,i)=>[k,key.map(z=>med(ok.slice(Math.max(0,i-3),i+4).filter(j=>Math.abs(j-k)<5).map(j=>good[j][z])))]));
+  for(let i=a;i<=b;i++){while(q<ok.length-1&&ok[q+1]<=i)q++;const u=ok[q],v=ok[Math.min(q+1,ok.length-1)],w=v>u?clamp((i-u)/(v-u),0,1):0,A=md.get(u),B=md.get(v),m=A.map((z,k)=>z+(B[k]-z)*w),g=S.dem.bil(t[i][0],t[i][1]);
+    // nothing measured for a stretch and no click in it: run straight from the last face to the next
+    if(v-u>2&&i>u&&i<v&&!ci.some(k=>k>u+2&&k<v-2)){const e=(k,Q)=>[t[k][0]+N[k][0]*Q[0],t[k][1]+N[k][1]*Q[0]],a=e(u,A),b=e(v,B);F.push([a[0]+(b[0]-a[0])*w,a[1]+(b[1]-a[1])*w,m[1],m[2],m[3]]);continue;}
+    // past the last measured face, the elevation comes from the ground there
+    const out=i<ok[0]||i>ok[ok.length-1];F.push([t[i][0]+N[i][0]*m[0],t[i][1]+N[i][1]*m[0],out?g-m[3]/2:m[1],out?g+m[3]/2:m[2],m[3]]);}
+  if(cut){const j=k=>clamp(k-a,0,F.length-1);F.splice(j(cut[1])+1);F.splice(0,j(cut[0]));if(F.length<3)return{error:'The two clicks are too close together.'};b=a+F.length-1;}
+  const f=edgeLines(S,{...P,minCurb:3,minWall:3,minQ:0},{k:wall?2:1,F,rms:med(ok.map(i=>good[i].rms)),h,ls:med(ok.map(i=>Math.abs(good[i].ls))),gap,whole:pts.length>1},0,far);
+  return{feats:f.concat(S.tops?S.tops(f):[]),h,len:b-a,gap,seen:Math.min(1,ok.length/(b-a+1)),wall,limit};}
+/* curbs with the same face height as the one the user showed, that the first search passed over */
+function more(c,S,opt,say){const h=opt.h,P={...S.P,edgeH:Math.min(S.P.edgeH||.45,h),curbMin:Math.max(.06,.65*h),minCurb:Math.min(S.P.minCurb,15)};if(h<P.wallMin)P.wallMin=Math.max(P.wallMin,1.6*h);
+  let F=findEdges(c,S,P,say).filter(f=>f.info.h>=.65*h&&f.info.h<=1.5*h);const N=S.nb,m=S.bmask,most=(f,t)=>f.v.filter(t).length>.5*f.v.length;
+  const bad=new Set(F.filter(f=>m&&most(f,v=>m.at(v.x,v.y))||f.grp==='curb'&&N&&most(f,v=>N.at(v.x,v.y)<4)).map(f=>f.pair));F=F.filter(f=>!bad.has(f.pair));
+  const tops=S.tops?S.tops(F):[];return{feats:F.concat(tops)};}
+
 
 /* ---------- vertices and control codes ----------
    A dense trace becomes the shots a crew would take: B at the start, E at the end, BC..EC round a
@@ -498,10 +570,12 @@ function contours(b,S,P){const iv=P.contour;if(!(iv>0))return[];const cs=clamp(S
 function thin(Q,tol){const keep=new Uint8Array(Q.length);keep[0]=keep[Q.length-1]=1;const st=[[0,Q.length-1]];while(st.length){const[i,j]=st.pop(),p=Q[i],q=Q[j],h=hyp(q[0]-p[0],q[1]-p[1]);let w=tol,k=-1;for(let t=i+1;t<j;t++){const e=h<1e-6?hyp(Q[t][0]-p[0],Q[t][1]-p[1]):Math.abs((Q[t][0]-p[0])*(q[1]-p[1])-(Q[t][1]-p[1])*(q[0]-p[0]))/h;if(e>w){w=e;k=t;}}if(k>0){keep[k]=1;st.push([i,k],[k,j]);}}return Q.filter((_,i)=>keep[i]);}
 
 /* ---------- run everything ---------- */
-const DEFAULTS={ground:'auto',maxBldg:120,slope:.15,curbs:true,curbMin:.22,wallMin:1.1,curbTop:.5,minCurb:15,minWall:8,bridge:30,tol:.12,ztol:.08,maxShot:50,
+const DEFAULTS={ground:'auto',maxBldg:120,slope:.15,curbs:true,curbMin:.22,wallMin:1.1,edgeH:.45,curbTop:.5,minCurb:15,minWall:8,bridge:30,tol:.12,ztol:.08,maxShot:50,
   breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,poleMinH:14,wires:true,surface:true,marks:true,fences:true,structures:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
 function extract(c,opt,say){const P={...DEFAULTS,...opt};say=say||(()=>{});const t0=Date.now(),b=c.b=bounds(c),G=classifyGround(c,b,P,say);say('Building the surface');
   const S=surface(c,b,G.cls);S.hg=new Float32Array(c.n);let F=[],note=[];
+  // only what the drawing tools need: the surface, and where the buildings are
+  if(P.groundOnly){findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);S.P=P;const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index});S.tops=f=>L.curbTops(c,S,P,null,f);return{features:[],contours:[],note,stats:{},S,cls:G.cls};}
   if(P.curbs){if(S.dens<.25)note.push('Ground points are too sparse to trace curbs ('+S.dens.toFixed(2)+' per sq ft).');else{F=findEdges(c,S,P,say);if(S.dens<4)note.push('Curbs and walls come from a sparse surface ('+S.dens.toFixed(1)+' ground points per sq ft). Treat their position as approximate and check them.');}}
   if(P.breaks)F=F.concat(findBreaks(c,S,P,say,F));
   let B=findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);let fac=[];const nearF=(x,y,d)=>fac.some(({v:[p,q]})=>{const dx=q.x-p.x,dy=q.y-p.y,t=clamp(((x-p.x)*dx+(y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-p.x-t*dx,y-p.y-t*dy)<d;});
@@ -515,10 +589,10 @@ function extract(c,opt,say){const P={...DEFAULTS,...opt};say=say||(()=>{});const
   if(P.trees)for(const t of findTrees(c,b,S,P,W,poles,say)){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
-    F=L.run(c,b,S,P,F,{W,poles,chains,trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}
+    S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}S.P=P;
   say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));say('Drawing contours');const K=contours(b,S,P);
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});
   return{features:F,contours:K,note,stats:{n:c.n,ground:S.ids.length,dens:G.dAll,gdens:S.dens,useCls:G.useCls,ms:Date.now()-t0,area:(b.x1-b.x0)*(b.y1-b.y0)},S,cls:G.cls};}
-return{extract,DEFAULTS,Grid,Index,codeVerts,circleLS,bounds,density,med};
+return{extract,trace,more,DEFAULTS,Grid,Index,codeVerts,circleLS,bounds,density,med};
 }
 if(typeof module!=='undefined')module.exports=CSTPEngine;

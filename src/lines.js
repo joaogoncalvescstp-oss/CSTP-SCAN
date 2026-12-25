@@ -239,7 +239,7 @@ function structures(c,b,S,P,F,note,X){const out=[],drop=new Set(),hg=S.hg,B=F.fi
 /* ---------- curb extras: top of curb and ramps ---------- */
 function curbTops(c,S,P,X,F){const out=[];for(const f of F){if(f.code!=='RBCB')continue;const V=f.v,n=V.length,v=V.map((p,i)=>{const a=V[Math.max(0,i-1)],q=V[Math.min(n-1,i+1)],h1=hyp(p.x-a.x,p.y-a.y)||1,h2=hyp(q.x-p.x,q.y-p.y)||1;let tx=(i?(p.x-a.x)/h1:0)+(i<n-1?(q.x-p.x)/h2:0),ty=(i?(p.y-a.y)/h1:0)+(i<n-1?(q.y-p.y)/h2:0);const h=hyp(tx,ty)||1;return{x:p.x+ty/h*P.curbTop,y:p.y-tx/h*P.curbTop,z:p.z,t:(p.t||[]).slice()};});
     let code='RTOC';if(X&&X.rgb&&S.dens>6){let s=0,m=0;each(f,2,(x,y,ux,uy)=>{S.idx.each(x+uy*P.curbTop/2,y-ux*P.curbTop/2,.2,p=>{const q=X.val(p);s+=(q[0]+q[1]+q[2])/3;m++;});});if(m>20&&s/m<X.c1-.03)code='RBTC';}
-    out.push({kind:'line',code,closed:false,v,grp:'curb',q:f.q,info:{...f.info}});}
+    out.push({kind:'line',code,closed:false,v,grp:'curb',q:f.q,pair:f.pair,info:{...f.info}});}
   return out;}
 function ramps(c,S,P,X,F){const out=[];if(S.dens<4)return out;for(const f of F){if(f.code!=='RCFL')continue;const T=[];each(f,.5,(x,y,ux,uy)=>{const z=d=>S.dem.bil(x-uy*d,y+ux*d);T.push({x,y,ux,uy,h:z(1.1)-z(-.35),z,k:X?X.at(x-uy*3,y+ux*3):CONC});});
     let i=0;while(i<T.length){if(T[i].h>=.2){i++;continue;}let e=i;while(e+1<T.length&&T[e+1].h<.2)e++;const L=(e-i)*.5,m=T[(i+e)>>1];if(i>6&&e<T.length-7&&L>=2.5&&L<=9){let dp=0,sl=(m.z(4)-m.z(1.2))/2.8;for(let d=2;d<=9;d+=.5)if((m.z(d+.7)-m.z(d-.7))/1.4>.028)dp=d;const conc=[CONC,BRCK].includes(m.k);
@@ -284,7 +284,7 @@ function run(c,b,S,P,F,ctx,say,note){let X=null;const{W,poles,chains}=ctx,skip=n
     const rr=rails(c,b,S),nr=reach(b,rr,.5);if(rr.length)F=F.filter(f=>!(['curb','slope'].includes(f.grp)&&f.v.filter(v=>nr.at(v.x,v.y)<3).length>.5*f.v.length)).concat(rr);
     const wt=water(c,b,S);F=F.concat(wt);}
   if(P.surface!==false){say('Sorting pavement, concrete and grass');X=X||materials(c,b,S,P);
-    if(!X)note.push('The scan has no usable intensity or colour, so walk, driveway and pavement edges cannot be traced.');
+    S.X=X;if(!X)note.push('The scan has no usable intensity or colour, so walk, driveway and pavement edges cannot be traced.');
     else{const r=surfaces(c,b,S,P,X,F);F=F.concat(r.out);say('Finding centre lines');
       for(const f of F)if(f.code==='RCFL')f.side=-1;
       const rd=middles(b,F.filter(f=>f.code==='RCFL'||f.type==='road'),9,75,40,(x,y)=>X.at(x,y)<=GRAV&&!(S.bmask&&S.bmask.at(x,y)));
@@ -299,6 +299,6 @@ function run(c,b,S,P,F,ctx,say,note){let X=null;const{W,poles,chains}=ctx,skip=n
   if(P.breaks!==false){say('Looking for grade breaks');F=F.concat(midSlope(c,S,P,F),ridgeBreaks(c,S,P,F));}
   for(const f of F){delete f.side;delete f.region;delete f.type;delete f.mat;}
   return F;}
-return{run,materials,iso,middles};
+return{run,materials,iso,middles,curbTops};
 }
 if(typeof module!=='undefined')module.exports=CSTPLines;
