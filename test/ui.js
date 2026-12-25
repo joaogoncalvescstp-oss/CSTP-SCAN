@@ -1,0 +1,15 @@
+// node test/ui.js cloud.laz outdir  - drives the real page in Chromium
+const{chromium}=require('playwright'),path=require('path');(async()=>{const b=await chromium.launch(),dir=process.argv[3],p=await b.newPage({viewport:{width:1440,height:900},acceptDownloads:true});const er=[];p.on('console',m=>m.type()==='error'&&er.push(m.text()));p.on('pageerror',e=>er.push(String(e)));
+await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.screenshot({path:dir+'/u0.png'});await p.setInputFiles('#file',process.argv[2]);await p.waitForFunction(()=>!document.getElementById('run').disabled||document.querySelector('.err'),null,{timeout:60000});await p.waitForTimeout(500);await p.screenshot({path:dir+'/u1.png'});
+const t=Date.now();await p.click('#run');await p.waitForFunction(()=>window.CSTP.features.length>0||document.querySelector('.err'),null,{timeout:90000});console.log('extract s',(Date.now()-t)/1000);await p.waitForTimeout(700);await p.screenshot({path:dir+'/u2.png'});
+await p.click('#weak');await p.waitForTimeout(700);
+await p.evaluate(()=>{const f=CSTP.features.find(f=>f.code==='UPP')||CSTP.features.find(f=>f.code==='TDTR');const c=document.getElementById('v');const V=CSTP.view;V.s=5;V.x=c.clientWidth/2-f.x*5;V.y=c.clientHeight/2+f.y*5;document.getElementById('fit').blur();});
+const box=await p.locator('#v').boundingBox();await p.mouse.click(box.x+box.width/2,box.y+box.height/2);await p.waitForTimeout(900);await p.screenshot({path:dir+'/u3.png'});
+// draw a walk line with a curve in it
+await p.click('[data-tool=line]');const c=[box.x+box.width/2,box.y+box.height/2];await p.mouse.click(c[0]-200,c[1]+150);await p.mouse.click(c[0]-60,c[1]+150);await p.keyboard.press('c');await p.mouse.click(c[0]+10,c[1]+120);await p.mouse.click(c[0]+40,c[1]+50);await p.keyboard.press('Enter');await p.waitForTimeout(300);
+console.log(await p.evaluate(()=>{const f=CSTP.features.at(-1);return f.code+' '+f.v.map(v=>v.t.join('/')||'.').join(' ')+' z '+f.v[0].z.toFixed(2);}));await p.screenshot({path:dir+'/u4.png'});
+await p.click('#undo');console.log('undo removed the line:',await p.evaluate(()=>!CSTP.features.some(f=>f.manual)));await p.keyboard.press('Escape');
+for(const[i,n]of[['xcsv','ui.csv'],['xdxf','ui.dxf'],['xrep','ui_report.csv'],['save','ui.json']]){const[d]=await Promise.all([p.waitForEvent('download'),p.click('#'+i)]);await d.saveAs(dir+'/'+n);console.log(d.suggestedFilename());}
+await p.setInputFiles('#wfile',dir+'/ui.json');await p.waitForTimeout(400);console.log('work file reopened:',await p.evaluate(()=>CSTP.features.length));
+await p.setViewportSize({width:390,height:844});await p.click('.tabs [data-t=R]');await p.waitForTimeout(300);await p.screenshot({path:dir+'/u5.png'});await p.click('.tabs [data-t=""]');await p.waitForTimeout(300);await p.click('#fit');await p.waitForTimeout(300);await p.screenshot({path:dir+'/u6.png'});
+console.log('errors',er);await b.close();process.exit(er.length?1:0);})().catch(e=>{console.error(e);process.exit(1);});

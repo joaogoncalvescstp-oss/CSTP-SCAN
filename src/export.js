@@ -1,0 +1,90 @@
+/* Coded features -> PNEZD CSV and DXF on the City of Saint Paul 2026 layers. */
+function CSTPExport(STD){
+'use strict';
+const hyp=Math.hypot,codes=STD.codes,layers=STD.layers;
+const layerOf=f=>{const c=codes[f.code]||{};return f.kind==='line'?(c.l||'V-MISC'):(c.nl||'V-NODE-TOPO-MRKR');};
+
+/* ---------- curve geometry: same rule as FBK Checker ----------
+   BC..EC takes one best-fit radius (a new one at each PCC / PRC) and every pair of shots is joined by
+   an arc of that radius through both, so the line always passes exactly through the shots. */
+function circle(P){let mx=0,my=0;const n=P.length;for(const p of P){mx+=p.x/n;my+=p.y/n;}let uu=0,vv=0,uv=0,a=0,b=0;for(const p of P){const u=p.x-mx,v=p.y-my,s=u*u+v*v;uu+=u*u;vv+=v*v;uv+=u*v;a+=u*s;b+=v*s;}
+  const d=2*(uu*vv-uv*uv);if(n<3||Math.abs(d)<1e-9)return null;const x=(a*vv-b*uv)/d,y=(b*uu-a*uv)/d;return{x:x+mx,y:y+my,r:Math.sqrt(x*x+y*y+(uu+vv)/n)};}
+// bulge (tan of a quarter of the sweep, + = counter-clockwise) for the segment leaving each vertex
+function bulges(f){const V=f.v,B=new Array(V.length).fill(0);let s=-1;
+  for(let i=0;i<V.length;i++){const t=V[i].t||[],cut=t.includes('PCC')||t.includes('PRC');
+    if(s>=0&&(t.includes('EC')||cut)){const S=V.slice(s,i+1),c=circle(S);if(c)for(let k=s;k<i;k++){const a=V[k],b=V[k+1],h=hyp(b.x-a.x,b.y-a.y);if(h<1e-6||h>=2*c.r)continue;const sg=Math.sign((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))||1;B[k]=sg*Math.tan(Math.asin(h/2/c.r)/2);}s=cut?i:-1;}
+    if(t.includes('BC'))s=i;}
+  return B;}
+function path(f,step){const V=f.closed?f.v.concat([f.v[0]]):f.v,B=bulges(f),o=[];step=step||.17;
+  for(let i=0;i<V.length;i++){o.push([V[i].x,V[i].y,V[i].z]);const b=B[i];if(!b||i===V.length-1)continue;const p=V[i],q=V[i+1],dx=q.x-p.x,dy=q.y-p.y,h=hyp(dx,dy),sw=4*Math.atan(b),r=h/2/Math.sin(sw/2),cx=(p.x+q.x)/2-dy/h*r*Math.cos(sw/2),cy=(p.y+q.y)/2+dx/h*r*Math.cos(sw/2),n=Math.ceil(Math.abs(sw)/step),a0=Math.atan2(p.y-cy,p.x-cx);
+    for(let k=1;k<n;k++){const t=k/n;o.push([cx+Math.abs(r)*Math.cos(a0+sw*t),cy+Math.abs(r)*Math.sin(a0+sw*t),p.z+(q.z-p.z)*t]);}}
+  return o;}
+
+/* ---------- points ---------- */
+function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.round(f.info.dbh));if(f.note)d+=' '+f.note.trim();return d;}
+function points(feats,o){let no=o.start||1;const out=[],num={};
+  for(const f of feats){if(!f.on)continue;
+    if(f.kind==='point'){out.push({no:no++,x:f.x,y:f.y,z:f.z,d:ptDesc(f),f});continue;}
+    const n=num[f.code]=(num[f.code]||0)+1,name=f.code+n,L=f.v.length-1;f.name=name;
+    f.v.forEach((v,i)=>{const t=v.t||[],w=[name];if(i===0)w.push('B');for(const k of['EC','PCC','PRC','OC','BC'])if(t.includes(k))w.push(k);if(i===L)w.push(f.closed?'CLS':'E');if(i===0&&f.note)w.push(f.note.trim());out.push({no:no++,x:v.x,y:v.y,z:v.z,d:w.join(' '),f,i});});}
+  return out;}
+const q=s=>/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+function csv(feats,org,o){const R=points(feats,o).map(p=>[p.no,(p.y+org.oy).toFixed(3),(p.x+org.ox).toFixed(3),p.z.toFixed(3),q(p.d)].join(','));if(o.header)R.unshift('Point,Northing,Easting,Elevation,Description');return R.join('\r\n')+'\r\n';}
+function report(feats,org,o){const by=new Map();for(const p of points(feats,o)){const e=by.get(p.f);if(e)e[1]=p.no;else by.set(p.f,[p.no,p.no]);}
+  const R=['Points,Code,Layer,Confidence,Northing,Easting,Elevation,Height ft,Crown ft,Trunk in,Length ft,Curb or wall height ft,Bridged gap ft,Area sq ft,Source'];
+  for(const f of feats){const e=by.get(f);if(!e)continue;const i=f.info||{},p=f.kind==='point'?f:f.v[0],n=(v,d)=>v==null||!isFinite(v)?'':(+v).toFixed(d);
+    R.push([e[0]===e[1]?e[0]:e[0]+'-'+e[1],f.name||f.code,layerOf(f),f.manual?'':Math.round(f.q*100)+'%',n(p.y+org.oy,3),n(p.x+org.ox,3),n(p.z,3),['curb','wall'].includes(f.grp)?'':n(i.h,1),n(i.crown,0),n(i.dbh,1),n(i.len,1),['curb','wall'].includes(f.grp)?n(i.h,2):'',i.gap>5?n(i.gap,0):'',n(i.area,0),f.manual?'drawn':f.edited?'edited':'extracted'].join(','));}
+  return R.join('\r\n')+'\r\n';}
+
+/* ---------- DXF (AutoCAD 2000, opens in every version since) ---------- */
+const LT={HIDDEN:[.25,-.125],HIDDEN2:[.125,-.0625],DASHED:[.5,-.25],DASHED2:[.25,-.125],DASHED3:[.375,-.125],CENTER:[1.25,-.25,.25,-.25]};
+function label(p,f){const c=codes[f.code]||{f:'$*'},raw=p.d.split(/\s+/),rest=raw.slice(1).join(' ');let s=c.f||'$*';if(/\$[1-9]/.test(s)&&!rest)return s.split('$')[0].trim();
+  return s.replace(/\$\*/g,p.d).replace(/\$\+/g,rest).replace(/\$(\d)/g,(_,n)=>raw[+n]||'').replace(/\s+/g,' ').trim();}
+function dxf(feats,contours,org,o){
+  const S=o.scale||20,out=[],w=(...a)=>{for(let i=0;i<a.length;i+=2)out.push(a[i],a[i+1]);};let H=0x100;const h=()=>(H++).toString(16).toUpperCase(),n=v=>(Math.round(v*1e4)/1e4).toFixed(4),X=x=>n(x+org.ox),Y=y=>n(y+org.oy);
+  const pts=points(feats,o),used=new Set(['0']),blk=new Set();for(const f of feats)if(f.on)used.add(layerOf(f));
+  if(o.symbols!==false)for(const p of pts)if(p.f.kind==='point'||o.verts){const c=codes[p.f.code]||{};used.add(c.nl||'V-NODE-TOPO-MRKR');used.add(c.ll||'V-NODE-TOPO-LABL');if(p.f.kind==='point'&&c.b)blk.add(c.b);}
+  const K=o.contours===false?[]:contours||[];if(K.length)for(const l of['C-SURF-EG-MAJR','C-SURF-EG-MINR','C-SURF-EG-MAJR-TEXT'])used.add(l);
+  const bn=[...blk].filter(b=>STD.blocks[b]),T={vp:h(),lt:h(),la:h(),st:h(),vi:h(),uc:h(),ap:h(),di:h(),br:h()},ms=h(),psp=h(),brh={},dict=h(),grp=h();for(const b of bn)brh[b]=h();
+  let e0=Infinity,n0=Infinity,z0=0,e1=-Infinity,n1=-Infinity;for(const p of pts){if(p.x<e0)e0=p.x;if(p.x>e1)e1=p.x;if(p.y<n0)n0=p.y;if(p.y>n1)n1=p.y;}if(!pts.length){e0=n0=0;e1=n1=100;}
+  const body=[];{const keep=out.length;
+    const ent=(t,l,own,sub)=>w(0,t,5,h(),330,own||ms,100,'AcDbEntity',8,l,...(sub?[100,sub]:[]));
+    // linework
+    for(const f of feats){if(!f.on||f.kind!=='line'||f.v.length<2)continue;const l=layerOf(f);
+      if(o.flat){const B=bulges(f);ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,f.v.length,70,(f.closed?1:0)+128,38,n(0));f.v.forEach((v,i)=>{w(10,X(v.x),20,Y(v.y));if(B[i])w(42,B[i].toFixed(8));});}
+      else{const P=path(f);if(f.closed)P.pop();const ph=h(),own=[];w(0,'POLYLINE',5,ph,330,ms,100,'AcDbEntity',8,l,100,'AcDb3dPolyline',66,1,10,0,20,0,30,0,70,f.closed?9:8);
+        for(const p of P)w(0,'VERTEX',5,h(),330,ph,100,'AcDbEntity',8,l,100,'AcDbVertex',100,'AcDb3dPolylineVertex',10,X(p[0]),20,Y(p[1]),30,n(p[2]),70,32);w(0,'SEQEND',5,h(),330,ph,100,'AcDbEntity',8,l);}}
+    const text=(l,x,y,z,s,ht,rot,mid)=>{ent('TEXT',l,0,'AcDbText');w(10,X(x),20,Y(y),30,n(z),40,n(ht),1,s,50,n(rot||0));if(mid)w(72,1,11,X(x),21,Y(y),31,n(z));w(100,'AcDbText');if(mid)w(73,2);};
+    // symbols, node points, labels
+    if(o.symbols!==false)for(const p of pts){const pt=p.f.kind==='point';if(!pt&&!o.verts)continue;const c=codes[p.f.code]||{},nl=c.nl||'V-NODE-TOPO-MRKR',ll=c.ll||nl;
+      if(pt&&c.b&&brh[c.b]){ent('INSERT',nl,0,'AcDbBlockReference');w(2,c.b,10,X(p.x),20,Y(p.y),30,n(p.z),41,n(S),42,n(S),43,n(S));}else{ent('POINT',nl,0,'AcDbPoint');w(10,X(p.x),20,Y(p.y),30,n(p.z));}
+      const ht=.08*S,dx=(pt&&c.b?.14:.06)*S,L=[];if(p.f.grp!=='tree'&&!/TREE/.test(nl))L.push(p.z.toFixed(2));if(p.f.code!=='TGS')L.push(label(p,p.f));if(o.numbers)L.unshift(String(p.no));
+      if(pt)L.forEach((s,i)=>s&&text(ll,p.x+dx,p.y+(L.length-1)*.06*S-i*.12*S-ht/2,p.z,s,ht));}
+    for(const k of K){const l=k.major?'C-SURF-EG-MAJR':'C-SURF-EG-MINR',P=k.closed?k.p.slice(0,-1):k.p;ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,P.length,70,(k.closed?1:0)+128,38,n(k.z));for(const p of P)w(10,X(p[0]),20,Y(p[1]));
+      if(k.major&&k.len>60){const m=k.p.length>>1,a=k.p[Math.max(0,m-1)],b=k.p[Math.min(k.p.length-1,m+1)];let r=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(r>90)r-=180;if(r<=-90)r+=180;text('C-SURF-EG-MAJR-TEXT',k.p[m][0],k.p[m][1],k.z,String(+k.z.toFixed(2)),.08*S,r,true);}}
+    for(let i=keep;i<out.length;i++)body.push(out[i]);out.length=keep;}
+  const blocks=[];{const add=(name,rec,fn)=>{w(0,'BLOCK',5,h(),330,rec,100,'AcDbEntity',8,'0',100,'AcDbBlockBegin',2,name,70,0,10,0,20,0,30,0,3,name,1,'');fn&&fn();w(0,'ENDBLK',5,h(),330,rec,100,'AcDbEntity',8,'0',100,'AcDbBlockEnd');};
+    add('*Model_Space',ms);add('*Paper_Space',psp);
+    for(const b of bn)add(b,brh[b],()=>{for(const e of STD.blocks[b]){const own=brh[b];if(e[0]==='t'){w(0,'TEXT',5,h(),330,own,100,'AcDbEntity',8,'0',100,'AcDbText',10,n(e[1]),20,n(e[2]),30,0,40,e[3],1,e[4],100,'AcDbText');continue;}
+      let c=e.slice(1).map(v=>+v),cl=c.length>5&&Math.abs(c[0]-c[c.length-2])<1e-6&&Math.abs(c[1]-c[c.length-1])<1e-6;if(cl)c=c.slice(0,-2);w(0,'LWPOLYLINE',5,h(),330,own,100,'AcDbEntity',8,'0',100,'AcDbPolyline',90,c.length/2,70,cl||e[0]==='f'?1:0);for(let i=0;i<c.length;i+=2)w(10,c[i].toFixed(5),20,c[i+1].toFixed(5));}});
+    blocks.push(...out);out.length=0;}
+  const tab=(name,th,cnt,fn)=>{w(0,'TABLE',2,name,5,th,330,0,100,'AcDbSymbolTable',70,cnt);if(name==='DIMSTYLE')w(100,'AcDbDimStyleTable');fn&&fn();w(0,'ENDTAB');},rec=(t,th,sub,name,...r)=>w(0,t,t==='DIMSTYLE'?105:5,h(),330,th,100,'AcDbSymbolTableRecord',100,sub,2,name,70,0,...r);
+  const L=[...used].map(l=>[l,...(layers[l]||[7,'Continuous',1])]),lts=[...new Set(L.map(l=>l[2]))].filter(t=>t!=='Continuous');
+  w(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$HANDSEED',5,'@@SEED',9,'$DWGCODEPAGE',3,'ANSI_1252',9,'$INSUNITS',70,2,9,'$MEASUREMENT',70,0,9,'$LTSCALE',40,S,9,'$PLINEGEN',70,1,9,'$PDMODE',70,3,9,'$PDSIZE',40,n(.05*S),
+    9,'$EXTMIN',10,X(e0),20,Y(n0),30,0,9,'$EXTMAX',10,X(e1),20,Y(n1),30,0,0,'ENDSEC',0,'SECTION',2,'CLASSES',0,'ENDSEC',0,'SECTION',2,'TABLES');
+  const cx=(e0+e1)/2,cy=(n0+n1)/2,vh=Math.max(n1-n0,(e1-e0)/1.6,50)*1.08;
+  tab('VPORT',T.vp,1,()=>rec('VPORT',T.vp,'AcDbViewportTableRecord','*Active',10,0,20,0,11,1,21,1,12,X(cx),22,Y(cy),13,0,23,0,14,10,24,10,15,10,25,10,16,0,26,0,36,1,17,0,27,0,37,0,40,n(vh),41,1.6,42,50,43,0,44,0,50,0,51,0,71,0,72,1000,73,1,74,3,75,0,76,0,77,0,78,0));
+  tab('LTYPE',T.lt,lts.length+3,()=>{for(const t of['ByBlock','ByLayer','Continuous'])rec('LTYPE',T.lt,'AcDbLinetypeTableRecord',t,3,'',72,65,73,0,40,0);
+    // city linetypes with text or shapes come from the template; a plain dash stands in when the DXF is opened on its own
+    for(const t of lts){const d=LT[t]||[.5,-.1,.1,-.1];rec('LTYPE',T.lt,'AcDbLinetypeTableRecord',t,3,LT[t]?'':'Stand-in, the city template has the real one',72,65,73,d.length,40,d.reduce((a,v)=>a+Math.abs(v),0),...d.flatMap(v=>[49,v,74,0]));}});
+  tab('LAYER',T.la,L.length,()=>{for(const l of L)rec('LAYER',T.la,'AcDbLayerTableRecord',l[0],62,l[1],6,l[2],...(l[3]?[]:[290,0]),370,-3);});
+  tab('STYLE',T.st,1,()=>rec('STYLE',T.st,'AcDbTextStyleTableRecord','Standard',40,0,41,1,50,0,71,0,42,1.6,3,'simplex.shx',4,''));tab('VIEW',T.vi,0);tab('UCS',T.uc,0);tab('APPID',T.ap,1,()=>rec('APPID',T.ap,'AcDbRegAppTableRecord','ACAD'));
+  tab('DIMSTYLE',T.di,1,()=>rec('DIMSTYLE',T.di,'AcDbDimStyleTableRecord','Standard'));
+  tab('BLOCK_RECORD',T.br,bn.length+2,()=>{for(const[b,k]of[['*Model_Space',ms],['*Paper_Space',psp],...bn.map(b=>[b,brh[b]])])w(0,'BLOCK_RECORD',5,k,330,T.br,100,'AcDbSymbolTableRecord',100,'AcDbBlockTableRecord',2,b);});
+  w(0,'ENDSEC',0,'SECTION',2,'BLOCKS');const a=out.splice(0),tail=[];w(0,'ENDSEC',0,'SECTION',2,'ENTITIES');const b=out.splice(0);
+  w(0,'ENDSEC',0,'SECTION',2,'OBJECTS',0,'DICTIONARY',5,dict,330,0,100,'AcDbDictionary',281,1,3,'ACAD_GROUP',350,grp,0,'DICTIONARY',5,grp,330,dict,100,'AcDbDictionary',281,1,0,'ENDSEC',0,'EOF');tail.push(...out);
+  const seed=H.toString(16).toUpperCase(),join=A=>{const s=[];for(let i=0;i<A.length;i+=65536)s.push(A.slice(i,i+65536).join('\r\n'));return s.join('\r\n');};
+  return[a,blocks,b,body,tail].filter(A=>A.length).map(join).join('\r\n').replace('@@SEED',seed)+'\r\n';}
+return{layerOf,path,bulges,points,csv,report,dxf,ptDesc};
+}
+if(typeof module!=='undefined')module.exports=CSTPExport;
