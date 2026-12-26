@@ -346,6 +346,10 @@ function findBreaks(c,S,P,say,edges,tgb){
 function planeRms(c,ids){const n=ids.length;let x=0,y=0,z=0;for(const i of ids){x+=c.x[i];y+=c.y[i];z+=c.z[i];}x/=n;y/=n;z/=n;let xx=0,xy=0,yy=0,xz=0,yz=0,zz=0;
   for(const i of ids){const a=c.x[i]-x,b=c.y[i]-y,d=c.z[i]-z;xx+=a*a;xy+=a*b;yy+=b*b;xz+=a*d;yz+=b*d;zz+=d*d;}
   const D=xx*yy-xy*xy;if(D<1e-6)return 9;const p=(xz*yy-yz*xy)/D,q=(yz*xx-xz*xy)/D;return Math.sqrt(Math.max(0,zz-p*xz-q*yz)/n);}
+// how far points lie to either side of their long way, in ft: a signal arm or a wire is no crown
+function narrow(c,ids){let x=0,y=0,a=0,b=0,e=0;const n=ids.length;for(const i of ids){x+=c.x[i];y+=c.y[i];}x/=n;y/=n;for(const i of ids){const u=c.x[i]-x,v=c.y[i]-y;a+=u*u;b+=v*v;e+=u*v;}return Math.sqrt(Math.max(0,(a+b)/2-Math.sqrt((a-b)**2/4+e*e))/n);}
+// points in one narrow row, like a wire, lie in a plane too, but they are not a roof
+function thinRow(c,ids){let x=0,y=0,a=0,b=0,e=0;const n=ids.length;for(const i of ids){x+=c.x[i];y+=c.y[i];}x/=n;y/=n;for(const i of ids){const u=c.x[i]-x,v=c.y[i]-y;a+=u*u;b+=v*v;e+=u*v;}const m=(a+b)/2,r=Math.sqrt((a-b)**2/4+e*e);return m-r<.03*(m+r);}
 function components(m,nx,ny){const L=new Int32Array(m.length),out=[],st=[];for(let s=0;s<m.length;s++){if(!m[s]||L[s])continue;const id=out.length+1,a=[];L[s]=id;st.push(s);
     while(st.length){const k=st.pop();a.push(k);const i=k%nx,j=(k/nx)|0;if(i&&m[k-1]&&!L[k-1]){L[k-1]=id;st.push(k-1);}if(i<nx-1&&m[k+1]&&!L[k+1]){L[k+1]=id;st.push(k+1);}if(j&&m[k-nx]&&!L[k-nx]){L[k-nx]=id;st.push(k-nx);}if(j<ny-1&&m[k+nx]&&!L[k+nx]){L[k+nx]=id;st.push(k+nx);}}
     out.push(a);}return{L,out};}
@@ -366,12 +370,12 @@ function findBuildings(c,b,S,P,say){
   say('Outlining buildings');const up=S.up,dA=density(c,b,up)||.1,cs=clamp(1.15/Math.sqrt(dA),.75,3),hg=new Float32Array(c.n),hi=[];let n6=0;
   for(const i of up){hg[i]=c.z[i]-S.dem.bil(c.x[i],c.y[i]);if(hg[i]>=P.bldgMinH&&hg[i]<400){hi.push(i);if(c.C[i]===6&&!P.low&&!P.c17)n6++;}}
   const use6=n6>200,roofPts=new Uint8Array(c.n);S.hg=hg;S.roof=roofPts;S.bmask=null;if(!hi.length)return[];
-  const src=use6?hi.filter(i=>c.C[i]===6):hi,I=new Index(c,b,cs,src),g=I.g,nx=g.nx,ny=g.ny;let m=new Uint8Array(nx*ny);
+  const src=use6?hi.filter(i=>c.C[i]===6):c.labels?hi.filter(i=>c.C[i]===66):hi,I=new Index(c,b,cs,src),g=I.g,nx=g.nx,ny=g.ny;let m=new Uint8Array(nx*ny);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(I.s[k+1]===I.s[k])continue;if(use6){m[k]=1;continue;}
     // the top returns of the 3x3 neighbourhood must be flat; canopy is rough and gives many returns per pulse
     let ids=[],mr=0;for(let q=Math.max(0,j-1);q<=Math.min(ny-1,j+1);q++)for(let e=I.s[q*nx+Math.max(0,i-1)];e<I.s[q*nx+Math.min(nx-1,i+1)+1];e++){ids.push(I.o[e]);}
     if(ids.length<5)continue;const zs=quant(ids.map(p=>c.z[p]),.5);ids=ids.filter(p=>Math.abs(c.z[p]-zs)<3);for(const p of ids)if(c.NR&&c.NR[p]>1)mr++;
-    if(ids.length<5)continue;const r=planeRms(c,ids),f=mr/ids.length;if(r<.22&&f<.55||r<.45&&f<.12)m[k]=1;}
+    if(ids.length<5)continue;const r=planeRms(c,ids),f=mr/ids.length;if((r<.22&&f<.55||r<.45&&f<.12)&&!(ids.length>7&&thinRow(c,ids)))m[k]=1;}
   m=morph(m,nx,ny,1,false);m=morph(m,nx,ny,1,true);const op=morph(morph(m,nx,ny,1,true),nx,ny,1,false);for(let i=0;i<m.length;i++)m[i]=m[i]&&op[i];
   const{out}=components(m,nx,ny),feats=[];S.bmask=g.like();
   for(const comp of out){if(comp.length*cs*cs<P.bldgMinA)continue;
@@ -430,11 +434,36 @@ function strips(g,m,o){const cs=g.cs,nx=g.nx,ny=g.ny;
     if(Q.length<8)continue;const ux=Math.cos(f.t),uy=Math.sin(f.t),T=Q.map(p=>(p[0]-f.x)*ux+(p[1]-f.y)*uy),t0=Math.min(...T),t1=Math.max(...T);for(const p of Q)used[p[1]*nx+p[0]]=1;
     if((t1-t0)*cs<o.min||f.s>o.sd+.1)continue;out.push({p:[t0,t1].map(t=>[g.x0+(f.x+t*ux+.5)*cs,g.y0+(f.y+t*uy+.5)*cs]),s:f.s*cs});}
   return out;}
+/* What belongs to a building seen from the street. S.bldg(x,y,h) is 1 on a wall or in the rooms behind it, 2 on what may hang on it (balconies,
+   columns, signs), else 0. The room side of a wall is the one where the scanner saw next to no ground. */
+// a low crown is full of tall columns of points on all sides; a wall is one row of them
+function crownLike(g,m,s){const l=hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]),ux=(s[1][0]-s[0][0])/l,uy=(s[1][1]-s[0][1])/l,n=[0,0,0];let k=0;for(let t=0;t<=l;t+=.5,k++)[0,1,-1].forEach((q,e)=>{let h=0;for(const w of q?[1.8,2.4,3]:[-.5,0,.5]){const x=s[0][0]+ux*t-uy*w*(q||1),y=s[0][1]+uy*t+ux*w*(q||1);if(m(g.k(x,y)))h=1;}n[e]+=h;});return l<30&&Math.min(n[1],n[2])>.4*k||l<16&&Math.max(n[1],n[2])>.5*k;}
+function wallsOf(c,b,S,all,long,tg,tm){S.bldg=null;S.wallD=null;const L=all.filter(long);for(const s of all)if(!long(s)&&L.some(w=>[0,1].some(k=>segD(s[k][0],s[k][1],w)<25)))L.push(s);if(!L.length)return;
+  // what is left of a wall behind a tree or a pole: more tall columns on the same line, a little further on
+  for(let i=0,n=L.length;i<n;i++){const s=L[i],l=hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]),ux=(s[1][0]-s[0][0])/l,uy=(s[1][1]-s[0][1])/l;if(l<12)continue;L[i]=[-1,1].map(q=>{const p=s[q<0?0:1];let far=0,hit=0;for(let r=1;r<far+12&&r<40;r+=.5){let h=0;for(const w of[-.6,0,.6]){const x=p[0]+ux*r*q-uy*w,y=p[1]+uy*r*q+ux*w;if(x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&tm[tg.k(x,y)])h=1;}if(h&&++hit>1)far=r;}return[p[0]+ux*far*q,p[1]+uy*far*q];});}
+  // one wall with a gap in it, where a tree or a van stood in the way
+  const G=[];for(let i=0;i<L.length;i++)for(let j=0;j<L.length;j++){if(i===j)continue;const a=L[i],q=L[j],l=hyp(a[1][0]-a[0][0],a[1][1]-a[0][1]),ux=(a[1][0]-a[0][0])/l,uy=(a[1][1]-a[0][1])/l,T=q.map(p=>(p[0]-a[0][0])*ux+(p[1]-a[0][1])*uy),D=q.map(p=>Math.abs((p[0]-a[0][0])*uy-(p[1]-a[0][1])*ux)),t=Math.min(...T);if(Math.max(...D)<1.5&&t>l-1&&t-l<25)G.push([a[1],q[T[0]<T[1]?0:1]]);}
+  const g=new Grid(b,1),w=g.like(),gr=g.like(),top=g.like(),inn=g.like(),nx=g.nx,put=(s)=>{const n=Math.ceil(2*hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]))+1;for(let i=0;i<=n;i++)w.v[g.k(s[0][0]+(s[1][0]-s[0][0])*i/n,s[0][1]+(s[1][1]-s[0][1])*i/n)]=1;};L.concat(G).forEach(put);
+  for(const i of S.ids)gr.v[g.k(c.x[i],c.y[i])]++;for(const i of S.up){const k=g.k(c.x[i],c.y[i]);if(S.hg[i]>top.v[k]&&S.hg[i]<400)top.v[k]=S.hg[i];}
+  const d=distTo(w,i=>w.v[i]>0);S.wallD=d;
+  for(const s of L){const l=hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]),ux=(s[1][0]-s[0][0])/l,uy=(s[1][1]-s[0][1])/l,n=Math.max(2,Math.ceil(l)),cnt=[0,0],sum=[0,0],H=[];
+    for(let i=0;i<=n;i++){const x=s[0][0]+ux*l*i/n,y=s[0][1]+uy*l*i/n;H.push(Math.max(top.at(x,y),top.at(x+uy,y-ux),top.at(x-uy,y+ux)));[1,-1].forEach((q,e)=>{for(let r=2;r<16;r++){const X=x-uy*r*q,Y=y+ux*r*q;if(X<b.x0||X>b.x1||Y<b.y0||Y>b.y1)continue;cnt[e]++;sum[e]+=Math.min(8,gr.at(X,Y));}});}
+    const A=sum[0]/(cnt[0]||1),B=sum[1]/(cnt[1]||1),front=Math.max(A,B),back=Math.min(A,B);if(front<.5||back>.3*front)continue;const q=A<B?1:-1,h=quant(H,.6);
+    for(let i=0;i<=n;i++){const x=s[0][0]+ux*l*i/n,y=s[0][1]+uy*l*i/n;let run=0;for(let r=1;r<60;r+=.7){const X=x-uy*r*q,Y=y+ux*r*q;if(X<b.x0||X>b.x1||Y<b.y0||Y>b.y1)break;if(r>2&&gr.at(X,Y)>.4*front){run++;if(run>6)break;}else run=Math.max(0,run-1);const k=g.k(X,Y);if(h>inn.v[k])inn.v[k]=h;}}}
+  // up to the top of the wall in front; a crown that shows above it is a tree in the yard behind
+  S.bldg=(x,y,h)=>{const D=d.at(x,y);return D<1.7||inn.at(x,y)>0&&h<inn.at(x,y)+4?1:D<6?2:0;};}
+const segD=(x,y,w)=>{const dx=w[1][0]-w[0][0],dy=w[1][1]-w[0][1],t=clamp(((x-w[0][0])*dx+(y-w[0][1])*dy)/(dx*dx+dy*dy||1),0,1);return hyp(x-w[0][0]-t*dx,y-w[0][1]-t*dy);};
+// labels say it is something else than a pole or sign
+const LAB=c=>c.labels?i=>c.C[i]>=65&&c.C[i]!==67:()=>false;
+/* is it part of a building: does it join up, half a step at a time, with a wall no more than 9 ft off? */
+function joins(c,b,S,I){return(x,y)=>{if(!S.wallD||S.wallD.at(x,y)>9)return false;const seen=new Set(),q=[],key=(a,d,e)=>a+40*(d+40*e),X=x-12,Y=y-12,cell=new Set();I.each(x,y,11.5,p=>{const h=S.hg[p];if(h>3&&h<60)cell.add(key(Math.floor((c.x[p]-X)/.8),Math.floor((c.y[p]-Y)/.8),Math.floor(h/.8)));});
+    for(const k of cell){const i=k%40,j=((k/40)|0)%40;if(hyp((i+.5)*.8-12,(j+.5)*.8-12)<1.3){seen.add(k);q.push(k);}}let hit=0;while(q.length){const k=q.pop(),i=k%40,j=((k/40)|0)%40,e=(k/1600)|0;if(S.wallD.at(X+(i+.5)*.8,Y+(j+.5)*.8)<1.2&&++hit>5)return true;for(let a=-1;a<2;a++)for(let d=-1;d<2;d++)for(let f=-1;f<2;f++){const m=key(i+a,j+d,e+f);if(i+a>=0&&j+d>=0&&i+a<40&&j+d<40&&e+f>=0&&cell.has(m)&&!seen.has(m)){seen.add(m);q.push(m);}}}return false;};}
 /* walls seen from the ground (tripod / mobile scans): vertical, straight strips of points */
 function findFacades(c,b,S,P,have){const cs=.5,g=new Grid(b,cs);if(g.v.length>30e6||S.dens<8)return[];const bits=new Uint32Array(g.v.length),hg=S.hg;
-  for(const i of S.up){const h=hg[i];if(h<1||h>17||S.roof[i])continue;const k=g.k(c.x[i],c.y[i]);bits[k]|=1<<Math.floor(h-1);}
+  for(const i of S.up){const h=hg[i];if(h<1||h>17||S.roof[i]||c.labels&&c.C[i]!==66)continue;const k=g.k(c.x[i],c.y[i]);bits[k]|=1<<Math.floor(h-1);}
   const pc=v=>{let n=0;while(v){v&=v-1;n++;}return n;},nx=g.nx,ny=g.ny,m=new Uint8Array(bits.length);for(let k=0;k<bits.length;k++)if(bits[k]&&pc(bits[k])>=7)m[k]=1;
-  const out=strips(g,m,{win:5,half:1,sd:.9,gap:6,min:P.minFacade}).map(o=>o.p);
+  const every=strips(g,m,{win:5,half:1,sd:.9,gap:6,min:Math.min(6,P.minFacade)}).map(o=>o.p).filter(o=>!crownLike(g,k=>m[k]||pc(bits[k])>3,o)),long=o=>hyp(o[1][0]-o[0][0],o[1][1]-o[0][1])>=P.minFacade,out=every.filter(long);
+  wallsOf(c,b,S,every,long,g,m);if(!P.buildings)return[];
   // meet neighbouring walls at their corner
   for(let a=0;a<out.length;a++)for(let q=a+1;q<out.length;q++){const A=out[a],B=out[q],d1=[A[1][0]-A[0][0],A[1][1]-A[0][1]],d2=[B[1][0]-B[0][0],B[1][1]-B[0][1]],cr=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(cr)<.3*hyp(...d1)*hyp(...d2))continue;
     const t=((B[0][0]-A[0][0])*d2[1]-(B[0][1]-A[0][1])*d2[0])/cr,p=[A[0][0]+t*d1[0],A[0][1]+t*d1[1]];const ia=hyp(p[0]-A[0][0],p[1]-A[0][1])<hyp(p[0]-A[1][0],p[1]-A[1][1])?0:1,ib=hyp(p[0]-B[0][0],p[1]-B[0][1])<hyp(p[0]-B[1][0],p[1]-B[1][1])?0:1;
@@ -442,16 +471,24 @@ function findFacades(c,b,S,P,have){const cs=.5,g=new Grid(b,cs);if(g.v.length>30
   const roof=S.bmask;return out.filter(w=>!roof||![0,.5,1].some(t=>roof.at(w[0][0]+(w[1][0]-w[0][0])*t,w[0][1]+(w[1][1]-w[0][1])*t)>0)).map(w=>({kind:'line',code:'BLD',closed:false,v:w.map(p=>({x:p[0],y:p[1],z:S.dem.bil(p[0],p[1]),t:[]})),grp:'building',q:.6,info:{len:hyp(w[1][0]-w[0][0],w[1][1]-w[0][1]),facade:true}}));}
 
 /* ---------- 4. wires, poles, trees ---------- */
-function findWires(c,b,S,say){say('Looking for overhead wires');const ids=[];for(const i of S.up)if(S.hg[i]>13&&S.hg[i]<90&&!S.roof[i])ids.push(i);const I=new Index(c,b,4,ids),W=[];
+function findWires(c,b,S,say){say('Looking for overhead wires');const ids=[];for(const i of S.up)if(S.hg[i]>13&&S.hg[i]<90&&!S.roof[i]&&!(S.bldg&&S.bldg(c.x[i],c.y[i],S.hg[i])===1))ids.push(i);const W=[];
+  if(c.labels){for(const i of ids)if(c.C[i]===14)W.push(i);return new Index(c,b,4,W);}
+  // where a scan is dense, one point stands for all those in the same half foot; it speaks for them too
+  let one=ids,mate=null;if(ids.length>50000){const K=new Map(),nx=Math.ceil((b.x1-b.x0)*2)+1,ny=Math.ceil((b.y1-b.y0)*2)+1;mate=new Map();one=[];for(const i of ids){const k=(Math.floor((c.y[i]-b.y0)*2)+ny*Math.floor(S.hg[i]*2))*nx+Math.floor((c.x[i]-b.x0)*2),a=K.get(k);if(a===undefined){K.set(k,i);one.push(i);}else{const m=mate.get(a);m?m.push(i):mate.set(a,[i]);}}if(one.length>.7*ids.length){one=ids;mate=null;}}
+  const I=new Index(c,b,4,one),hit=i=>{W.push(i);if(mate&&mate.has(i))for(const j of mate.get(i))W.push(j);};
   // a wire point has neighbours strung out on one straight line through it, at the same height, and little else around
   const NA=24,ca=[],sa=[];for(let a=0;a<NA;a++){ca.push(Math.cos(a*Math.PI/NA));sa.push(Math.sin(a*Math.PI/NA));}
   const on=new Int32Array(NA),fw=new Float32Array(NA),bk=new Float32Array(NA);
-  for(const i of ids){if(c.C[i]===13||c.C[i]===14){W.push(i);continue;}const X=c.x[i],Y=c.y[i],Z=c.z[i];let tot=0;on.fill(0);fw.fill(0);bk.fill(0);
+  for(const i of one){if(c.C[i]===13||c.C[i]===14){hit(i);continue;}const X=c.x[i],Y=c.y[i],Z=c.z[i];let tot=0;on.fill(0);fw.fill(0);bk.fill(0);
     I.each(X,Y,6,(p,d)=>{if(d<.25||tot>400||Math.abs(c.z[p]-Z)>.4+.12*Math.sqrt(d))return;tot++;const dx=c.x[p]-X,dy=c.y[p]-Y;for(let a=0;a<NA;a++)if(Math.abs(dx*sa[a]-dy*ca[a])<.42){on[a]++;const s=dx*ca[a]+dy*sa[a];if(s>fw[a])fw[a]=s;if(s<bk[a])bk[a]=s;}});
-    if(tot<3)continue;let m=0;for(let a=1;a<NA;a++)if(on[a]>on[m])m=a;if(on[m]>=3&&fw[m]-bk[m]>4&&on[m]>=.3*tot)W.push(i);}
+    if(tot<3)continue;let m=0;for(let a=1;a<NA;a++)if(on[a]>on[m])m=a;if(!(on[m]>=3&&fw[m]-bk[m]>4&&on[m]>=.3*tot))continue;
+    // in a dense scan a wire is an unbroken row with clear air right beside it, which the skin of a crown is not
+    if(mate){let bits=0,side=0;I.each(X,Y,6,p=>{const dx=c.x[p]-X,dy=c.y[p]-Y,s=dx*ca[m]+dy*sa[m],e=Math.abs(dx*sa[m]-dy*ca[m]),dz=Math.abs(c.z[p]-Z);if(dz>1.4)return;if(e<.42&&dz<.4+.12*Math.abs(s))bits|=1<<(s+6);else if(e<1.4)side++;});let k=0;while(bits){bits&=bits-1;k++;}if(k<.7*(fw[m]-bk[m])||side>.35*on[m])continue;}
+    hit(i);}
   return new Index(c,b,4,W);}
 function findPoles(c,b,S,P,W,say){
-  say('Looking for poles');const hg=S.hg,ids=[];for(const i of S.up)if(hg[i]>1.5&&hg[i]<110&&!S.roof[i])ids.push(i);
+  say('Looking for poles');const hg=S.hg,ids=[],lab=LAB(c);for(const i of S.up)if(hg[i]>1.5&&hg[i]<110&&!S.roof[i]&&!lab(i)&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i])===1))ids.push(i);
+  const part=S.bldg?joins(c,b,S,new Index(c,b,4,S.up)):()=>false;
   const I=new Index(c,b,2,ids),q=new Grid(b,1),top=q.like(-1),bin=new Uint32Array(q.v.length);
   for(const i of ids){const k=q.k(c.x[i],c.y[i]),h=hg[i];if(h>top.v[k])top.v[k]=h;bin[k]|=1<<Math.min(31,Math.floor(h/3));}
   const pc=v=>{let n=0;v>>>=0;while(v){v&=v-1;v>>>=0;n++;}return n;},cand=[],dU=density(c,b,ids),dense=S.dens>4&&dU>4,wire=new Uint8Array(c.n);for(const p of W.o)wire[p]=1;
@@ -471,7 +508,7 @@ function findPoles(c,b,S,P,W,say){
     if(low<(dense?6:2)||near>(dense?.12:.5)*low+(dense?2:0)||wide>(dense?.5:1.6)*low+2)continue;
     let above=0;I.each(x,y,5,p=>{if(hg[p]>H+3&&!wire[p])above++;});if(above>.5*col.length+3)continue;
     const lo=col.filter(p=>hg[p]<H-head);if(lo.length>=4){x=med(lo.map(p=>c.x[p]));y=med(lo.map(p=>c.y[p]));}
-    if(S.nb&&S.nb.at(x,y)<3.5)continue;
+    if(S.nb&&S.nb.at(x,y)<3.5||part(x,y))continue;
     let wn=0,arm=0;W.each(x,y,9,(p,d)=>{if(d>2.2)wn++;});I.each(x,y,8,(p,d)=>{if(d>2.2&&hg[p]>H-head)arm++;});
     I.g&&taken.v.length&&(()=>{for(let a=-3;a<=3;a++)for(let d=-3;d<=3;d++)taken.v[taken.k(x+a,y+d)]=1;})();
     out.push({x,y,H,cov,n:col.length,wires:wn,arm,dense});}
@@ -507,7 +544,7 @@ function linkPoles(c,W,poles,S){const E=[];
   poles.forEach((p,i)=>{p.spans=deg[i].length;});return{chains,E};}
 function findTrees(c,b,S,P,W,poles,say,posts=[]){
   say('Looking for trees');const hg=S.hg,wire=new Uint8Array(c.n);for(const p of W.o)wire[p]=1;const ids=[];for(const o of posts.concat(poles.map(p=>p.is).filter(Boolean)))for(const p of o.L)wire[p]=1;     // already part of a sign, signal or pole
-  for(const i of S.up)if(hg[i]>P.treeMinH*.35&&hg[i]<130&&!S.roof[i]&&!wire[i]&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<2&&hg[i]<30&&!(c.NR&&c.NR[i]>2)))ids.push(i);if(!ids.length)return[];
+  for(const i of S.up)if(hg[i]>P.treeMinH*.35&&hg[i]<130&&!S.roof[i]&&!wire[i]&&!(c.labels&&c.C[i]!==68)&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i]))&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<2&&hg[i]<30&&!(c.NR&&c.NR[i]>2)))ids.push(i);if(!ids.length)return[];
   const dU=density(c,b,ids),cs=clamp(1.1/Math.sqrt(dU),1,2.5),g=new Grid(b,cs,0),cnt=new Uint16Array(g.v.length);
   for(const i of ids){const k=g.k(c.x[i],c.y[i]);if(hg[i]>g.v[k])g.v[k]=hg[i];cnt[k]++;}
   for(const p of poles)for(let a=-2;a<=2;a+=cs)for(let d=-2;d<=2;d+=cs)g.v[g.k(p.x+a,p.y+d)]=0;
@@ -523,7 +560,7 @@ function findTrees(c,b,S,P,W,poles,say,posts=[]){
   const cells=new Int32Array(pk.length);for(const t of own)if(t>=0)cells[t]++;
   const trunks=S.dens*0+density(c,b,ids)>6?findTrunks(c,b,S,poles.concat(posts)):[],out=[],usedT=new Set();
   pk.forEach((p,t)=>{const L=pts[t];if(L.length<Math.max(6,.25*dU*cells[t]*cs*cs*.3))return;const H=quant(L.map(i=>hg[i]),.995),dia=2*Math.sqrt(cells[t]*cs*cs/Math.PI);if(H<P.treeMinH||dia<7)return;
-    const zz=L.map(i=>hg[i]),sp=quant(zz,.9)-quant(zz,.1);let mr=0;for(const i of L)if(c.NR&&c.NR[i]>1)mr++;mr/=L.length;if(sp<.1*H&&mr<.15)return;          // flat and hard: a roof scrap or a vehicle
+    const zz=L.map(i=>hg[i]),sp=quant(zz,.9)-quant(zz,.1);let mr=0;for(const i of L)if(c.NR&&c.NR[i]>1)mr++;mr/=L.length;if(sp<.1*H&&mr<.15||narrow(c,L)<.7)return;          // flat and hard: a roof scrap or a vehicle
     // crown centre: the top for a cone, the middle of the canopy otherwise
     const hiP=L.filter(i=>hg[i]>.5*H),x0=med(hiP.map(i=>c.x[i])),y0=med(hiP.map(i=>c.y[i]));
     const rad=(a,d)=>{const r=[];for(const i of L)if(hg[i]>=a*H&&hg[i]<d*H)r.push(hyp(c.x[i]-x0,c.y[i]-y0));return r.length>4?quant(r,.85):NaN;};
@@ -534,7 +571,7 @@ function findTrees(c,b,S,P,W,poles,say,posts=[]){
   trunks.forEach((u,i)=>{if(!usedT.has(i)&&u.top>P.treeMinH)out.push({kind:'point',code:'TDTR',x:u.x,y:u.y,grp:'tree',q:.7,info:{h:u.top,dbh:u.d}});});
   return out;}
 // trunks in a dense scan: a round ring of returns at chest height that carries on up and down
-function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[i]>1.5&&hg[i]<8.5&&!S.roof[i])ids.push(i);const I=new Index(c,b,1,ids),I2=new Index(c,b,4,S.up),g=new Grid(b,.5),bin=new Uint8Array(g.v.length);
+function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[i]>1.5&&hg[i]<8.5&&!S.roof[i]&&!(c.labels&&c.C[i]!==68)&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i])===1))ids.push(i);const I=new Index(c,b,1,ids),I2=new Index(c,b,4,S.up),part=S.bldg?joins(c,b,S,I2):()=>false,g=new Grid(b,.5),bin=new Uint8Array(g.v.length);
   for(const i of ids)bin[g.k(c.x[i],c.y[i])]|=1<<Math.min(6,Math.floor(hg[i]-1.5));
   const m=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++){let n=0,v=bin[k];while(v){v&=v-1;n++;}m[k]=n>=5?1:0;}
   const mm=morph(m,g.nx,g.ny,1,false),out=[];
@@ -545,7 +582,7 @@ function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[
     const an=new Set(sl.map(p=>Math.floor((Math.atan2(p[1]-f.y,p[0]-f.x)+Math.PI)/(Math.PI/6))));if(an.size<4)continue;
     let wide=0,at=0,top=0;I.each(f.x,f.y,f.r+2.2,(p,d)=>{if(hg[p]<3||hg[p]>6)return;if(Math.sqrt(d)>f.r+.5)wide++;else at++;});if(wide>.5*at)continue;
     // a trunk has branches or a crown above it, on several sides; its height is measured, not assumed
-    const sec=new Set();I2.each(f.x,f.y,12,(p,d)=>{if(hg[p]>6.5&&d>2.2){sec.add(Math.floor((Math.atan2(c.y[p]-f.y,c.x[p]-f.x)+Math.PI)/(Math.PI/4))%8);if(d<36&&hg[p]>top)top=hg[p];}});if(sec.size<4)continue;
+    const sec=new Set();I2.each(f.x,f.y,12,(p,d)=>{if(hg[p]>6.5&&d>2.2){sec.add(Math.floor((Math.atan2(c.y[p]-f.y,c.x[p]-f.x)+Math.PI)/(Math.PI/4))%8);if(d<36&&hg[p]>top)top=hg[p];}});if(sec.size<4||part(f.x,f.y))continue;
     out.push({x:f.x,y:f.y,d:f.r*24,top});}
   return out;}
 
@@ -621,17 +658,17 @@ function crossCheck(c,S,P,F,say){say('Checking the items against each other');co
 
 /* where every point of the file is worth reading again: round the foot of each small thing standing on the ground, and out along whatever a pole carries.
    Stops adding places once about max points would come back; by is how many file points each loaded one stands for. */
-function uprights(ses,by,max){const{c,b,S}=ses,hg=S.hg,free=i=>!S.roof[i]&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2),low=[],high=[];for(const i of S.up){if(hg[i]>.5&&hg[i]<3.5){if(free(i))low.push(i);}else if(hg[i]>9&&hg[i]<110&&free(i))high.push(i);}
+function uprights(ses,by,max){const{c,b,S}=ses,hg=S.hg,free=i=>!S.roof[i]&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i])===1)&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2),low=[],high=[];for(const i of S.up){if(hg[i]>.5&&hg[i]<3.5){if(free(i))low.push(i);}else if(hg[i]>9&&hg[i]<110&&free(i))high.push(i);}
   const g=new Grid(b,1),m=new Uint8Array(g.v.length),all=new Uint16Array(m.length),foot=new Uint8Array(m.length);for(let i=0;i<c.n;i++){const k=g.k(c.x[i],c.y[i]);if(all[k]<65535)all[k]++;}for(const i of low)foot[g.k(c.x[i],c.y[i])]=1;let est=0,cut=0;
   const put=(cells)=>{let n=0;for(const k of cells)if(!m[k])n+=all[k];if(est+n*by>max){cut++;return;}est+=n*by;for(const k of cells)m[k]=1;},disc=(x,y,r)=>{const o=[];for(let j=g.iy(y-r);j<=g.iy(y+r);j++)for(let i=g.ix(x-r);i<=g.ix(x+r);i++)if(hyp(g.cx(i)-x,g.cy(j)-y)<=r)o.push(j*g.nx+i);return o;};
   const I=new Index(c,b,4,high),P=(ses.memo.poles&&ses.memo.poles.v.poles)||[];for(const p of P){const s=new Set(disc(p.x,p.y,4.5));I.each(p.x,p.y,44,q=>{for(const k of disc(c.x[q],c.y[q],1.5))s.add(k);});put(s);}
   for(const comp of components(foot,g.nx,g.ny).out){if(comp.length>20)continue;let x=0,y=0;for(const k of comp){x+=g.cx(k%g.nx)/comp.length;y+=g.cy((k/g.nx)|0)/comp.length;}if(comp.some(k=>hyp(g.cx(k%g.nx)-x,g.cy((k/g.nx)|0)-y)>4))continue;put(disc(x,y,4.5));}
   return{at:(x,y)=>x>=b.x0&&y>=b.y0&&x<=b.x1&&y<=b.y1&&m[g.k(x,y)]===1,est,cut};}
 // what stands on the ground, on the loaded points or, where the file was read again, on all of them
-function standing(c,b,S,W,near,by,say){const St=(typeof CSTPStand!=='undefined'?CSTPStand:require('./stand.js'))({Index,Grid,components,morph,med,quant,density});if(!near)return St.find(c,b,S,W,say);
-  const a=[];for(const i of S.up)if(!near.at(c.x[i],c.y[i]))a.push(i);const n=a.length+near.n,m={n,x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),C:new Uint8Array(n)},hg=new Float32Array(n),roof=new Uint8Array(n),up=[];
+function standing(c,b,S,W,near,by,say){const St=(typeof CSTPStand!=='undefined'?CSTPStand:require('./stand.js'))({Index,Grid,components,morph,med,quant,density});const part=S.bldg?joins(c,b,S,new Index(c,b,4,S.up)):null;if(!near)return St.find(c,b,{...S,part,lab:LAB(c)},W,say);
+  const a=[];for(const i of S.up)if(!near.at(c.x[i],c.y[i]))a.push(i);const n=a.length+near.n,m={n,labels:c.labels,x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),C:new Uint8Array(n)},hg=new Float32Array(n),roof=new Uint8Array(n),up=[];
   a.forEach((p,i)=>{m.x[i]=c.x[p];m.y[i]=c.y[p];m.z[i]=c.z[p];m.C[i]=c.C[p];hg[i]=S.hg[p];roof[i]=S.roof[p];up.push(i);});for(let i=0,k=a.length;i<near.n;i++,k++){m.x[k]=near.x[i];m.y[k]=near.y[i];m.z[k]=near.z[i];m.C[k]=near.C[i];hg[k]=near.z[i]-S.dem.bil(near.x[i],near.y[i]);if(hg[k]>.3&&m.C[k]!==7&&m.C[k]!==18)up.push(k);}
-  const M={...S,hg,roof,up,dens:S.dens*by},out=St.find(m,b,M,findWires(m,b,M,say),say);
+  const M={...S,part,lab:LAB(m),hg,roof,up,dens:S.dens*by},out=St.find(m,b,M,findWires(m,b,M,say),say);
   // back to the loaded points that belong to each one
   const I=new Index(c,b,4,S.up),key=(x,y,z)=>Math.floor(x)+','+Math.floor(y)+','+Math.floor(z);for(const o of out){const v=new Set();for(const p of o.L)v.add(key(m.x[p],m.y[p],m.z[p]));const L=[];I.each(o.x,o.y,48,p=>{if(v.has(key(c.x[p],c.y[p],c.z[p])))L.push(p);});o.L=L;}return out;}
 /* ---------- steps ----------
@@ -656,7 +693,7 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   for(const s of STEPS)if(want!=='all'&&s!==want&&ses.opts[s])Object.assign(P,ses.opts[s]);
   const got=d=>say('',undefined,d);got({ground:ses.S.ids.length});
   const{b,G,S}=ses,go=s=>want==='all'||s===want||NEEDS[want].includes(s);let F=[],note=[];S.X=null;const kb=keyOf(P,'buildings'),kc=keyOf(P,'curbs'),by=P.thinBy||1,nearP=P.best_trees&&ses.nearP||null,kt=kb+P.poleMinH+(nearP?'n':'');
-  const bld=()=>once(ses,'bld',kb,()=>{S.hg=new Float32Array(c.n);S.nb=null;const B=findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);return{B,fac:P.buildings?findFacades(c,b,S,P,B):[]};});
+  const bld=()=>once(ses,'bld',kb,()=>{S.hg=new Float32Array(c.n);S.nb=null;S.bldg=S.wallD=null;const B=findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);return{B,fac:findFacades(c,b,S,P,B)};});
   // only what the drawing tools need: the surface, and where the buildings are
   if(P.groundOnly){bld();S.P=P;const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index});S.tops=f=>L.curbTops(c,S,P,null,f);return{features:[],contours:[],note,stats:{},S,cls:G.cls,ses};}
   if(want==='trees')P.structures=false;if(!go('curbs'))P.curbs=false;if(!go('slopes'))P.breaks=false;if(!go('trees'))P.trees=P.poles=P.wires=false;if(!go('surface'))P.surface=false;if(!go('fences'))P.fences=false;

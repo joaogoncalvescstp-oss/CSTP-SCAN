@@ -36,7 +36,7 @@ function name(m){const ft=v=>v.toFixed(v<10?1:0)+' ft',r=(code,q,why)=>({code,q,
   if(m.bulge&&m.bulgeAt>6){if(m.h<18&&m.bulgeZ>2.5)return r('UTS',.6,'A tall box beside or on a post, '+ft(m.bulgeZ)+' high');if(m.h<12.5&&m.bulgeZ>.8&&m.h-m.bulgeAt<3)return r('USLPD',.45,'A small box near the top of a post '+ft(m.h)+' tall');if(m.h>=10)return r('ULP',.6,'A lamp at the top of a pole '+ft(m.h)+' tall');}
   if(m.reach<1.1&&m.thick<1.1){if(m.h<14&&m.stem>.45)return null;if(m.h<14)return r('TPST',.6,'A plain post '+ft(m.h)+' tall');if(m.h>18&&m.stem<.5)return r('TFLG',.45,'A bare thin pole '+ft(m.h)+' tall: no arm, lamp or wires');return r('ULP',.4,'A bare pole '+ft(m.h)+' tall');}
   return null;}
-function find(c,b,S,W,say){if(S.dens<4)return[];say('Looking at the shape of what sticks up');const hg=S.hg,wire=new Uint8Array(c.n),ids=[];for(const p of W.o)wire[p]=1;for(const i of S.up)if(hg[i]>.35&&hg[i]<110&&!S.roof[i]&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2))ids.push(i);if(ids.length<30)return[];
+function find(c,b,S,W,say){if(S.dens<4)return[];say('Looking at the shape of what sticks up');const hg=S.hg,wire=new Uint8Array(c.n),ids=[];for(const p of W.o)wire[p]=1;for(const i of S.up)if(hg[i]>.35&&hg[i]<110&&!S.roof[i]&&!(S.lab&&S.lab(i))&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i])===1)&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2))ids.push(i);if(ids.length<30)return[];
   // feet: small patches with points one above another in the first three feet
   const g=new Grid(b,.5),bin=new Uint8Array(g.v.length);if(g.v.length>40e6)return[];for(const i of ids)if(hg[i]<3.5)bin[g.k(c.x[i],c.y[i])]|=1<<Math.min(5,(hg[i]-.35)/.5|0);const m=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++){let v=0;for(let e=bin[k];e;e&=e-1)v++;m[k]=v>=2?1:0;}
   const V=.8,near=new Index(c,b,1.6,ids),seen=new Uint32Array(c.n),out=[];let mark=0;
@@ -47,7 +47,7 @@ function find(c,b,S,W,say){if(S.dens<4)return[];say('Looking at the shape of wha
     // everything joined to it, going from point to point
     // a signal arm and a wire look alike up close; one that runs on past 46 ft is a wire, and then the wires are left out
     let L,big,far;for(const cut of[false,true]){mark++;L=[];big=far=false;const q=[];near.each(x,y,1.3,p=>{if(hg[p]<3&&seen[p]!==mark){seen[p]=mark;q.push(p);}});while(q.length){const p=q.pop();L.push(p);if(L.length>60000){big=true;break;}near.each(c.x[p],c.y[p],V*1.45,k=>{if(seen[k]===mark||cut&&wire[k]||Math.abs(hg[k]-hg[p])>V*1.7)return;if(hyp(c.x[k]-x,c.y[k]-y)>46){far=true;return;}seen[k]=mark;q.push(k);});}if(!far)break;}
-    if(big||L.length<18)continue;const s=measure(c,hg,L,x,y);if(s.h>8&&s.cover<.6||s.h<=8&&s.cover<.75)continue;const r=name(s);if(!r)continue;if(r.code==='TREE')continue;
+    if(big||L.length<18)continue;const s=measure(c,hg,L,x,y);if(s.h>8&&s.cover<.6||s.h<=8&&s.cover<.75)continue;if(S.part&&s.h>5&&S.part(x,y))continue;const r=name(s);if(!r)continue;if(r.code==='TREE')continue;
     // too few points to trust a shape
     const q0=r.q*Math.min(1,.55+L.length/260);out.push({x,y,H:s.h,L,code:r.code,q:q0,why:r.why,alt:ALT[r.code].split(' '),shape:[s.h,s.stem,Math.min(s.reach,30),s.thick,s.arm,s.wide,s.heads].map(v=>+v.toFixed(2))});}
   return out;}
