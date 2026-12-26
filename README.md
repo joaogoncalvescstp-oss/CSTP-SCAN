@@ -173,8 +173,8 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
     node test/posts.js                           # signs, signals, poles, hydrants, trees: right codes
-    node test/make_street.js street.ply 7        # a made-up city street in the Toronto-3D layout
-    node test/walls.js street.ply [nolabel]      # nothing on a building becomes a tree, pole or sign
+    node test/make_street.js street.ply 7 17 glass  # a made-up city street in the Toronto-3D layout: seed, turn, shop fronts
+    MAX=95000 node test/walls.js street.ply [nolabel]  # walls are drawn, also when thinned, and none becomes a tree or pole
     node test/labels.js street.ply outdir        # labelled PLY, with and without a class list
     node test/thin.js outdir                     # the same in the page, from a file thinned on loading
     node test/lines.js 1                         # line codes: scenes 1, 1i (no colour), 2, 3, 4
