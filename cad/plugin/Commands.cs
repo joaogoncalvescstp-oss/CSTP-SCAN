@@ -30,6 +30,15 @@ namespace CstpScan
         [CommandMethod("CSTPCSV")] public void Csv() { Panel.Do("csv"); }
         [CommandMethod("CSTPXML")] public void Xml() { Panel.Do("xml"); }
 
+        // every point in the file, for one category or for everything
+        [CommandMethod("CSTPFINE")]
+        public void Fine()
+        {
+            var o = new PromptKeywordOptions("\nUltra fine: what to look for") { AllowNone = true }; foreach (var k in Ribbon.Kinds) o.Keywords.Add(k[0]); o.Keywords.Default = Ribbon.Kinds[0][0];
+            var r = Acad.DocumentManager.MdiActiveDocument.Editor.GetKeywords(o); if (r.Status != PromptStatus.OK && r.Status != PromptStatus.None) return;
+            var kind = Ribbon.Kinds.FirstOrDefault(k => k[0] == r.StringResult) ?? Ribbon.Kinds[0]; Panel.Do("fine", 0, 0, 0, kind[1]);
+        }
+
         [CommandMethod("CSTPPHOTO")]
         public void Photo()
         {
@@ -92,10 +101,11 @@ namespace CstpScan
                     var src = new RibbonPanelSource { Title = g }; var small = new RibbonRowPanel();
                     foreach (var b in Ribbon.Buttons.Where(b => b.Group == g))
                     {
-                        var r = b.Toggle ? new RibbonToggleButton() : new RibbonButton(); made[b] = r;
+                        var menu = b.Command == "CSTPFINE"; var r = b.Toggle ? new RibbonToggleButton() : menu ? new RibbonSplitButton { IsSplit = true, IsSynchronizedWithCurrentItem = false } : new RibbonButton(); made[b] = r;
                         r.Id = b.Command; r.Text = b.Text; r.ShowText = true; r.ShowImage = true; r.CommandParameter = b.Command; r.CommandHandler = new Run();
                         r.Size = b.Big ? RibbonItemSize.Large : RibbonItemSize.Standard; r.Orientation = b.Big ? System.Windows.Controls.Orientation.Vertical : System.Windows.Controls.Orientation.Horizontal;
                         r.ToolTip = new RibbonToolTip { Title = b.Text, Content = b.Tip, Command = b.Command, IsHelpEnabled = false };
+                        if (menu) foreach (var k in Ribbon.Kinds) ((RibbonSplitButton)r).Items.Add(new RibbonButton { Id = b.Command + "_" + k[0], Text = k[2], ShowText = true, ShowImage = false, CommandParameter = b.Command + " " + k[0], CommandHandler = new Run() });
                         if (b.Big) src.Items.Add(r); else { if (small.Items.Count > 0) small.Items.Add(new RibbonRowBreak()); small.Items.Add(r); }
                     }
                     if (small.Items.Count > 0) src.Items.Add(small);

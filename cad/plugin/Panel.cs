@@ -70,7 +70,7 @@ namespace CstpScan
         }
 
         /// <summary>Opens the panel and has it do what a ribbon button or a typed command asks for.</summary>
-        public static void Do(string name, double x = 0, double y = 0, double z = 0) { Show(); Post(new Reply { m = "cmd", name = name, x = x, y = y, z = z }); }
+        public static void Do(string name, double x = 0, double y = 0, double z = 0, string text = null) { Show(); Post(new Reply { m = "cmd", name = name, x = x, y = y, z = z, text = text }); }
 
         static void Hello()
         {

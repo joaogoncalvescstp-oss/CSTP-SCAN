@@ -37,13 +37,13 @@ const grpOf=c=>{const s=ENG.stepOf(c);return s==='curbs'?'curb':s==='surface'?'s
 /* the progress window: a job is one thing the user asked for. All there is to show goes along each time, so the plugin only has to show it */
 const J={id:0,on:false,title:'',step:'',part:-1,t0:0,ts:0,done:[],d:{},sent:0,k:''},secs=s=>s<9.95?s.toFixed(1)+' s':s<60?Math.floor(s)+' s':Math.floor(s/60)+' min '+Math.floor(s%60)+' s',big=v=>Math.round(v).toLocaleString('en-US');
 const FACT=[['ground','Ground points'],['curbs','Curbs'],['walls','Walls'],['buildings','Buildings'],['poles','Poles and signs'],['trees','Trees'],['contours','Contours']];
-function rows(){const d=J.d,o=[['Scan',base()]];if(d.of)o.push(['Points read',big(d.read)+' of '+big(d.of)]);if(J.k!=='load'&&D){o.push(['Points used',big(D.n)]);if(B)o.push(['Size',big(B.x1-B.x0)+' x '+big(B.y1-B.y0)+' ft']);}for(const[k,n]of FACT)if(d[k]!==undefined)o.push([n,big(d[k])]);return o.map(r=>String(r[0])+'|'+String(r[1]).replace(/\|/g,' '));}
+function rows(){const d=J.d,o=[['Scan',base()]];if(d.of)o.push(['Points read',big(d.read)+' of '+big(d.of)]);if(J.k!=='load'&&D){o.push(['Points used',big(d.used||D.n)]);if(B)o.push(['Size',big(B.x1-B.x0)+' x '+big(B.y1-B.y0)+' ft']);}for(const[k,n]of FACT)if(d[k]!==undefined)o.push([n,big(d[k])]);return o.map(r=>String(r[0])+'|'+String(r[1]).replace(/\|/g,' '));}
 const report=(on,text,bad)=>{J.sent=Date.now();post({m:'work',job:J.id,on,name:J.title,text,part:J.part,sec:(Date.now()-J.t0)/1000,rows:rows(),done:J.done.slice(-8),stop:!!wk,bad:!!bad});};
 const stepOver=()=>{if(J.step&&J.step!=='Starting')J.done.push(J.step+'|'+secs((Date.now()-J.ts)/1000));J.step='';};
 let jend=0;
 function open2(title,k){J.id++;Object.assign(J,{on:true,title,k,step:'',part:-1,t0:Date.now(),ts:Date.now(),done:[],d:{}});}
 // what was sent to the background thread names the job
-function begin2(d){const o=d.opt||{},title=d.m==='load'?'Opening the scan':d.m==='more'?'Looking for more curbs':o.groundOnly?'Finding the ground':o.step?STEP[o.step]+(o.best?', Best quality':', Quick'):'Make topo, '+(o.best?'Best quality':'Quick');clearTimeout(jend);C.bad='';if(J.on&&J.title===''){J.title=title;J.k=d.m;}else open2(title,d.m);report(true,J.step||'Starting');}
+function begin2(d){const o=d.opt||{},title=d.m==='load'?'Opening the scan':d.m==='more'?'Looking for more curbs':o.groundOnly?'Finding the ground':(o.step?(CAT[o.tag]&&CAT[o.tag].sub?CAT[o.tag].name:STEP[o.step]):'Make topo')+(o.fine?', Ultra fine':o.best?', Best quality':', Quick');clearTimeout(jend);C.bad='';if(J.on&&J.title===''){J.title=title;J.k=d.m;}else open2(title,d.m);report(true,J.step||'Starting');}
 function work(t,p){if(!t){if(!J.on)return;clearTimeout(jend);
     // the page is up to date a moment later, and then the result can be told
     const id=J.id;jend=setTimeout(()=>{if(!J.on||J.id!==id)return;if(!C.bad)stepOver();J.on=false;J.part=-1;if(J.title)report(false,C.bad||(J.k==='load'?D?big(D.n)+' points loaded.':'Stopped.':J.k==='extract'?big(F.length)+' items and '+big(K.length)+' contours.':'Done.'),C.bad);C.bad='';},60);return;}
@@ -67,7 +67,7 @@ function word(k,t){const kind=tool==='pt'?'P':'L';if(k==='code'){const c=STD.cod
 /* the ribbon buttons and typed commands */
 const need=(ok,t)=>{if(!ok)say(t,true);return ok;},OPEN='Open a scan first.',TOPO='Run Make topo first.',live2=()=>{post({m:'live',on:$('cadL').checked});if($('cadL').checked)draw2();};
 const start=k=>{if(!need(D,OPEN)||(k==='trace'||k==='line')&&!need(DEM,TOPO))return;if(rev.state.on)rev.close();if(pho.state.on)pho.close();tab('');C.force=true;setTool(k);};
-const DO={stop(){halt();},topo(){if(need(D,OPEN))$('run').click();},draw(){draw2();},live(){$('cadL').checked=!$('cadL').checked;live2();},surface(){if(need(C.civil,'Surfaces need Civil 3D.'))surface();},restore(){if(need(C.gone,'Nothing is missing. Press Draw in CAD first if you just erased something.'))draw2(true);},
+const DO={stop(){halt();},topo(){if(need(D,OPEN))runCat('',$('qual').value);},fine(k){if(need(D,OPEN)){if(CAT[k])runCat(k,'fine');}},draw(){draw2();},live(){$('cadL').checked=!$('cadL').checked;live2();},surface(){if(need(C.civil,'Surfaces need Civil 3D.'))surface();},restore(){if(need(C.gone,'Nothing is missing. Press Draw in CAD first if you just erased something.'))draw2(true);},
   trace(){start('trace');},line(){start('line');},pt(){start('pt');},inv(){start('inv');},csv(){if(need(F.length,TOPO))$('xcsv').click();},xml(){if(need(F.length,TOPO)){$('xmore').value='xml';$('xmore').dispatchEvent(new Event('change'));}}};
 W.addEventListener('message',e=>{const m=e.data;
   if(m.m==='hello'){C.civil=!!m.civil;const other=C.dwg!=null&&m.name!==C.dwg;C.dwg=m.name||null;$('cadN').textContent=(m.name||'No drawing open')+(m.product?', '+(C.civil?'Civil 3D':m.product):'');for(const i of['cadP','cadF'])$(i).disabled=!C.civil;$('cadC').hidden=C.civil;
@@ -82,7 +82,7 @@ W.addEventListener('message',e=>{const m=e.data;
     if(!m.end&&m.name){word(m.name,m.text||'');return;}
     if(m.end){C.picking='';if(m.name==='enter'&&tool==='trace'&&draft)keepTrace();else if(m.name==='enter'&&tool==='line'&&draft&&draft.v.length>1){finish(false);tool2(tool);}else setTool('sel');return;}
     if(!D){say('Open the scan first.',true);return;}goTo({x,y,z:zAt(x,y)??0});place(x,y,null,null);}
-  else if(m.m==='cmd'){if(DO[m.name])DO[m.name]();else if(m.name==='review'){if(F.length)rev.state.on||rev.open();else say('Nothing to review yet. Open a scan and run Make topo.',true);}
+  else if(m.m==='cmd'){if(DO[m.name])DO[m.name](m.text||'');else if(m.name==='review'){if(F.length)rev.state.on||rev.open();else say('Nothing to review yet. Open a scan and run Make topo.',true);}
     else if(m.name==='photo'){const S=pho.state.S||[];if(!S.length){say('This scan has no photos. Add them in Photo view.',true);return;}let k=0,b=1e18;S.forEach((s,i)=>{const d=hyp(s.x+org.ox-m.x,s.y+org.oy-m.y);if(d<b){b=d;k=i;}});pho.open(k);}}});
 
 $('cad').hidden=false;document.body.classList.add('incad');

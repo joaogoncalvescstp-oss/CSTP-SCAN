@@ -4,7 +4,7 @@ A docked panel in Civil 3D (or AutoCAD) that opens the point cloud, makes the to
 
 ## Install
 
-1. Download [CSTP-Scan-CAD-1.2.2.zip](CSTP-Scan-CAD-1.2.2.zip) and unzip it to any folder.
+1. Download [CSTP-Scan-CAD-1.3.0.zip](CSTP-Scan-CAD-1.3.0.zip) and unzip it to any folder.
 2. Close Civil 3D.
 3. Double-click `Install.cmd`.
 4. Start Civil 3D, open your drawing (start from the city template so its description keys and linetypes are there), and type `CSTPSCAN`.
@@ -22,6 +22,7 @@ The **CSTP Scan** ribbon tab has a button for each command. The icons follow the
 | Scan | Open panel | `CSTPSCAN` | Opens the CSTP Scan panel. Dock it left or right of the drawing. |
 | Scan | Open scan | `CSTPOPEN` | Opens a point cloud: LAS, LAZ, E57, PLY, PTX, PTS, XYZ and others. Scanner photos can be picked with it. |
 | Scan | Make topo | `CSTPTOPO` | Finds the ground, curbs, buildings, trees, poles, walks and contours in the scan and codes them. |
+| Scan | Ultra fine | `CSTPFINE` | Uses every point in the file and keeps smaller items. The arrow opens a menu of categories: buildings, curbs, walls, trees, poles, signs and so on. Only the codes of the one you pick are replaced. Typed, it asks for the category. |
 | Draw in CAD | Draw in CAD | `CSTPDRAW` | Draws everything found into this drawing on the St Paul layers. Press it again at any time: only what changed is drawn again. |
 | Draw in CAD | Keep up to date | `CSTPLIVE` | While this is on, each change in the panel goes into the drawing by itself. It turns off when you go to another drawing. |
 | Draw in CAD | Make surface | `CSTPSURFACE` | Makes a Civil 3D surface from the ground shots, with curbs, walls and edges as breaklines. A surface with the same name is replaced. |
