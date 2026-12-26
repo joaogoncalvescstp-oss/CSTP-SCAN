@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v11 Polk</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v12 Taylor</title>
 <style>
 :root{--ink:#e9eef5;--mut:#9fb0c4;--bg:#101a29;--pan:#17243a;--ln:#2b3c56;--ac:#7cc0f5;--go:#f2b632;--bad:#ff9384;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto 1fr/290px 1fr 300px;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -16,13 +16,13 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 #empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}#empty div{pointer-events:auto;max-width:460px}#empty h3{font-size:22px;margin:0 0 8px}
 #busy{position:absolute;inset:0;background:#05090fb8;display:grid;place-content:center;justify-items:center;gap:12px;z-index:4}#busy>div{display:grid;justify-items:center;gap:12px;text-align:center;padding:0 12px}#busy progress{width:260px;max-width:70vw;accent-color:var(--go)}#bsub{min-height:1.4em;font-variant-numeric:tabular-nums}#stop{min-height:42px}#busy.part{background:#05090f40;place-content:end center;padding-bottom:16px}#busy.part>div{background:#0b1422f2;border:1px solid var(--ln);border-radius:10px;padding:12px 18px}
 .lay{display:grid;grid-template-columns:16px 14px 1fr auto;gap:8px;align-items:center;padding:5px 4px;border-radius:5px}.lay:hover{background:#1f2f49}.lay i{width:14px;height:14px;border-radius:3px;border:1px solid #0006}.lay b{font-weight:600}.lay span{color:var(--mut);font-size:11.5px;display:block;overflow-wrap:anywhere}.lay em{font-style:normal;font-variant-numeric:tabular-nums}
-#xmore{width:auto;max-width:150px;min-height:34px;background:#22334e;font-weight:600;font-size:13px;border-color:#38506f}#xmore:disabled{opacity:.45}#sec{width:100%;height:170px;background:#05090f;border:1px solid var(--ln);border-radius:6px}.warn{border:1px solid #6b5420;background:#2f2710;border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}.err{border-color:#7c3a31;background:#351814}
+#cat{width:auto;max-width:210px;min-height:34px}.g3 button{padding:7px 4px;justify-content:center;text-align:center;font-size:12.5px}#xmore{width:auto;max-width:150px;min-height:34px;background:#22334e;font-weight:600;font-size:13px;border-color:#38506f}#xmore:disabled{opacity:.45}#sec{width:100%;height:170px;background:#05090f;border:1px solid var(--ln);border-radius:6px}.warn{border:1px solid #6b5420;background:#2f2710;border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}.err{border-color:#7c3a31;background:#351814}
 #rev{position:absolute;left:62px;right:10px;bottom:10px;max-width:780px;max-height:calc(100% - 64px);overflow:auto;background:#0f1a2cf5;border:1px solid var(--ln);border-radius:8px;padding:10px 12px;z-index:2}#rev:focus{outline:none}#rev p{margin:6px 0}.rh{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}.rh select{width:auto}.rh .chk{margin:0;font-size:12.5px}#rvx{margin-left:auto}#rvl{min-width:108px;text-align:center}.rv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rv canvas{width:100%;height:min(250px,30vh);background:#05090f;border:1px solid var(--ln);border-radius:6px;cursor:ew-resize;touch-action:none}#rvk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:8px 0}#rvk button{display:block;text-align:left;padding:6px 8px;overflow:hidden}#rvk span{display:block;font-weight:400;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pho{position:absolute;left:62px;right:8px;top:8px;height:68%;display:flex;flex-direction:column;gap:6px;background:#0f1a2cf8;border:1px solid var(--ln);border-radius:8px;padding:8px 10px;z-index:2}#pho.big{height:calc(100% - 84px)}#pho:focus{outline:none}#phM{width:90px}#phS{max-width:190px}#pho details{margin:0}#pho summary{margin:0 0 4px;font-size:12.5px}#phV{position:relative;flex:1;min-height:120px;background:#05090f;border-radius:6px;overflow:hidden}#phV canvas{position:absolute;inset:0;width:100%;height:100%}#phO{cursor:crosshair;touch-action:none}#phE{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;pointer-events:none}#phR{position:absolute;right:8px;top:6px;font-size:12px;background:#05090fbb;padding:2px 6px;border-radius:4px;pointer-events:none;font-variant-numeric:tabular-nums}#phB{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;flex:none}#phB button{display:block;flex:none;text-align:left;padding:5px 8px;min-height:0;font-size:12px}#phB span{display:block;font-weight:400;font-size:11px;margin-top:2px}#phT{margin:0;font-size:13px;min-height:19px}#qual{width:auto;min-height:34px;margin-left:-6px}.step{border-top:1px solid var(--ln);padding:10px 0 12px}.step h3{font-size:13.5px;margin:0}.step p{margin:2px 0 6px}.step .g2{margin-top:8px}.late{color:var(--go)}.tabs{display:none}@media(max-width:1000px){body{grid-template:auto auto 1fr/1fr}aside{grid-row:3;grid-column:1;z-index:3;display:none;border:0!important}aside.on{display:block}main{grid-row:3;grid-column:1}.tabs{display:flex;gap:6px;padding:6px 10px;background:#0b1422;border-bottom:1px solid var(--ln)}.tabs button{flex:1;justify-content:center;min-height:42px}.bar button{min-height:42px}.rail{gap:4px}.rail button{width:44px;height:42px}.rail .gap{margin-top:0}.bar{left:62px}#rev{left:6px;right:6px;bottom:6px;max-height:calc(100% - 12px)}#rvk{grid-template-columns:repeat(3,1fr)}.ans{position:sticky;bottom:-10px;background:#0f1a2c;padding:6px 0}.ans button{min-height:42px}.rv canvas{height:20vh}#pho{left:4px;right:4px;top:4px}#phB button{min-height:42px}#hint{left:62px;right:8px;transform:none;max-width:none;bottom:30px}header{padding:8px 10px}h1 small:not(#ver){display:none}}
-@media(max-width:1000px){#empty{padding:12px 12px 12px 66px}#empty h3{font-size:19px}header #xcsv:disabled,header #xdxf:disabled,header #xmore:disabled{display:none}}@media(max-width:1000px) and (pointer:coarse){#zin,#zout{display:none}}
+@media(max-width:1000px){#cat{max-width:none;flex:1 1 130px;width:0}#empty{padding:12px 12px 12px 66px}#empty h3{font-size:19px}header #xcsv:disabled,header #xdxf:disabled,header #xmore:disabled{display:none}}@media(max-width:1000px) and (pointer:coarse){#zin,#zout{display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v11 Polk</small></h1>
+<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v12 Taylor</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz,.jpg,.jpeg,.png" hidden></label>
-<button class="main" id="run" disabled>Make topo</button><select id="qual" aria-label="Quality of Make topo" title="Quick: one pass. Best: every point, a second look for missed curbs, and a cross-check"><option value="best">Best quality</option><option value="quick">Quick</option></select><span style="flex:1"></span>
+<button class="main" id="run" disabled>Make topo</button><select id="qual" aria-label="Quality of Make topo" title="Quick: one pass. Best: every loaded point, a second look for missed curbs, and a cross-check. Ultra fine: every point in the file, block by block, and smaller items too. It takes the longest"><option value="best">Best quality</option><option value="fine">Ultra fine</option><option value="quick">Quick</option></select><select id="cat" aria-label="What to process" title="Everything, or one kind of item at a time"></select><span style="flex:1"></span>
 <button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option></select></header>
 <div class="tabs"><button data-t="" aria-pressed="true">Drawing</button><button data-t="L" aria-pressed="false">Settings</button><button data-t="R" aria-pressed="false">Layers</button></div>
 <aside id="L"><h2>Cloud</h2><div id="info" class="mut">Nothing loaded yet.</div><p id="phoN" class="mut" hidden></p><p id="devN" class="mut" hidden></p><button id="devB" hidden style="margin-bottom:8px">Back to normal limits</button>
@@ -1410,6 +1410,8 @@ function thin(Q,tol){const keep=new Uint8Array(Q.length);keep[0]=keep[Q.length-1
 /* ---------- run everything ---------- */
 const DEFAULTS={ground:'auto',maxBldg:120,slope:.15,curbs:true,curbMin:.22,wallMin:1.1,edgeH:.45,curbTop:.5,minCurb:15,minWall:8,bridge:30,tol:.12,ztol:.08,maxShot:50,
   breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,posts:true,poleMinH:14,wires:true,surface:true,marks:true,fences:true,structures:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
+// Ultra fine: smaller things count, and lines follow the points more closely. A smaller number set by hand stays
+const FINE={minCurb:8,minWall:5,minFacade:6,bldgMinA:60,treeMinH:7,minBreak:15,tol:.07,ztol:.05,maxShot:25,shotGrid:10,minContour:10};
 /* ---------- Best quality: going back over the first result ---------- */
 // share of line f that runs within d ft of any line in L
 function cover(f,L,d){const seg=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of f.v){x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}
@@ -1490,6 +1492,7 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   for(const s of STEPS)if(want==='all'||want===s)P['best_'+s]=!!P.best;
   if(!ses||ses.c!==c||ses.key!==keyOf(P,'ground')){const old=ses;ses=session(c,P,say);if(old&&want!=='all')ses.opts=old.opts;}
   for(const s of STEPS)if(want!=='all'&&s!==want&&ses.opts[s])Object.assign(P,ses.opts[s]);
+  if(P.fine)for(const k in FINE)P[k]=Math.min(P[k],FINE[k]);
   const{b,G,S}=ses,go=s=>want==='all'||s===want||NEEDS[want].includes(s);let F=[],note=[];S.X=null;const kb=keyOf(P,'buildings'),kc=keyOf(P,'curbs'),by=P.thinBy||1,nearP=P.best_trees&&ses.nearP||null,kt=kb+P.poleMinH+(nearP?'n':'');
   const bld=()=>once(ses,'bld',kb,()=>{S.hg=new Float32Array(c.n);S.nb=null;S.bldg=S.wallD=null;const B=findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);return{B,fac:findFacades(c,b,S,P,B)};});
   // only what the drawing tools need: the surface, and where the buildings are
@@ -1520,12 +1523,86 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);}}
   if(P.best)crossCheck(c,S,P,F,say);
   if(want!=='all'){F=F.filter(f=>stepOf(f.code)===want);note=note.filter(t=>/^(Curbs and walls come|Ground points are too)/.test(t)?want==='curbs':/^(Signs, signals|This scan is too thin)/.test(t)?want==='trees':/no usable intensity/.test(t)?want==='surface':true);}
-  for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));
+  for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,P.fine?P[k]:k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});
   return{features:F,contours:K,note,step:want,stats:{n:c.n,ground:S.ids.length,dens:G.dAll,gdens:S.dens,useCls:G.useCls,ms:Date.now()-t0,area:(b.x1-b.x0)*(b.y1-b.y0)},S,cls:G.cls,ses};}
-return{extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,codeVerts,circleLS,bounds,density,med};
+return{FINE,cover,codeVerts,thin,extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,codeVerts,circleLS,bounds,density,med};
 }
 if(typeof module!=='undefined')module.exports=CSTPEngine;
+
+/* Ultra fine: a scan too big to hold is worked through in blocks, each with every point in the file. The blocks overlap, each item belongs to one
+   of them, and lines cut at an edge are joined again. */
+function CSTPFine(Eng){
+const hyp=Math.hypot;
+/* blocks: the thinned cloud c, each point standing for `by`, cut in two until one block and its margin hold no more than lim points */
+function blocks(c,by,lim,margin){const out=[],b=Eng.bounds(c),cs=8,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,A=new Float64Array((nx+1)*(ny+1));
+  for(let i=0;i<c.n;i++)A[(Math.floor((c.y[i]-b.y0)/cs)+1)*(nx+1)+Math.floor((c.x[i]-b.x0)/cs)+1]+=by;
+  for(let j=1;j<=ny;j++)for(let i=1;i<=nx;i++)A[j*(nx+1)+i]+=A[(j-1)*(nx+1)+i]+A[j*(nx+1)+i-1]-A[(j-1)*(nx+1)+i-1];
+  const m=Math.ceil(margin/cs),sum=(i0,j0,i1,j1)=>{i0=Math.max(0,i0);j0=Math.max(0,j0);i1=Math.min(nx,i1);j1=Math.min(ny,j1);return A[j1*(nx+1)+i1]-A[j0*(nx+1)+i1]-A[j1*(nx+1)+i0]+A[j0*(nx+1)+i0];};
+  const cut=(i0,j0,i1,j1)=>{const own=sum(i0,j0,i1,j1);if(!own)return;const n=sum(i0-m,j0-m,i1+m,j1+m),w=i1-i0,h=j1-j0;
+    // a block much narrower than its margins gains nothing by another cut
+    if(n>lim&&Math.max(w,h)>=3*m){const wide=w>=h,a=wide?i0:j0,z=wide?i1:j1;let k=(a+z)>>1,best=1e18;for(let t=a+Math.ceil((z-a)*.3);t<=z-Math.ceil((z-a)*.3);t++){const L=wide?sum(i0,j0,t,j1):sum(i0,j0,i1,t),d=Math.abs(own-2*L);if(d<best){best=d;k=t;}}
+      if(k>a&&k<z){wide?(cut(i0,j0,k,j1),cut(k,j0,i1,j1)):(cut(i0,j0,i1,k),cut(i0,k,i1,j1));return;}}
+    // the outer edges have no neighbour, so nothing is cut there
+    const x=(k,n,o)=>k<=0?-1e9:k>=n?1e9:o+k*cs,q={x0:x(i0,nx,b.x0),y0:x(j0,ny,b.y0),x1:x(i1,nx,b.x0),y1:x(j1,ny,b.y0),n,every:Math.max(1,Math.ceil(n/lim))};out.push(q);};
+  cut(0,0,nx,ny);return out;}
+// the same line in another material: a block that sees little of it can read it differently, so these join, and the longest part names the line
+const KIN={};['RTOC RBTC','RBIT RCED RBRK RGED','RDRA RDRC RDRB RDRG','RWLK RWBK','RBCL RCCL RPCL RGCL RWCL'].forEach(s=>s.split(' ').forEach(c=>KIN[c]=s));
+const inside=(q,x,y,e=0)=>x>=q.x0-e&&x<q.x1+e&&y>=q.y0-e&&y<q.y1+e;
+// a coded line as points about a foot apart, arcs followed
+function dense(f,step=1){const V=f.closed?f.v.concat([f.v[0]]):f.v,o=[],put=(x,y,z)=>o.push([x,y,z]);if(!V.length)return o;
+  const seg=(a,b,C)=>{const L=hyp(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(L/step));let w0,w=0;if(C){w0=Math.atan2(a.y-C.y,a.x-C.x);w=Math.atan2(b.y-C.y,b.x-C.x)-w0;w=Math.atan2(Math.sin(w),Math.cos(w));}for(let k=1;k<=n;k++){const t=k/n;k===n?put(b.x,b.y,b.z):C?put(C.x+C.r*Math.cos(w0+w*t),C.y+C.r*Math.sin(w0+w*t),a.z+(b.z-a.z)*t):put(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t);}};
+  put(V[0].x,V[0].y,V[0].z);const has=(v,...k)=>(v.t||[]).some(t=>k.includes(t));
+  for(let i=0;i<V.length-1;){if(has(V[i],'BC','PCC','PRC')){let j=i+1;while(j<V.length-1&&!has(V[j],'EC','PCC','PRC'))j++;const C=j-i>1?Eng.circleLS(V.slice(i,j+1).map(v=>[v.x,v.y]),0,j-i):null;for(let k=i;k<j;k++)seg(V[k],V[k+1],C&&C.r<5000?C:null);i=j;}else{seg(V[i],V[i+1],null);i++;}}
+  return o;}
+/* gather: add(block, its features and contours) for each block, then done(P) gives one set for the whole scan */
+function gather(){const pts=[],whole=[],bits=[],soft=[],cont=[],cbits=[];let no=0;
+  // the runs of a path that lie in the block; a run that stops at the edge can go on in the next block
+  const runs=(D,q,e)=>{const R=[];let r=null;D.forEach((p,i)=>{if(inside(q,p[0],p[1],e)){if(!r)R.push(r={p:[],a:i>0,b:false});r.p.push(p);}else if(r){r.b=true;r=null;}});return R;};
+  // where a path crosses the edge exactly, so both sides end at the same spot
+  const edge=(D,q)=>{const o=[];D.forEach((p,i)=>{if(i){const a=D[i-1],T=[];for(const[k,v]of[[0,q.x0],[0,q.x1],[1,q.y0],[1,q.y1]])if((a[k]<v)!==(p[k]<v)){const t=(v-a[k])/(p[k]-a[k]);if(t>1e-6&&t<1-1e-6)T.push(t);}T.sort((x,y)=>x-y).forEach(t=>o.push([0,1,2].map(j=>a[j]+(p[j]-a[j])*t)));}o.push(p);});return o;};
+  const cutUp=(D,closed,q)=>{let E=edge(D,q);const G=.02;let R=runs(E,q,G);
+    // a ring that starts inside the block is one run over its own start
+    if(closed&&R.length>1&&!R[0].a&&!R[R.length-1].b){const l=R.pop();R[0]={p:l.p.concat(R[0].p.slice(1)),a:l.a,b:R[0].b};}return R.filter(r=>r.p.length>1);};
+  const lines=(D,f,q,B,W)=>{if(D.every(p=>inside(q,p[0],p[1]))){W.push(f);return;}for(const r of cutUp(D,f.closed,q))B.push({f,...r,q:no});if(B===bits)for(const r of runs(D,q,1.5)){const P=r.p.filter(p=>!inside(q,p[0],p[1]));if(P.length>4)soft.push({f,p:P});}};
+  function add(q,F,K){no++;for(const f of F){if(f.pair)f.pair=no+':'+f.pair;f.block=no;if(f.kind==='point'){if(inside(q,f.x,f.y,3))pts.push(Object.assign(f,{own:inside(q,f.x,f.y)}));}else if(f.grp!=='wire')lines(dense(f),f,q,bits,whole);}
+    for(const k of K){const D=k.p.map(p=>[p[0],p[1],k.z]),o=[D[0]];for(let i=1;i<D.length;i++){const a=D[i-1],b=D[i],n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/4);for(let t=1;t<=n;t++)o.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n,k.z]);}lines(o,k,q,cbits,cont);}}
+  // put runs together end to end: nearest first, heading on the same way
+  function join(B,key,far){const E=[],by=new Map();B.forEach((r,i)=>{r.id=i;r.nx=[null,null];for(const s of[0,1])if(s?r.b:r.a){const P=r.p,n=P.length,p=s?P[n-1]:P[0],o=s?P[Math.max(0,n-7)]:P[Math.min(n-1,6)],L=hyp(p[0]-o[0],p[1]-o[1])||1,e={r,s,p,d:[(p[0]-o[0])/L,(p[1]-o[1])/L]};const k=key(r.f);by.has(k)?by.get(k).push(e):by.set(k,[e]);}});
+    for(const L of by.values())for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.r.q===b.r.q&&a.r!==b.r&&hyp(a.p[0]-b.p[0],a.p[1]-b.p[1])>.3||a.r.q===b.r.q&&a.r===b.r)continue;const g=hyp(a.p[0]-b.p[0],a.p[1]-b.p[1]);if(g<far&&(a.d[0]*b.d[0]+a.d[1]*b.d[1]<-.6||g<.3))E.push([g,a,b]);}
+    E.sort((x,y)=>x[0]-y[0]);const root=B.map((_,i)=>i),up=i=>{while(root[i]!==i)i=root[i]=root[root[i]];return i;};for(const[,a,b]of E)if(!a.r.nx[a.s]&&!b.r.nx[b.s]){a.r.nx[a.s]=b;b.r.nx[b.s]=a;root[up(a.r.id)]=up(b.r.id);}
+    const used=new Set(),out=[];const walk=(r,s)=>{const g=[],P=[],first=s?r.b:r.a;let closed=false,last=false;for(let e={r,s};;){if(used.has(e.r)){closed=true;break;}used.add(e.r);g.push(e.r);const p=e.s?e.r.p.slice().reverse():e.r.p;P.push(...p);const n=e.r.nx[e.s?0:1];if(!n){last=e.s?e.r.a:e.r.b;break;}e={r:n.r,s:n.s};}out.push({g,p:P,closed,c:closed?[false,false]:[first,last]});};
+    for(const r of B)if(!used.has(r)&&!(r.nx[0]&&r.nx[1]))walk(r,r.nx[0]?1:0);for(const r of B)if(!used.has(r))walk(r,0);return{out,up};}
+  // a line that runs along an edge crosses it more than once, so its parts overlap a little or leave a short gap: those are put together too
+  function weld(O,key,far){const end=(o,s)=>{const P=o.p,n=P.length,p=s?P[n-1]:P[0],q=s?P[Math.max(0,n-9)]:P[Math.min(n-1,8)],L=hyp(p[0]-q[0],p[1]-q[1])||1;return{p,d:[(p[0]-q[0])/L,(p[1]-q[1])/L]};};
+    for(let again=true;again;){again=false;let best=null;for(let i=0;i<O.length;i++)for(let j=i+1;j<O.length;j++){const A=O[i],B=O[j];if(A.closed||B.closed||key(A.g[0].f)!==key(B.g[0].f))continue;for(const s of[0,1])for(const t of[0,1]){if(!(A.c[s]&&B.c[t]))continue;const a=end(A,s),b=end(B,t),x=b.p[0]-a.p[0],y=b.p[1]-a.p[1],h=hyp(x,y);if(h>far||a.d[0]*b.d[0]+a.d[1]*b.d[1]>-.8||Math.abs(x*a.d[1]-y*a.d[0])>.8)continue;if(!best||h<best[0])best=[h,i,j,s,t,x*a.d[0]+y*a.d[1]];}}
+      if(!best)break;const[,i,j,s,t,on]=best,A=O[i],B=O[j];let P=s?A.p:A.p.slice().reverse(),Q=t?B.p.slice().reverse():B.p;if(on<0){const b=Q[0],d=end({p:P},1).d;let k=P.length;while(k>1&&(P[k-1][0]-b[0])*d[0]+(P[k-1][1]-b[1])*d[1]>-.3)k--;P=P.slice(0,k);}
+      O.splice(j,1);O[i]={g:A.g.concat(B.g),p:P.concat(Q),closed:false,c:[A.c[1-s],B.c[1-t]]};again=true;}
+    return O;}
+  const clean=P=>{const o=[P[0]];for(const p of P)if(hyp(p[0]-o[o.length-1][0],p[1]-o[o.length-1][1])>.25)o.push(p);const l=P[P.length-1];if(o.length>1&&o[o.length-1]!==l)o[o.length-1]=l;return o;},long=P=>{let L=0;for(let i=1;i<P.length;i++)L+=hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return L;};
+  function done(P,tol){const F=[],{out,up}=join(bits,f=>KIN[f.code]||f.code,2.5);
+    const kin=f=>KIN[f.code]||f.code;
+    // a line that runs along an edge may have been just outside for both blocks
+    for(const s of soft){const f={...s.f,closed:false,v:s.p.map(p=>({x:p[0],y:p[1],z:p[2],t:[]}))},have=whole.filter(w=>kin(w)===kin(f)).concat(out.filter(o=>kin(o.g[0].f)===kin(f)).map(o=>({v:o.p.map(p=>({x:p[0],y:p[1]}))})));if(Eng.cover(f,have,1.5)<.5)out.push({g:[{f:s.f,p:s.p}],p:s.p,closed:false,c:[true,true]});}
+    weld(out,kin,10);
+    // curbs come as a flow line and a back that share a number: joined ones share it from end to end
+    const num=new Map(),R=[],find=k=>{let r=k;while(num.has(r)&&num.get(r)!==r)r=num.get(r);return r;},same=(a,b)=>{a=find(a);b=find(b);if(a!==b)num.set(a,b);};for(const o of out)for(const r of o.g)if(r.f.pair)same(r.f.pair,o.g[0].f.pair||r.f.pair);
+    for(const o of out){const f=o.g.reduce((a,r)=>r.p.length>a.p.length?r:a,o.g[0]).f;let D=clean(o.p);const L=long(D);if(D.length<2||L<2)continue;let v=Eng.codeVerts(D,tol);const cl=o.closed||f.closed&&hyp(D[0][0]-D[D.length-1][0],D[0][1]-D[D.length-1][1])<2.6&&v.length>3;if(cl)v=v.slice(0,-1);if(v.length<2)continue;
+      const by={};for(const r of o.g)by[r.f.code]=(by[r.f.code]||0)+r.p.length;const code=Object.keys(by).sort((a,b)=>by[b]-by[a])[0];
+      R.push({...f,code,v,closed:cl,info:{...f.info,...(f.info&&f.info.len!==undefined?{len:L}:{})}});}
+    F.push(...whole,...R);for(const f of F)if(f.pair)f.pair=find(f.pair);
+    // a point close to an edge may have been found from both sides
+    pts.sort((a,b)=>b.own-a.own||b.q-a.q);const Q=new Map(),key=(i,j)=>i*100003+j,kept=[];for(const f of pts){const r=f.code==='TGS'?Math.min(3,.45*(P.shotGrid||6)):3.5,g=f.grp==='ground'?0:1;let dup=false;const X=Math.floor(f.x/4),Y=Math.floor(f.y/4);for(let a=-1;a<2&&!dup;a++)for(let b=-1;b<2&&!dup;b++)for(const o of Q.get(key(X+a,Y+b))||[])if(o.block!==f.block&&(o.grp==='ground'?0:1)===g&&hyp(o.x-f.x,o.y-f.y)<r){dup=true;break;}
+      if(dup||!f.own&&f.code==='TGS')continue;const k=key(X,Y);Q.has(k)?Q.get(k).push(f):Q.set(k,[f]);kept.push(f);}
+    F.push(...kept);for(const f of F){delete f.block;delete f.own;}
+    const J=join(cbits,k=>k.z,6),K=cont.slice();for(const o of J.out){const D=clean(o.p),len=long(D);if(len<(P.minContour||0))continue;const p=D.map(q=>[q[0],q[1]]);if(o.closed)p.push(p[0].slice());K.push({...o.g[0].f,p:Eng.thin(p,.12),closed:o.closed,len});}
+    return{F,K};}
+  return{add,done};}
+// past some 60 points per sq ft more of them only take time: how many can be passed over, from the density half of the points lie in
+function spare(c,by){const b=Eng.bounds(c),nx=Math.ceil((b.x1-b.x0)/8)+1,H=new Map();for(let i=0;i<c.n;i++){const k=Math.floor((c.y[i]-b.y0)/8)*nx+Math.floor((c.x[i]-b.x0)/8);H.set(k,(H.get(k)||0)+1);}const v=[...H.values()].sort((x,y)=>x-y);let s=0,i=0;while(s<c.n/2)s+=v[i++];return Math.max(1,Math.floor(v[i-1]*by/64/60));}
+return{blocks,spare,inside,dense,gather};
+}
+if(typeof module!=='undefined')module.exports=CSTPFine;
 
 /* Points on screen by distance: the background thread keeps the scan in square tiles, the page holds only what the view needs.
    Inside a tile the points are spread so that its first n points are an even sample of all of them. Level 0 is a thin
@@ -1591,8 +1668,8 @@ if(typeof module!=='undefined')module.exports=CSTPPano;
 
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),QUICK=1500001;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
-const say=(t,p)=>{const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),QUICK=1500001;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+let lead='';const say=(t,p)=>{if(t)t=lead+t;const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
 const readAll=async(files,opt,near)=>{const parts=[];const list=[];
@@ -1618,14 +1695,32 @@ async function closer(r,curbs,posts){if(!src)return{};const lim=src.opt.near||8e
   const clip=(E,N)=>{const x=E-c.ox,y=N-c.oy;if(!(U&&U.at(x,y))&&!(inC(x,y)&&turn++%every===0))return false;return!old||old.length<3||Load.inside(old,E,N);};
   const part=(o,f)=>{let n=0;const w=new Uint8Array(o.n);for(let i=0;i<o.n;i++)if(f(o.x[i],o.y[i])){w[i]=1;n++;}if(n===o.n)return{...o};const q={...o,n};for(const a of['x','y','z','I','C','NR','rgb'])if(o[a]){const A=o[a],m=a==='rgb'?3:1,B=q[a]=new A.constructor(n*m);for(let i=0,k=0;i<o.n;i++)if(w[i])for(let j=0;j<m;j++)B[k++]=A[i*m+j];}return q;};
   try{const o=await readAll(src.files,{...src.opt,clip,max:lim,origin:[c.ox,c.oy]},true);if(!o||o.info.full)return{};const p=U&&U.est?part(o,U.at):null;if(p){p.at=U.at;p.cut=U.cut;}return{near:L.length?U?part(o,inC):o:null,nearP:p};}catch(e){say('Reading the file again did not work, going on');return{};}}
+const go=(c,o,part)=>{const before=ses&&ses.S,r=Eng.extract(c,{...o,thinBy:C.info.stride*C.n/c.n},say,ses);ses=r.ses;r.c=c;R=r;const m={m:o.groundOnly?'ground':'done',step:r.step,tag:o.tag,best:!!o.best,fine:!!o.fine,part,features:r.features,contours:r.contours,note:r.note,stats:r.stats},b=[];
+      // the surface is sent only when it is a new one
+      if(ses.S!==before||o.groundOnly){const g=r.S.dem;m.dem={x0:g.x0,y0:g.y0,cs:g.cs,nx:g.nx,ny:g.ny,v:g.v.slice()};m.away=r.S.away.v.slice();m.gen=++gen;b.push(m.dem.v.buffer,m.away.buffer);}post(m,b);};
+/* Ultra fine on a scan that was thinned on loading: block by block with every point in the file. The surface and the picture stay those of the loaded points. */
+async function fine(opt,quick){const c=C,by=c.info.stride,lim=src.opt.near||8e6,EDGE=40,skip=Fin.spare(c,by),B=Fin.blocks(c,by,.88*lim*skip,EDGE),wires=(!opt.step||opt.step==='trees'),part=!opt.step;
+  // the loaded points give a first result, the ground for the page, and the overhead lines, which run from block to block
+  if(part)go(quick||c,{...opt,best:false,fine:false},true);else if(!ses||!R)go(quick||c,{...opt,best:false,fine:false,groundOnly:true});
+  let W=[];if(wires){if(!part||quick){const r=Eng.extract(c,{...opt,best:false,fine:false,step:'trees',thinBy:by},say,quick?null:ses);if(!quick)ses=r.ses;W=r.features;}else W=R.features;W=W.filter(f=>f.grp==='wire'||f.code==='UPP');}
+  const keep=R,G=Fin.gather(),notes=new Set(),t0=Date.now();let used=0,dens=0,thinned=1;if(ses)for(const k of Object.keys(ses.memo))if(!['bld'].includes(k))delete ses.memo[k];
+  try{for(let i=0;i<B.length;i++){const q=B[i];q.every*=skip;lead=`Block ${i+1} of ${B.length}: `;const old=src.opt.clip;let turn=0,o=null;
+      const clip=(E,N)=>Fin.inside(q,E-c.ox,N-c.oy,EDGE)&&(!old||old.length<3||Load.inside(old,E,N))&&turn++%q.every===0;
+      o=await readAll(src.files,{...src.opt,clip,max:lim,origin:[c.ox,c.oy]},true);if(C!==c)return;if(!o)continue;thinned=Math.max(thinned,q.every/skip);used+=o.n;
+      const r=Eng.extract(o,{...opt,thinBy:q.every},say,null);dens=Math.max(dens,r.stats.gdens);r.note.forEach(t=>notes.add(t.replace(/ Run Trees.*$/,'')));G.add(q,r.features,r.contours);}}
+  finally{lead='';}
+  say('Joining the blocks');const P={...Eng.DEFAULTS,...opt};for(const k in Eng.FINE)P[k]=Math.min(P[k],Eng.FINE[k]);const g=G.done(P,P);let F=g.F;
+  if(wires){const pole=F.filter(f=>f.grp==='pole');for(const w of W){const at=p=>pole.reduce((a,f)=>{const d=Math.hypot(f.x-p.x,f.y-p.y);return d<a[0]?[d,f]:a;},[4,null])[1];
+      if(w.kind==='line'){for(const v of w.v){const f=at(v);if(f){v.x=f.x;v.y=f.y;v.z=f.z;}}F.push(w);}else if(opt.poles!==false){const f=at(w);if(!f){F.push(w);pole.push(w);}else if(f.code==='ULP')Object.assign(f,{code:'UPP',why:w.why,alt:w.alt,q:Math.max(f.q,w.q)});}}}
+  F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});if(thinned>1)notes.add(`The densest blocks were too full to hold, so 1 of every ${thinned*skip} points was used there.`);else if(skip>1)notes.add(`This scan has more points than help, so 1 of every ${skip} was used. That still leaves about 60 per sq ft or more.`);
+  R=keep;post({m:'done',step:opt.step||'all',tag:opt.tag,best:true,fine:true,blocks:B.length,skip:thinned*skip,features:F,contours:g.K,note:[...notes],stats:{...R.stats,used,gdens:dens,ms:Date.now()-t0}});}
 const cmd={
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);if(C.info.scheme!==undefined)src.opt={...opt,scheme:C.info.scheme};
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
     const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};post({m:'cloud',d,b,stations:stand.map(({slice,...s})=>s),info:{...C.info,stations:undefined},n:C.n,dens});},
   /* Quick runs once over a thin copy of a big scan. Best uses every loaded point and the extra passes; on a full run of a big scan it shows the quick result first. */
-  async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK))),go=(c,o,part)=>{const before=ses&&ses.S,r=Eng.extract(c,{...o,thinBy:C.info.stride*C.n/c.n},say,ses);ses=r.ses;r.c=c;R=r;const m={m:o.groundOnly?'ground':'done',step:r.step,best:!!o.best,part,features:r.features,contours:r.contours,note:r.note,stats:r.stats},b=[];
-      // the surface is sent only when it is a new one
-      if(ses.S!==before||o.groundOnly){const g=r.S.dem;m.dem={x0:g.x0,y0:g.y0,cs:g.cs,nx:g.nx,ny:g.ny,v:g.v.slice()};m.away=r.S.away.v.slice();m.gen=++gen;b.push(m.dem.v.buffer,m.away.buffer);}post(m,b);};
+  async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK)));
+    if(opt.fine&&!opt.groundOnly&&C.info.stride>1&&src){await fine(opt,big?quick():null);return;}
     if(!big||opt.best||opt.groundOnly){
       if(big&&opt.best&&!opt.step&&!opt.groundOnly){go(quick(),{...opt,best:false},true);ses=null;R=null;}Q=null;
       const at=s=>!opt.step||opt.step===s,cu=opt.curbs!==false&&at('curbs'),po=opt.posts!==false&&at('trees');
@@ -1776,7 +1871,7 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 let send,wk=null;const boot=()=>{wk=null;const go=(post)=>CSTPWorker(post,()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));
-  const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPTiles,CSTPPano,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
+  const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPFine,CSTPTiles,CSTPPano,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
   const inline=()=>{let h;send=async d=>{begin(d);if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
@@ -1791,9 +1886,12 @@ const beside=(N,K)=>K.length?N.filter(f=>f.kind!=='point'||!K.some(k=>ENG.stepOf
 const lost=s=>F.some(f=>(f.edited||f.ok)&&!f.manual&&!(f.ok&&f.kind==='point')&&(!s||ENG.stepOf(f.was||f.code)===s));
 function ground(m){if(m.dem){DEM=m.dem;away=m.away;shade=null;if(D){D.gen=m.gen;tilesReset();}}}
 // one step came back: it takes the place of what that step found before, and nothing else changes
-function stepDone(m){busy();const s=m.step,had=!!DEM;ground(m);snap();const K0=kept(),of=f=>!f.manual&&!K0.includes(f)&&ENG.stepOf(f.was||f.code)===s;let N=beside(m.features,K0);const shown=F.filter(f=>f.manual&&f.traced);if(s==='curbs'&&shown.length)N=dropCovered(N,shown);let n=F.reduce((a,f)=>Math.max(a,f.id),nid);for(const f of N){f.id=++n;f.on=f.q>=minQ;}nid=n+1;F=F.filter(f=>!of(f)).concat(N);if(s==='slopes')K=m.contours;
-  steps[s]={n:N.length,best:m.best};const late=[];for(const k of ENG.FEEDS[s])if(steps[k]){steps[k].old=true;late.push(k);}sel=null;multi.clear();$('color').querySelector('[value=shade]').disabled=false;if(!had&&$('color').value==='z')$('color').value='shade';$('gl').hidden=false;
-  note(`${STEP[s]}: ${N.length} item${N.length===1?'':'s'}.${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
+const blockSay=m=>m.blocks?` ${m.skip>1?'The whole file was read again':'Every point in the file was used'}, in ${m.blocks} block${m.blocks===1?'':'s'}.`:'';
+function stepDone(m){busy();const s=m.step,part=CAT[m.tag]&&CAT[m.tag].sub?CAT[m.tag]:null,mine=c=>part?part.has(c):ENG.stepOf(c)===s,had=!!DEM;ground(m);snap();const K0=kept(),of=f=>!f.manual&&!K0.includes(f)&&mine(f.was||f.code);let N=beside(part?m.features.filter(f=>mine(f.code)):m.features,K0);
+  // a pole that stays under another code is not added a second time
+  if(part&&s==='trees'){const P=F.filter(f=>f.grp==='pole'&&!of(f));N=N.filter(f=>f.grp!=='pole'||!P.some(p=>hyp(p.x-f.x,p.y-f.y)<3));}const shown=F.filter(f=>f.manual&&f.traced);if(s==='curbs'&&shown.length)N=dropCovered(N,shown);let n=F.reduce((a,f)=>Math.max(a,f.id),nid);for(const f of N){f.id=++n;f.on=f.q>=minQ;}nid=n+1;F=F.filter(f=>!of(f)).concat(N);if(s==='slopes'&&(!part||part.key==='contours'))K=m.contours;
+  const old=steps[s];steps[s]=part?{...(old||{only:part.name}),n:F.filter(f=>ENG.stepOf(f.code)===s).length}:{n:N.length,best:m.best,fine:m.fine};const late=[];for(const k of ENG.FEEDS[s])if(steps[k]){steps[k].old=true;late.push(k);}sel=null;multi.clear();$('color').querySelector('[value=shade]').disabled=false;if(!had&&$('color').value==='z')$('color').value='shade';$('gl').hidden=false;
+  const cn=part&&part.key==='contours'?K.length:N.length;note(`${part?part.name:STEP[s]}: ${cn} item${cn===1?'':'s'}.${blockSay(m)}${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
 function on(m){
   if(['cloud','ground','more','error'].includes(m.m)||m.m==='done'&&!m.part)end();
   if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
@@ -1807,9 +1905,9 @@ function on(m){
   else if(m.m==='done'&&m.step!=='all')stepDone(m);
   else if(m.m==='points'){if(D&&m.gen===D.gen)gotPoints(m.list);}
   // a rough first result never takes the place of one that is already there
-  else if(m.m==='done'&&m.part&&F.some(f=>!f.manual)){ground(m);busy('Working on the best result',0,true);draw();}
-  else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one',0,true):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
-    note(m.note.join(' '));lists();stepsUp();inspect();draw();auto.work();if(tool==='trace'&&draft)traceGo();cv.focus({preventScroll:true});}
+  else if(m.m==='done'&&m.part&&F.some(f=>!f.manual)){ground(m);busy(`Working on the ${m.tag==='fine'?'ultra fine':'best'} result`,0,true);draw();}
+  else if(m.m==='done'){m.part?busy(`Quick result shown. Working on the ${m.tag==='fine'?'ultra fine':'best'} one`,0,true):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best,fine:m.fine};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
+    note((blockSay(m)+' '+m.note.join(' ')).trim());lists();stepsUp();inspect();draw();auto.work();if(tool==='trace'&&draft)traceGo();cv.focus({preventScroll:true});}
   else if(m.m==='snip')rev.got(m);
   else if(['around','photo','ray','spot'].includes(m.m))pho.got(m);
   else if(m.m==='section'&&m.id===secReq)drawSection(m);
@@ -1820,9 +1918,27 @@ function on(m){
 /* ---------- settings ---------- */
 const WHAT=[['curbs','Curbs and walls','RBCB, RCFL, RTOC, RBTC, RAMP, TTW, TBW'],['surface','Pavement, drives and walks','RBIT, RCED, RBRK, RGED, RDRA, RDRC, RDRB, RDRG, RWLK, RWBK, RMONO, TGDN, center lines'],['marks','Paint marks','UEL, UGAS, UTEL, WML, SANL, WIRL, RTW'],['fences','Fences, rails and plants','TFNC, RGR, BHR, THDG, TBSH, TRL'],['structures','Steps, decks, bridges, track, water','RSTP, BDEC, BCAN, BGCR, OBDK, OABT, OPRP, OPIR, OCOL, RR, TWE, TPLTR'],['breaks','Slope breaks','TOP, TMS, TOE, TGB'],['buildings','Buildings','BLD'],['trees','Trees','TDTR, TCTR'],['poles','Poles','UPP, ULP'],['wires','Overhead lines','UOHE, UOHT'],['posts','Signs, signals, hydrants, posts','TSGN, UTS, UTSL, USLPD, WHYD, TPST, MAIL, UPD, TFLG']];
 const STEP={buildings:'Buildings and structures',curbs:'Curbs and walls',trees:'Trees, poles and wires',surface:'Pavement, walks and paint',fences:'Fences and plants',slopes:'Slopes, shots and contours'},IN={buildings:['buildings','structures'],curbs:['curbs'],trees:['trees','poles','wires','posts'],surface:['surface','marks'],fences:['fences'],slopes:['breaks']};
-$('what').innerHTML=ENG.STEPS.map(s=>`<section class="step" id="s_${s}"><h3>${STEP[s]}</h3><p class="mut" id="n_${s}"></p>${IN[s].map(k=>WHAT.find(w=>w[0]===k)).map(w=>`<label class="chk"><input type="checkbox" id="w_${w[0]}" checked><span>${w[1]} <span class="mut">${w[2]}</span></span></label>`).join('')}${s==='slopes'?'<div class="row"><label for="t_shotGrid">Ground shots every, ft <span class="mut">TGS</span></label><input id="t_shotGrid" type="number" min="0" value="25"></div><div class="row"><label for="t_contour">Contour interval, ft</label><input id="t_contour" type="number" min="0" step=".5" value="1"></div>':''}<div class="g2"><button data-run="${s}" data-q="quick" disabled aria-label="${STEP[s]}: run quick">Quick</button><button data-run="${s}" data-q="best" disabled aria-label="${STEP[s]}: run best quality">Best quality</button></div></section>`).join('');
-document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{const s=b.dataset.run;if(lost(s)&&!confirm(`Your changes to these items will be replaced: ${STEP[s].toLowerCase()}. Everything else stays. Continue?`))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),step:s,best:b.dataset.q==='best'}});if(innerWidth<=1000)tab('');});
-function stepsUp(){for(const s of ENG.STEPS){const e=steps[s],p=$('n_'+s);p.textContent=!e?'Not run yet':`${e.n} item${e.n===1?'':'s'}, ${e.best?'best quality':'quick'}${e.old?'. Out of date: an earlier step has changed':''}`;p.classList.toggle('late',!!(e&&e.old));}document.querySelectorAll('[data-run]').forEach(b=>b.disabled=!D);}
+$('what').innerHTML=ENG.STEPS.map(s=>`<section class="step" id="s_${s}"><h3>${STEP[s]}</h3><p class="mut" id="n_${s}"></p>${IN[s].map(k=>WHAT.find(w=>w[0]===k)).map(w=>`<label class="chk"><input type="checkbox" id="w_${w[0]}" checked><span>${w[1]} <span class="mut">${w[2]}</span></span></label>`).join('')}${s==='slopes'?'<div class="row"><label for="t_shotGrid">Ground shots every, ft <span class="mut">TGS</span></label><input id="t_shotGrid" type="number" min="0" value="25"></div><div class="row"><label for="t_contour">Contour interval, ft</label><input id="t_contour" type="number" min="0" step=".5" value="1"></div>':''}<div class="g2 g3"><button data-run="${s}" data-q="quick" disabled aria-label="${STEP[s]}: run quick">Quick</button><button data-run="${s}" data-q="best" disabled aria-label="${STEP[s]}: run best quality">Best quality</button><button data-run="${s}" data-q="fine" disabled aria-label="${STEP[s]}: run ultra fine">Ultra fine</button></div></section>`).join('');
+document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>runCat(b.dataset.run,b.dataset.q));
+/* one category at a time: a whole step, or one kind of item in it. A part runs its step, and takes over only its own codes */
+const CAT={'':{name:'Everything'}};{const all=s=>ENG.CODES[s].split(' '),less=(s,...o)=>all(s).filter(c=>!o.flat().includes(c)),add=(s,...P)=>{CAT[s]={name:STEP[s],step:s,has:c=>ENG.stepOf(c)===s};for(const[key,name,codes,on]of P){const k=new Set(codes);CAT[s+':'+key]={name,step:s,sub:true,key,on:on||key,has:c=>k.has(c)};}},sp=t=>t.split(' ');
+  const paint=sp('UEL UGAS UTEL WML SANL WIRL RTW'),posts=less('trees',sp('TDTR TCTR UPP ULP UOHE UOHT'));
+  add('buildings',['buildings','Buildings and their walls',['BLD']],['structures','Steps, decks, bridges, track, water',less('buildings',['BLD'])]);
+  add('curbs',['curbs','Curbs, gutters and ramps',less('curbs',['TTW','TBW'])],['walls','Retaining walls',['TTW','TBW'],'curbs']);
+  add('trees',['trees','Trees',['TDTR','TCTR']],['poles','Power and light poles',['UPP','ULP']],['posts','Signs, signals, hydrants, posts',posts],['wires','Overhead lines',['UOHE','UOHT']]);
+  add('surface',['surface','Pavement, drives and walks',less('surface',paint)],['marks','Paint marks',paint]);
+  add('fences',['fences','Fences and rails',less('fences',sp('THDG TBSH TRL'))],['plants','Hedges, brush and tree lines',sp('THDG TBSH TRL'),'fences']);
+  add('slopes',['breaks','Slope and grade breaks',sp('TOP TMS TOE TGB')],['shots','Ground shots',['TGS']],['contours','Contours',[]]);}
+$('cat').innerHTML='<option value="">Everything</option>'+ENG.STEPS.map(s=>`<optgroup label="${STEP[s]}">`+Object.keys(CAT).filter(k=>CAT[k].step===s).map(k=>`<option value="${k}">${CAT[k].sub?CAT[k].name:'All: '+STEP[s].toLowerCase()}</option>`).join('')+'</optgroup>').join('');
+const catUp=()=>{const k=$('cat').value;$('run').textContent=k?'Process':'Make topo';$('run').title=k?`Finds only this: ${CAT[k].name.toLowerCase()}. Everything else stays as it is`:'Finds everything';};$('cat').onchange=catUp;
+function runCat(k,q){const c=CAT[k]||CAT[''],has=c.has,fine=q==='fine';
+  if(!c.step){if(lost()&&!confirm('Your changes to extracted items will be replaced. What you drew and the points you reviewed are kept. Continue?'))return;}
+  else if(F.some(f=>(f.edited||f.ok)&&!f.manual&&!(f.ok&&f.kind==='point')&&has(f.was||f.code))&&!confirm(`Your changes to these items will be replaced: ${c.name.toLowerCase()}. Everything else stays. Continue?`))return;
+  const o={...opts(),best:q!=='quick',fine,tag:c.step?k:fine?'fine':'',first:DEV.kind!=='pc'};if(c.step){o.step=c.step;delete o.first;
+    // what was picked is looked for, ticked or not
+    if(c.sub){if(o[c.on]!==undefined)o[c.on]=true;if(c.key==='shots'&&!o.shotGrid)o.shotGrid=25;if(c.key==='contours'&&!o.contour)o.contour=1;}}
+  cancel();busy('Starting');send({m:'extract',opt:o});if(c.step&&innerWidth<=1000)tab('');}
+function stepsUp(){for(const s of ENG.STEPS){const e=steps[s],p=$('n_'+s);p.textContent=!e?'Not run yet':`${e.n} item${e.n===1?'':'s'}, ${e.only?'only '+e.only.toLowerCase()+' run so far':e.fine?'ultra fine':e.best?'best quality':'quick'}${e.old?'. Out of date: an earlier step has changed':''}`;p.classList.toggle('late',!!(e&&e.old));}document.querySelectorAll('[data-run]').forEach(b=>b.disabled=!D);}
 const TUNE=[['curbTop','Curb top width, ft',.5,.05],['curbMin','Lowest curb face, ft',.22,.01],['wallMin','A wall starts at, ft',1.1,.1],['edgeH','Usual curb face, ft (lower finds fainter curbs)',.45,.01],['minCurb','Shortest curb, ft',15,1],['bridge','Bridge openings up to, ft',30,1],['tol','Line fit, ft',.12,.01],['maxShot','Longest gap between shots, ft',50,5],['bldgMinA','Smallest building, sq ft',120,10],['bldgMinH','Lowest roof, ft',7,.5],['treeMinH','Shortest tree, ft',10,1],['poleMinH','Shortest pole, ft',14,1],['breakSlope','Slope that counts as a bank',.22,.01],['maxBldg','Widest building, ft',120,10]];
 $('tune').innerHTML='<label class="mut" for="ground">Ground points</label><select id="ground"><option value="auto">Use class 2 if the file has it</option><option value="filter">Find the ground from scratch</option><option value="class">Only class 2</option></select>'+TUNE.map(t=>`<div class="row"><label for="t_${t[0]}">${t[1]}</label><input id="t_${t[0]}" type="number" min="0" step="${t[3]}" value="${t[2]}"></div>`).join('');
 const num=(i,d)=>{const v=parseFloat($(i).value);return Number.isFinite(v)?v:d;};
@@ -1833,7 +1949,7 @@ const safe=()=>!dirty||!F.length||confirm('This clears the current topo. Save wo
 $('file').onchange=e=>{if(e.target.files.length&&safe()){clip=null;load(e.target.files);}e.target.value='';};$('reload').onclick=()=>{if(safe())load();};
 document.querySelectorAll('label.btn[tabindex]').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.querySelector('input').click();}});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length&&safe()){clip=null;load(e.dataTransfer.files);}});
-$('run').onclick=()=>{if(lost()&&!confirm('Your changes to extracted items will be replaced. What you drew and the points you reviewed are kept. Continue?'))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),best:$('qual').value==='best',first:DEV.kind!=='pc'}});};
+$('run').onclick=()=>runCat($('cat').value,$('qual').value);
 
 /* ---------- view ---------- */
 const aci=(()=>{const base={1:'#ff4b4b',2:'#ffe94d',3:'#4be36b',4:'#4fe3e3',5:'#6a8cff',6:'#f066f0',7:'#ffffff',8:'#8f98a3',9:'#c6ccd4'};return n=>{if(base[n])return base[n];if(n>=250)return'#aab2bd';const h=((n/10|0)-1)*15,l=[62,75,52,62,44,56,40,50,36,44][n%10]||60;return`hsl(${h} 85% ${l+6}%)`;};})();
@@ -2041,7 +2157,7 @@ $('xcsv').onclick=()=>out(X.csv(live(),org,eo()),base()+'_PNEZD.csv','text/csv')
 $('xmore').onchange=e=>{const m=MORE[e.target.value];e.target.value='';if(!m)return;const c=B?[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy]:[0,0];if(m!==MORE.rep&&m!==MORE.xml&&!(c[0]>380000&&c[0]<720000&&c[1]>60000&&c[1]<300000)){note('GeoJSON and KML need Ramsey County coordinates, and this scan is somewhere else. Set the position first, or export DXF, CSV or LandXML.',true);tab('R');return;}out(m[2](),base()+m[0],m[1]);};
 /* ---------- kept in this browser, so a refresh loses nothing ----------
    IndexedDB on this computer: 'scan' holds the files, 'work' the drawing and settings. Nothing is sent anywhere. */
-const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select[id]')].map(e=>e.id).concat('minq','qual');
+const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select[id]')].map(e=>e.id).concat('minq','qual','cat');
 /* Review: one item at a time, with a small piece of the scan round it drawn in elevation, and the codes it could be. */
 function reviewTool(){
 const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
