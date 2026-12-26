@@ -29,7 +29,7 @@ namespace CstpScan
         [DataMember] public Item[] items;
         [DataMember] public Layer[] layers;
         [DataMember] public BlockDef[] blocks;
-        [DataMember] public bool cogo, feature, again;
+        [DataMember] public bool cogo, feature, again, on;
         [DataMember] public double scale, x, y, r;
         [DataMember] public string[] hs;
         [DataMember] public double[] pts;
@@ -39,7 +39,7 @@ namespace CstpScan
     [DataContract]
     public class Reply
     {
-        [DataMember(EmitDefaultValue = false)] public string m, product, units, error, warn, name, what;
+        [DataMember(EmitDefaultValue = false)] public string m, product, units, error, warn, name, what, text;
         [DataMember(EmitDefaultValue = false)] public bool civil, end;
         [DataMember] public int added, removed, kept;
         [DataMember(EmitDefaultValue = false)] public string[] hs;

@@ -4,22 +4,38 @@ A docked panel in Civil 3D (or AutoCAD) that opens the point cloud, makes the to
 
 ## Install
 
-1. Download [CSTP-Scan-CAD-1.0.0.zip](CSTP-Scan-CAD-1.0.0.zip) and unzip it to any folder.
+1. Download [CSTP-Scan-CAD-1.1.0.zip](CSTP-Scan-CAD-1.1.0.zip) and unzip it to any folder.
 2. Close Civil 3D.
 3. Double-click `Install.cmd`.
 4. Start Civil 3D, open your drawing (start from the city template so its description keys and linetypes are there), and type `CSTPSCAN`.
 
 It installs for you only, in `%APPDATA%\Autodesk\ApplicationPlugins`. `Uninstall.cmd` takes it out again. It covers Civil 3D and AutoCAD 2021 to 2027 on Windows (not AutoCAD LT), and needs the Microsoft Edge WebView2 Runtime, which most Windows 10 and 11 computers already have.
 
-## Commands
+## Ribbon and commands
 
-| Command | What it does |
-|---|---|
-| `CSTPSCAN` | Opens the panel |
-| `CSTPREVIEW` | Reviews the codes one item at a time; the drawing follows |
-| `CSTPPHOTO` | Click a spot in the drawing to see the nearest scanner photo |
+The **CSTP Scan** ribbon tab has a button for each command. The icons follow the light or dark theme.
 
-The same three are on the CSTP Scan ribbon tab.
+![The ribbon, drawn from its button list](ribbon.png)
+
+| Group | Button | Command | What it does |
+|---|---|---|---|
+| Scan | Open panel | `CSTPSCAN` | Opens the CSTP Scan panel. Dock it left or right of the drawing. |
+| Scan | Open scan | `CSTPOPEN` | Opens a point cloud: LAS, LAZ, E57, PLY, PTX, PTS, XYZ and others. Scanner photos can be picked with it. |
+| Scan | Make topo | `CSTPTOPO` | Finds the ground, curbs, buildings, trees, poles, walks and contours in the scan and codes them. |
+| Draw in CAD | Draw in CAD | `CSTPDRAW` | Draws everything found into this drawing on the St Paul layers. Press it again at any time: only what changed is drawn again. |
+| Draw in CAD | Keep up to date | `CSTPLIVE` | While this is on, each change in the panel goes into the drawing by itself. It turns off when you go to another drawing. |
+| Draw in CAD | Make surface | `CSTPSURFACE` | Makes a Civil 3D surface from the ground shots, with curbs, walls and edges as breaklines. A surface with the same name is replaced. |
+| Draw in CAD | Bring back erased | `CSTPRESTORE` | Draws again what you erased from the drawing. Until then it stays out. |
+| Tools | Trace curb | `CSTPCURB` | Click on a curb in the drawing. The line follows it both ways through the scan. Press Enter to keep it. |
+| Tools | Draw line | `CSTPLINE` | Draws a coded line with your clicks in the drawing. Elevations come from the scan. Enter ends the line. |
+| Tools | Place point | `CSTPPOINT` | Places coded points where you click in the drawing. Elevations come from the scan. |
+| Tools | Measure | `CSTPMEASURE` | Distance, bearing, rise and grade between two clicks, with elevations from the scan. |
+| Check | Review codes | `CSTPREVIEW` | Goes through the items one at a time with a close-up of the scan, so you can keep or change each code. |
+| Check | Photo here | `CSTPPHOTO` | Click a spot in the drawing to see the scanner photo taken nearest to it. |
+| Export | CSV points | `CSTPCSV` | Saves the points as a PNEZD comma file. |
+| Export | LandXML | `CSTPXML` | Saves the points and lines as LandXML. |
+
+While you draw a line, the command line also takes `Code`, `cuRve`, `cLose` and `Undo`. Placing points takes `Code`.
 
 ## What it draws
 
@@ -41,6 +57,7 @@ The scan itself is opened in the panel, from LAS, LAZ, E57 and the other formats
 
 ## Build and test
 
+    node cad/icons/make.js cad/ribbon.png            # draws the icons again, only after a change
     python3 cad/pack.py                              # builds all three versions, zips to cad/  
     node test/cad.js cloud.laz outdir                # the panel, with a stand-in for AutoCAD
     dotnet run --project cad/test -- outdir/msgs.json   # the plugin's own code on those messages

@@ -13,6 +13,11 @@ p = Plan.Make(d, new[] { I("a"), I("b"), I("c") }, true); Ok(p.Create.Single().h
 var e = Ledger.Parse(Ledger.Row("Lx1", new[] { "2A", "2B" })); Ok(e.Key == "Lx1" && string.Join(",", e.Value) == "2A,2B" && Ledger.Parse("q").Value.Length == 0, "list kept in the drawing reads back");
 Ok(Ledger.Key("a b|c*.las") == "CSTPSCAN_a_b_c__las" && Ledger.Key(null) == "CSTPSCAN_" && Ledger.Key(new string('x', 400)).Length == 200, "dictionary names");
 Ok(Json.Write(new Reply { m = "drew", added = 2, warn = "a \"b\"" }).Contains("\"added\":2"), "reply");
+// the ribbon: a command, a tip and four pictures for every button
+var root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "cad", "icons"))) root = Path.GetDirectoryName(root);
+var cs = File.ReadAllText(Path.Combine(root, "cad", "plugin", "Commands.cs")); var pg = File.ReadAllText(Path.Combine(root, "src", "cad.js"));
+Ok(Ribbon.Buttons.All(b => cs.Contains($"CommandMethod(\"{b.Command}\"")) && Ribbon.Buttons.Select(b => b.Command).Distinct().Count() == Ribbon.Buttons.Length, $"ribbon: {Ribbon.Buttons.Length} buttons in {Ribbon.Groups.Length} groups, each with its own command");
+Ok(Ribbon.Buttons.All(b => b.Tip.Length > 20 && new[] { "16_dark", "16_light", "32_dark", "32_light" }.All(k => File.Exists(Path.Combine(root, "cad", "icons", b.Icon + "_" + k + ".png")))), "ribbon: every button has its tip and its icons");
 if (args.Length > 0)
     foreach (var line in File.ReadAllLines(args[0]))
     {

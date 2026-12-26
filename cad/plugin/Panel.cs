@@ -1,5 +1,6 @@
 // The docked panel: the CSTP Scan page in a palette, and the talk between it and the drawing.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -19,7 +20,7 @@ namespace CstpScan
     public static class Panel
     {
         const string Site = "cstp-scan.local";
-        static PaletteSet set; static WebView2 web; static bool ready, mine; static string later;
+        static PaletteSet set; static WebView2 web; static bool ready, mine; static readonly List<Reply> later = new List<Reply>();
         public static string What;
 
         public static void Show()
@@ -59,10 +60,15 @@ namespace CstpScan
 
         public static void Post(Reply r)
         {
-            var s = Json.Write(r);
             if (web != null && web.InvokeRequired) { web.BeginInvoke(new Action(() => Post(r))); return; }
-            if (ready && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(s); else later = s;
+            if (!ready || web == null || web.CoreWebView2 == null) { if (r.m == "cmd") later.Add(r); return; }      // the page asks for the rest when it is up
+            // a page may open the file window only after a click of the user, and that click was on the ribbon
+            if (r.m == "cmd" && r.name == "open") { web.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", "{\"expression\":\"document.getElementById('file').click()\",\"userGesture\":true}"); return; }
+            web.CoreWebView2.PostWebMessageAsJson(Json.Write(r));
         }
+
+        /// <summary>Opens the panel and has it do what a ribbon button or a typed command asks for.</summary>
+        public static void Do(string name, double x = 0, double y = 0, double z = 0) { Show(); Post(new Reply { m = "cmd", name = name, x = x, y = y, z = z }); }
 
         static void Hello()
         {
@@ -76,11 +82,13 @@ namespace CstpScan
             try
             {
                 var q = Json.Read<Msg>(json); m = q.m;
-                if (m == "ready") { ready = true; Hello(); if (later != null) { var s = later; later = null; web.CoreWebView2.PostWebMessageAsJson(s); } return; }
+                if (m == "ready") { ready = true; Hello(); var L = later.ToArray(); later.Clear(); foreach (var r in L) Post(r); return; }
+                if (m == "live") { Plugin.Live(q.on); return; }
                 if (doc == null) { Post(new Reply { m = "drew", error = "Open a drawing first." }); return; }
                 if (m == "draw") Post(Draw.Apply(doc, q));
                 else if (m == "surface") Post(Civil.Here(doc.Database) ? Civil.Surface(doc, q) : new Reply { m = "surface", error = "Surfaces need Civil 3D." });
                 else if (m == "look") Look(doc, q);
+                else if (m == "tell") doc.Editor.WriteMessage("\n" + q.name + "\n");
                 else if (m == "unpick") doc.SendStringToExecute("\x03\x03", true, false, false);
                 else if (m == "pick") { What = q.name; Autodesk.AutoCAD.Internal.Utils.SetFocusToDwgView(); doc.SendStringToExecute("\x03\x03CSTPPICK ", true, false, false); }
             }

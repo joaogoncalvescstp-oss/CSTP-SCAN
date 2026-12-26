@@ -13,5 +13,6 @@
   <ItemGroup Condition="'$(TargetFramework)'=='net48'"><PackageReference Include="AutoCAD.NET" Version="24.0.0" ExcludeAssets="runtime" /><PackageReference Include="Speckle.Civil3D.API" Version="2021.0.2" ExcludeAssets="runtime" /><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><Reference Include="System.Runtime.Serialization" /></ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)'=='net8.0-windows'"><PackageReference Include="AutoCAD.NET" Version="25.0.1" ExcludeAssets="runtime" /><PackageReference Include="Civil3D.NET" Version="13.7.145" ExcludeAssets="runtime" /></ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)'=='net10.0-windows'"><PackageReference Include="AutoCAD.NET" Version="26.0.0" ExcludeAssets="runtime" /><PackageReference Include="Civil3D.NET" Version="13.9.628" ExcludeAssets="runtime" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../icons/*.png" LogicalName="icons.%(Filename)%(Extension)" /></ItemGroup>
   <ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.1462.37" /></ItemGroup>
 </Project>
