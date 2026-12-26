@@ -5,13 +5,13 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
-let send;const boot=()=>{const go=(post)=>CSTPWorker(post,(()=>{let p;return()=>p=p||createLazPerf({wasmBinary:b64(LAZ_WASM)});})());
+let send,wk=null;const boot=()=>{wk=null;const go=(post)=>CSTPWorker(post,()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));
   const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPTiles,CSTPPano,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
-  const inline=()=>{let h;send=async d=>{if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
-  try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';let P;const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>P=P||createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
-    let alive=false;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();inline();if(pendingMsg)send(pendingMsg);}else fail(e.message);};send=d=>{pendingMsg=d;w.postMessage(d);};}catch(e){inline();}};
+  const inline=()=>{let h;send=async d=>{begin(d);if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
+  try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
+    let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
 let pendingMsg=null;
-const busy=(t,p)=>{$('busy').hidden=!t;if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
+const busy=(t,p,part)=>{busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
 const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" role="status">${esc(t)}</div>`:'';};
 const fail=t=>{busy();note(t,true);tab('R');};
 const ENG=CSTPEngine();let steps={};
@@ -25,17 +25,20 @@ function stepDone(m){busy();const s=m.step,had=!!DEM;ground(m);snap();const K0=k
   steps[s]={n:N.length,best:m.best};const late=[];for(const k of ENG.FEEDS[s])if(steps[k]){steps[k].old=true;late.push(k);}sel=null;multi.clear();$('color').querySelector('[value=shade]').disabled=false;if(!had&&$('color').value==='z')$('color').value='shade';$('gl').hidden=false;
   note(`${STEP[s]}: ${N.length} item${N.length===1?'':'s'}.${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
 function on(m){
-  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
+  if(['cloud','ground','more','error'].includes(m.m)||m.m==='done'&&!m.part)end();
+  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
   else if(m.m==='cloud'){busy();D=m.d;B=m.b;org={ox:D.ox,oy:D.oy};if(!keepWork){F=[];K=[];undo=[];redo=[];multi.clear();sel=null;}setTool('sel');const kept=keepWork;keepWork=false;DEM=null;shade=null;hidden=new Set(kept?kept.hidden:[]);steps=kept&&kept.steps||{};tilesReset();$('empty').hidden=true;const i=m.info;
     $('info').innerHTML=`<p><b style="color:var(--ink)">${esc(i.name)}</b><br>${m.n.toLocaleString()} points${i.stride>1?` (every ${i.stride} of ${i.total.toLocaleString()})`:''}<br>${Math.round(B.x1-B.x0)} × ${Math.round(B.y1-B.y0)} ft, ${m.dens.toFixed(1)} points per sq ft<br>${esc(i.crs||'No coordinate system in the file')}<br>${esc(i.xfName)}</p>`;
     const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy],ram=c[0]>380000&&c[0]<720000&&c[1]>60000&&c[1]<300000;
-    note(i.unsupported?`This file uses ${i.unsupported}, which the app cannot convert. The numbers were used as they are, so check the position.`:i.units==='unknown'?'This file does not say its units or position. The numbers were used as feet. If they are metres, open Position and size, choose Local metres, and reload.':ram?'':'These coordinates are outside Ramsey County. Check Position and size before you rely on the location.');
+    note(i.unsupported?`This file uses ${i.unsupported}, which the app cannot convert. The numbers were used as they are, so check the position.`:i.units==='unknown'?'This file does not say its units or position. The numbers were used as feet. If they are metres, open Position and size, choose Local metres, and reload.':ram?'':'These coordinates are outside Ramsey County. Check Position and size before you rely on the location.');if(after){note(after,/memory/.test(after));after='';}
     $('color').querySelector('[value=rgb]').disabled=!D.rgb;if(D.rgb)$('color').value='rgb';else if(['rgb','shade'].includes($('color').value))$('color').value='z';$('color').querySelector('[value=shade]').disabled=true;$('gl').hidden=true;$('gonly').checked=false;
-    $('run').disabled=$('reload').disabled=false;fit();lists();stepsUp();pho.stations(m.stations,!!kept,i.stride);if(kept){if(kept.view)Object.assign(V,kept.view);if(kept.ground)send({m:'extract',opt:{...opts(),groundOnly:true,best:true}});else auto.on=true;}else{auto.on=true;auto.scan();auto.work();}}
+    $('run').disabled=$('reload').disabled=false;fit();lists();stepsUp();pho.stations(m.stations,!!kept,i.stride);if(kept){if(kept.view)Object.assign(V,kept.view);if(kept.ground)busy('Finding the ground'),send({m:'extract',opt:{...opts(),groundOnly:true,best:true}});else auto.on=true;}else{auto.on=true;auto.scan();auto.work();}}
   else if(m.m==='ground'){busy();ground(m);$('color').querySelector('[value=shade]').disabled=false;$('gl').hidden=false;if($('color').value==='z')$('color').value='shade';auto.on=true;lists();draw();}
   else if(m.m==='done'&&m.step!=='all')stepDone(m);
   else if(m.m==='points'){if(D&&m.gen===D.gen)gotPoints(m.list);}
-  else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one'):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
+  // a rough first result never takes the place of one that is already there
+  else if(m.m==='done'&&m.part&&F.some(f=>!f.manual)){ground(m);busy('Working on the best result',0,true);draw();}
+  else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one',0,true):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
     note(m.note.join(' '));lists();stepsUp();inspect();draw();auto.work();if(tool==='trace'&&draft)traceGo();cv.focus({preventScroll:true});}
   else if(m.m==='snip')rev.got(m);
   else if(['around','photo','ray','spot'].includes(m.m))pho.got(m);
@@ -55,12 +58,12 @@ $('tune').innerHTML='<label class="mut" for="ground">Ground points</label><selec
 const num=(i,d)=>{const v=parseFloat($(i).value);return Number.isFinite(v)?v:d;};
 const opts=()=>{const o={ground:$('ground').value,shotGrid:num('t_shotGrid',0),contour:num('t_contour',0),minQ};for(const w of WHAT)o[w[0]]=$('w_'+w[0]).checked;for(const t of TUNE)o[t[0]]=num('t_'+t[0],t[2]);if(o.shotGrid)o.shotGrid=Math.max(2,o.shotGrid);if(o.contour)o.contour=Math.max(.1,o.contour);o.tol=Math.max(.02,o.tol);o.edgeH=Math.max(.05,o.edgeH);o.maxShot=Math.max(3,o.maxShot);return o;};
 let keepWork=false;
-function load(fs){if(fs){const p=[...fs].filter(f=>/\.(jpe?g|png)$/i.test(f.name));if(p.length)pho.add(p);fs=[...fs].filter(f=>!p.includes(f));if(!fs.length)return;files=fs;}if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip}});}
+function load(fs){if(fs){const p=[...fs].filter(f=>/\.(jpe?g|png)$/i.test(f.name));if(p.length)pho.add(p);fs=[...fs].filter(f=>!p.includes(f));if(!fs.length)return;if(!tooBig(fs))return;files=fs;}if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip,near:DEV.lim().near}});}
 const safe=()=>!dirty||!F.length||confirm('This clears the current topo. Save work first if you need it. Continue?');
 $('file').onchange=e=>{if(e.target.files.length&&safe()){clip=null;load(e.target.files);}e.target.value='';};$('reload').onclick=()=>{if(safe())load();};
 document.querySelectorAll('label.btn[tabindex]').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.querySelector('input').click();}});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length&&safe()){clip=null;load(e.dataTransfer.files);}});
-$('run').onclick=()=>{if(lost()&&!confirm('Your changes to extracted items will be replaced. What you drew and the points you reviewed are kept. Continue?'))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),best:$('qual').value==='best'}});};
+$('run').onclick=()=>{if(lost()&&!confirm('Your changes to extracted items will be replaced. What you drew and the points you reviewed are kept. Continue?'))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),best:$('qual').value==='best',first:DEV.kind!=='pc'}});};
 
 /* ---------- view ---------- */
 const aci=(()=>{const base={1:'#ff4b4b',2:'#ffe94d',3:'#4be36b',4:'#4fe3e3',5:'#6a8cff',6:'#f066f0',7:'#ffffff',8:'#8f98a3',9:'#c6ccd4'};return n=>{if(base[n])return base[n];if(n>=250)return'#aab2bd';const h=((n/10|0)-1)*15,l=[62,75,52,62,44,56,40,50,36,44][n%10]||60;return`hsl(${h} 85% ${l+6}%)`;};})();
@@ -272,6 +275,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@REVIEW@@*/
 /*@@PHOTO@@*/
 /*@@CAD@@*/
+/*@@DEVICE@@*/
 const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){}};
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
@@ -280,16 +284,16 @@ const auto={on:false,t:0,
   say(t){$('auto').textContent=t;},
   fail(){this.say('This browser is not letting the page keep your work. Use Save work before you close or refresh.');},
   async scan(){const n=files.reduce((s,f)=>s+f.size,0),id=this.id=String(Date.now());try{await this.run('readwrite',s=>s.delete('scan'));if(n>1.5e9)throw 0;await this.run('readwrite',s=>{if(this.id===id)s.put({id,files},'scan');});this.big=false;}catch(_){this.big=true;}},
-  pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,set:s,hidden:[...hidden],dirty};},
+  pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,dev:DEV.kind,set:s,hidden:[...hidden],dirty};},
   work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),150);},
   async now(){clearTimeout(this.t);if(!this.on)return;try{const w=this.pack();await this.run('readwrite',s=>s.put(w,'work'));this.say('Kept in this browser at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(this.big&&files.length?'. The scan is too big to keep, so open it again after a refresh.':'. A refresh will not lose it.'));}catch(_){this.fail();}},
   async clear(){clearTimeout(this.t);this.on=false;try{await this.run('readwrite',s=>s.clear());}catch(_){}},
   async offer(){let w=null;try{w=await this.run('readonly',s=>s.get('work'));}catch(_){this.fail();return;}if(!w||D||F.length)return;const n=w.features.length;$('first').hidden=true;$('again').hidden=false;$('againT').textContent=`${w.names.join(', ')||w.name}: ${n?n.toLocaleString()+' items':'scan only, no topo yet'}, last changed ${new Date(w.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`;$('restore').onclick=()=>this.restore(w);$('fresh').onclick=()=>{if(!n||confirm('Delete the kept work and start fresh?')){this.clear();first();}};$('restore').focus();},
   async restore(w){first();$('empty').hidden=true;busy('Restoring your work');let sc=null;try{sc=await this.run('readonly',s=>s.get('scan'));}catch(_){}
-    for(const[i,v]of Object.entries(w.set)){const e=$(i);if(!e)continue;if(e.type==='checkbox')e.checked=v;else e.value=v;}minQ=w.minQ;$('qv').textContent=Math.round(minQ*100)+'%';vrSay();org=w.org;F=w.features;K=w.contours;B=w.b;clip=w.clip;workName=w.name;hidden=new Set(w.hidden);nid=F.reduce((m,q)=>Math.max(m,+q.id||0),0)+1;undo=[];redo=[];dirty=w.dirty;
+    for(const[i,v]of Object.entries(w.set)){const e=$(i);if(!e)continue;if(e.type==='checkbox')e.checked=v;else e.value=v;}minQ=w.minQ;$('qv').textContent=Math.round(minQ*100)+'%';vrSay();if(DEV.was)limits(true);else if((w.dev||'pc')!==DEV.kind)limits();org=w.org;F=w.features;K=w.contours;B=w.b;clip=w.clip;workName=w.name;hidden=new Set(w.hidden);nid=F.reduce((m,q)=>Math.max(m,+q.id||0),0)+1;undo=[];redo=[];dirty=w.dirty;
     if(sc&&sc.files.length){this.id=sc.id;keepWork={view:w.view,ground:w.ground,hidden:w.hidden,steps:w.steps};load(sc.files);}else{busy();$('info').textContent='Work only. The scan was not kept: open it again to use the curb tool or side views.';if(w.view)Object.assign(V,w.view);lists();draw();this.on=true;}}};
 function first(){$('again').hidden=true;$('first').hidden=false;}
-$('reset').onclick=async()=>{if(!confirm('Reset clears the scan, the topo and every setting, and deletes what this browser kept. Save work first if you need it. Reset now?'))return;dirty=false;await auto.clear();location.reload();};
+$('reset').onclick=async()=>{if(!confirm('Reset clears the scan, the topo and every setting, and deletes what this browser kept. Save work first if you need it. Reset now?'))return;dirty=false;DEV.set('cstp-light',null);DEV.set('cstp-run',null);await auto.clear();location.reload();};
 // settings count as work too; leaving or hiding the page writes the last changes at once
 $('L').addEventListener('change',()=>auto.work());$('minq').addEventListener('change',()=>auto.work());$('lays').addEventListener('change',()=>auto.work());
 addEventListener('visibilitychange',()=>{if(document.hidden)auto.now();});addEventListener('pagehide',()=>auto.now());
@@ -298,5 +302,5 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();auto.offer();cad=cadLink();window.CSTP={get cad(){return cad;},get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
+boot();limits();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();cad=cadLink();window.CSTP={get cad(){return cad;},get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
 })();

@@ -1,7 +1,7 @@
 // node test/cad.js cloud.laz outdir   the page as a CAD panel, with a stand-in for the plugin that keeps a drawing the way the plugin does
 const{chromium}=require('playwright'),path=require('path'),fs=require('fs');(async()=>{const dir=process.argv[3],b=await chromium.launch(),cx=await b.newContext({viewport:{width:560,height:900}}),er=[];let bad=0;const ok=(v,s)=>{console.log((v?'ok   ':'FAIL ')+s);if(!v)bad++;};
 const page='file://'+path.resolve(__dirname,'../index.html');
-{const p=await cx.newPage();await p.goto(page);ok(await p.locator('#cad').isHidden()&&await p.locator('#xdxf').isVisible(),'an ordinary browser shows no CAD bar');await p.close();}
+{const p=await cx.newPage();await p.setViewportSize({width:1400,height:900});await p.goto(page);ok(await p.locator('#cad').isHidden()&&await p.locator('#xdxf').isVisible(),'an ordinary browser shows no CAD bar');await p.close();}
 // the drawing lives here, outside the page, so it outlasts a refresh
 const dwg={},msgs=[];let name='Site.dwg',civil=true,p,ans=0;
 const host=async m=>{msgs.push(m);const send=r=>p.evaluate(r=>window.__in(r),r).catch(()=>{});if(m.m==='ready')return send({m:'hello',product:'AutoCAD',civil,name,units:'Feet'});

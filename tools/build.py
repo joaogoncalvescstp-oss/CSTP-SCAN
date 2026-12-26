@@ -7,9 +7,9 @@ wasm = base64.b64encode(open(os.path.join(R, 'vendor/laz-perf.wasm'), 'rb').read
 js = '\n'.join(['const CSTP_STD=' + rd('data/standard.json') + ';', 'const LAZ_WASM="' + wasm + '";', 'const LAZ_JS=' + json.dumps(rd('vendor/laz-perf.js')) + ';']
                + [rd('src/' + f) for f in ('crs.js', 'formats.js', 'load.js', 'lines.js', 'stand.js', 'engine.js', 'tiles.js', 'pano.js', 'worker.js', 'export.js', 'app.js')])
 # the review tool shares the page's own names, so it goes inside the page code
-js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@CAD@@*/', rd('src/cad.js'))
+js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@CAD@@*/', rd('src/cad.js')).replace('/*@@DEVICE@@*/', rd('src/device.js'))
 # version N carries the name of the Nth US president; raise it by one for each release
-VERSION = 8
+VERSION = 9
 NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland'.split(',')
 html = rd('src/app.html').replace('@@VERSION@@', 'v%d %s' % (VERSION, NAMES[VERSION - 1])).replace('/*@@BUNDLE@@*/', safe(js))
 open(os.path.join(R, 'index.html'), 'w', encoding='utf-8').write(html)
