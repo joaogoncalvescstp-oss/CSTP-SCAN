@@ -106,6 +106,8 @@ The scan, topo, edits, settings and view are kept in the browser on this compute
 
 ReCap (RCP, RCS), FARO, Leica, Trimble, Z+F and RIEGL project files are closed formats. The app names the export to use instead.
 
+Some PLY and PCD files carry a label for each point. Label numbers differ from one data set to the next, so open the list of class names (a text file with one name and number a line, such as `Pole 6`) together with the scan. Without a list the app recognises the Toronto-3D numbers, and leaves out labels nobody explains.
+
 PLY, PCD and text files do not say their units. Local numbers are used as feet; choose **Local metres** under **Position and size** if they are metres.
 
 | Export | Holds |
@@ -167,6 +169,9 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
     node test/posts.js                           # signs, signals, poles, hydrants, trees: right codes
+    node test/make_street.js street.ply 7        # a made-up city street in the Toronto-3D layout
+    node test/walls.js street.ply [nolabel]      # nothing on a building becomes a tree, pole or sign
+    node test/labels.js street.ply outdir        # labelled PLY, with and without a class list
     node test/thin.js outdir                     # the same in the page, from a file thinned on loading
     node test/lines.js 1                         # line codes: scenes 1, 1i (no colour), 2, 3, 4
     python3 test/make_formats.py dir             # needs numpy, laspy, pye57, plyfile
