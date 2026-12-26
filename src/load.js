@@ -22,7 +22,7 @@ function alloc(cap,rgb){return{n:0,x:new Float32Array(cap),y:new Float32Array(ca
 function finish(c){const cut=k=>{if(c[k]&&c[k].length>c.n*(k==='rgb'?3:1))c[k]=c[k].slice(0,c.n*(k==='rgb'?3:1));};['x','y','z','I','C','NR','rgb'].forEach(cut);return c;}
 /* o: {max, xf:'auto'|..., dE, dN, dZ, clip:[[E,N]...]} */
 async function read(buf,name,o,say){
-  if(buf.byteLength===undefined)return las(buf,name,o,say);const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
+  if(buf.byteLength===undefined)return buf.kind==='ply'?other('ply',buf,name,o,say):las(buf,name,o,say);const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
 const area=P=>typeof P==='function'||P&&P.length>2;
 function inside(P,x,y){if(typeof P==='function')return P(x,y);let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
 function sink(c,T,o,mx){let set=false;const f=fastXf(T.f,mx),cl=area(o.clip)?o.clip:null;return(x,y,z)=>{const p=f(x,y),E=p[0]+(o.dE||0),N=p[1]+(o.dN||0);if(cl&&!inside(cl,E,N))return-1;
@@ -64,6 +64,7 @@ async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,
     if(n>=cap){if(cap<o.max)grow(Math.min(o.max,cap*2));else{halve();if((clip?have-1:s)%every)return;}}
     px[n]=x;py[n]=y;pz[n]=z;I[n]=i||0;C[n]=k>0&&k<256?k:0;if(rgb){rgb[n*3]=c8(r);rgb[n*3+1]=c8(g);rgb[n*3+2]=c8(b);}n++;};
   await Fmt.readers[kind](buf,say,start,pt,name);if(!seen)throw new Error('The file has no points.');if(!n)throw new Error('No points fall inside the area.');
+  let sch=null;if(h.labels){sch=o.legend||(o.scheme!==undefined?o.scheme:Fmt.scheme(C,n,h.labels));if(sch!==null)Fmt.relabel(C,n,sch);}
   const xf=o.xf&&o.xf!=='auto'?(o.xf==='file'&&!(h.crs&&h.crs.proj)?guess(null,m,h.metric):o.xf):guess(h.crs,m,h.metric);say('Placing the points');
   const c=alloc(n,!!rgb),put=sink(c,transform(h.crs,xf),{...o,clip:null},m);let i0=Infinity,i1=-Infinity;for(let k=0;k<n;k++){if(I[k]<i0)i0=I[k];if(I[k]>i1)i1=I[k];}
   const keep=i0>=0&&i1<=65535&&i1>64,ik=keep?1:i1>i0?65535/(i1-i0):0,ib=keep?0:i0;
@@ -71,7 +72,7 @@ async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,
   finish(c);const loc=!(h.crs&&h.crs.proj)&&!h.metric&&xf==='asis'&&Math.max(Math.abs(m.minX),Math.abs(m.maxX),Math.abs(m.minY),Math.abs(m.maxY))<60000;
   // stations go to the same county feet as the points; w turns the instrument's directions into them
   const TT=transform(h.crs,xf),sts=(h.stations||[]).map(s=>{const go=(t,R)=>{const a=TT.f(t[0],t[1]),b=TT.f(t[0]+100,t[1]),q=Math.atan2(b[1]-a[1],b[0]-a[0]),C=Math.cos(q),S=Math.sin(q);return{x:a[0]+(o.dE||0)-c.ox,y:a[1]+(o.dN||0)-c.oy,z:t[2]*TT.z+(o.dZ||0),R:[C*R[0]-S*R[3],C*R[1]-S*R[4],C*R[2]-S*R[5],S*R[0]+C*R[3],S*R[1]+C*R[4],S*R[2]+C*R[5],R[6],R[7],R[8]]};};return{name:s.name,...go(s.t,s.R),imgs:s.imgs.map(i=>({...i,...go(i.t,i.R),t:undefined}))};});
-  c.info={name,stations:sts,total:seen,stride:every,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.type,fmt:'',units:loc?'unknown':''};return c;}
-return{read,inside,unpack:Fmt.unpack,blob:Fmt.blob,NAMES};
+  c.labels=!!sch;c.info={name,scheme:sch,stations:sts,total:seen,stride:every,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.type,fmt:'',units:loc?'unknown':''};return c;}
+return{read,inside,unpack:Fmt.unpack,blob:Fmt.blob,legend:Fmt.legend,NAMES};
 }
 if(typeof module!=='undefined')module.exports=CSTPLoad;

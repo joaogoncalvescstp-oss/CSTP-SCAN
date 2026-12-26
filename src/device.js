@@ -30,4 +30,4 @@ function halt(msg){if(!wk)return;const k=job&&job.k;wk.terminate();end();boot();
 $('stop').onclick=()=>halt();
 function noRoom(){const low=DEV.light>=2;DEV.light=Math.min(2,DEV.light+1);DEV.set('cstp-light',DEV.light);limits(true);const t=`This ${DEV.name} ran out of memory. ${low?'Draw a smaller area with the Area tool, or do this scan on a computer.':'The limits are now lower. Press Make topo to try again.'}`;if(wk)halt(t);else fail(t);}
 /* files that have to be held whole */
-function tooBig(L){if(DEV.kind==='pc')return true;const f=[...L].find(f=>f.size>(/\.las$/i.test(f.name)?4e9:DEV.kind==='phone'?250e6:600e6));return!f||confirm(`${f.name} is ${Math.round(f.size/1e6)} MB, which is a lot for a ${DEV.name}. It may run out of memory. A computer, or smaller LAZ tiles, will work better. Try anyway?`);}
+function tooBig(L){if(DEV.kind==='pc')return true;const f=[...L].find(f=>f.size>(/\.(las|ply)$/i.test(f.name)?4e9:DEV.kind==='phone'?250e6:600e6));return!f||confirm(`${f.name} is ${Math.round(f.size/1e6)} MB, which is a lot for a ${DEV.name}. It may run out of memory. A computer, or smaller LAZ tiles, will work better. Try anyway?`);}
