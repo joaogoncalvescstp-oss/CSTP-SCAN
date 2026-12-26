@@ -4,7 +4,7 @@ A docked panel in Civil 3D (or AutoCAD) that opens the point cloud, makes the to
 
 ## Install
 
-1. Download [CSTP-Scan-CAD-1.2.1.zip](CSTP-Scan-CAD-1.2.1.zip) and unzip it to any folder.
+1. Download [CSTP-Scan-CAD-1.2.2.zip](CSTP-Scan-CAD-1.2.2.zip) and unzip it to any folder.
 2. Close Civil 3D.
 3. Double-click `Install.cmd`.
 4. Start Civil 3D, open your drawing (start from the city template so its description keys and linetypes are there), and type `CSTPSCAN`.
