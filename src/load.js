@@ -22,24 +22,31 @@ function alloc(cap,rgb){return{n:0,x:new Float32Array(cap),y:new Float32Array(ca
 function finish(c){const cut=k=>{if(c[k]&&c[k].length>c.n*(k==='rgb'?3:1))c[k]=c[k].slice(0,c.n*(k==='rgb'?3:1));};['x','y','z','I','C','NR','rgb'].forEach(cut);return c;}
 /* o: {max, xf:'auto'|..., dE, dN, dZ, clip:[[E,N]...]} */
 async function read(buf,name,o,say){
-  const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
+  if(buf.byteLength===undefined)return las(buf,name,o,say);const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
 const area=P=>typeof P==='function'||P&&P.length>2;
 function inside(P,x,y){if(typeof P==='function')return P(x,y);let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
 function sink(c,T,o,mx){let set=false;const f=fastXf(T.f,mx),cl=area(o.clip)?o.clip:null;return(x,y,z)=>{const p=f(x,y),E=p[0]+(o.dE||0),N=p[1]+(o.dN||0);if(cl&&!inside(cl,E,N))return-1;
   if(!set){set=true;if(o.origin)[c.ox,c.oy]=o.origin;else{c.ox=Math.round(E/1000)*1000;c.oy=Math.round(N/1000)*1000;}}
   const k=c.n++;c.x[k]=E-c.ox;c.y[k]=N-c.oy;c.z[k]=z*T.z+(o.dZ||0);return k;};}
-async function las(buf,name,o,say){
-  const h=Crs.lasHeader(buf);if(!h.count)throw new Error('The file has no points.');if(h.fmt>10)throw new Error('LAS point format '+h.fmt+' is not supported.');
+/* A LAS or LAZ file is read a piece at a time, never as a whole: a phone does not have room for the file and its points together.
+   buf is the file's bytes, or {size, slice} to get them from. */
+const PIECE=8<<20;
+async function lasHead(f){const a=new DataView(await f.slice(0,Math.min(f.size,375)));if(a.byteLength<227)return a.buffer;const off=a.getUint32(96,true),H=new Uint8Array(await f.slice(0,Math.min(f.size,Math.max(375,off)))),v=new DataView(H.buffer);
+  // a coordinate system kept behind the points is brought along
+  if(a.byteLength>=375&&a.getUint8(25)>=4&&a.getUint16(94,true)>=375){const e=Number(a.getBigUint64(235,true)),n=a.getUint32(243,true);if(n&&e>=off&&e<f.size&&f.size-e<16e6){const E=new Uint8Array(await f.slice(e,f.size)),J=new Uint8Array(H.length+E.length);J.set(H);J.set(E,H.length);new DataView(J.buffer).setBigUint64(235,BigInt(H.length),true);return J.buffer;}}
+  return H.buffer;}
+async function las(src,name,o,say){
+  const buf=src.slice&&src.byteLength===undefined?src:{size:src.byteLength,slice:async(a,b)=>src.slice(a,b)},h=Crs.lasHeader(await lasHead(buf));if(!h.count)throw new Error('The file has no points.');if(h.fmt>10)throw new Error('LAS point format '+h.fmt+' is not supported.');
   const xf=o.xf&&o.xf!=='auto'?o.xf:guess(h.crs,h.mx),T=transform(h.crs,xf),L=Crs.lasLayout(h.fmt),ext=h.fmt>=6;
-  let total=h.count;if(!h.compressed)total=Math.min(total,Math.floor((buf.byteLength-h.dataOff)/h.recLen));
+  let total=h.count;if(!h.compressed)total=Math.min(total,Math.floor((buf.size-h.dataOff)/h.recLen));
   const stride=o.clip?1:Math.max(1,Math.ceil(total/o.max)),cap=Math.min(o.max,Math.ceil(total/stride)),c=alloc(cap,L.rgb>=0),put=sink(c,T,o,h.mx);let rgb8=true,full=false;
   const rec=(dv,p)=>{if(c.n>=cap){full=true;return;}const k=put(dv.getInt32(p,true)*h.sc[0]+h.of[0],dv.getInt32(p+4,true)*h.sc[1]+h.of[1],dv.getInt32(p+8,true)*h.sc[2]+h.of[2]);if(k<0)return;
     c.I[k]=dv.getUint16(p+12,true);c.C[k]=dv.getUint8(p+L.cls)&L.clsMask;const r=dv.getUint8(p+14);c.NR[k]=ext?r>>4:(r>>3)&7;
     if(c.rgb){const a=dv.getUint16(p+L.rgb,true),b=dv.getUint16(p+L.rgb+2,true),d=dv.getUint16(p+L.rgb+4,true);if(rgb8&&(a>255||b>255||d>255)){if(rgb8){for(let q=0;q<k*3;q++)c.rgb[q]>>=8;}rgb8=false;}
       c.rgb[k*3]=rgb8?a:a>>8;c.rgb[k*3+1]=rgb8?b:b>>8;c.rgb[k*3+2]=rgb8?d:d>>8;}};
-  if(!h.compressed){const dv=new DataView(buf);for(let i=0;i<total&&!full;i+=stride){rec(dv,h.dataOff+i*h.recLen);if(i%(stride*262144)===0)say('Reading points',i/total);}}
-  else{say('Starting the LAZ decoder',0);const lp=await getLazPerf(),fp=lp._malloc(buf.byteLength);if(!fp)throw new Error('This LAZ file is too large for the browser. Split it into tiles first.');lp.HEAPU8.set(new Uint8Array(buf),fp);
-    const z=new lp.LASZip(),pt=lp._malloc(h.recLen);try{z.open(fp,buf.byteLength);let dv=new DataView(lp.HEAPU8.buffer);
+  if(!h.compressed){const per=Math.max(1,Math.floor(PIECE/h.recLen));for(let s=0,i=0;s<total&&!full;s+=per){const e=Math.min(total,s+per),dv=new DataView(await buf.slice(h.dataOff+s*h.recLen,h.dataOff+e*h.recLen));say('Reading points',s/total);for(;i<e&&!full;i+=stride)rec(dv,(i-s)*h.recLen);}}
+  else{say('Starting the LAZ decoder',0);const lp=await getLazPerf(),fp=lp._malloc(buf.size);if(!fp)throw new Error('This LAZ file is too large for the browser. Split it into tiles first.');for(let a=0;a<buf.size;a+=PIECE)lp.HEAPU8.set(new Uint8Array(await buf.slice(a,Math.min(buf.size,a+PIECE))),fp+a);
+    const z=new lp.LASZip(),pt=lp._malloc(h.recLen);try{z.open(fp,buf.size);let dv=new DataView(lp.HEAPU8.buffer);
       for(let i=0;i<total&&!full;i++){z.getPoint(pt);if(i%stride)continue;if(dv.buffer!==lp.HEAPU8.buffer)dv=new DataView(lp.HEAPU8.buffer);rec(dv,pt);if(i%262144<stride)say('Unpacking LAZ',i/total);}}
     finally{z.delete();lp._free(pt);lp._free(fp);}}
   if(!c.n)throw new Error('No points fall inside the area.');

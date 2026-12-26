@@ -1,0 +1,12 @@
+/home/user/CSTP-SCAN/cad/plugin/bin/Release/net48/runtimes/win-x64/native/WebView2Loader.dll
+/home/user/CSTP-SCAN/cad/plugin/bin/Release/net48/CstpScan.dll
+/home/user/CSTP-SCAN/cad/plugin/bin/Release/net48/Microsoft.Web.WebView2.Core.dll
+/home/user/CSTP-SCAN/cad/plugin/bin/Release/net48/Microsoft.Web.WebView2.WinForms.dll
+/home/user/CSTP-SCAN/cad/plugin/bin/Release/net48/Microsoft.Web.WebView2.Wpf.dll
+/home/user/CSTP-SCAN/cad/plugin/obj/Release/net48/CstpScan.csproj.AssemblyReference.cache
+/home/user/CSTP-SCAN/cad/plugin/obj/Release/net48/CstpScan.GeneratedMSBuildEditorConfig.editorconfig
+/home/user/CSTP-SCAN/cad/plugin/obj/Release/net48/CstpScan.AssemblyInfoInputs.cache
+/home/user/CSTP-SCAN/cad/plugin/obj/Release/net48/CstpScan.AssemblyInfo.cs
+/home/user/CSTP-SCAN/cad/plugin/obj/Release/net48/CstpScan.csproj.CoreCompileInputs.cache
+/home/user/CSTP-SCAN/cad/plugin/obj/Release/net48/CstpScan.csproj.Up2Date
+/home/user/CSTP-SCAN/cad/plugin/obj/Release/net48/CstpScan.dll

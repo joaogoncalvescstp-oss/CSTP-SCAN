@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="CSTP Scan" AppVersion="1.1.0" Description="Point cloud to topo, in a docked panel" Author="CSTP" ProductCode="{4A5E3C0B-6C0B-4C55-A0E5-0B9C6A1D7110}" UpgradeCode="{0F7A4D0E-3E0D-4B6B-9B39-6E3C5A1B2C77}">
+  <CompanyDetails Name="CSTP" />
+  <Components Description="2021-2024">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" SeriesMax="R24.3" />
+    <ComponentEntry AppName="CstpScan" ModuleName="./Contents/2021-2024/CstpScan.dll" AppType=".Net" LoadOnAutoCADStartup="True" LoadOnCommandInvocation="True">
+      <Commands GroupName="CSTPSCAN">
+        <Command Global="CSTPSCAN" Local="CSTPSCAN" /><Command Global="CSTPOPEN" Local="CSTPOPEN" /><Command Global="CSTPTOPO" Local="CSTPTOPO" /><Command Global="CSTPDRAW" Local="CSTPDRAW" /><Command Global="CSTPLIVE" Local="CSTPLIVE" /><Command Global="CSTPSURFACE" Local="CSTPSURFACE" /><Command Global="CSTPRESTORE" Local="CSTPRESTORE" /><Command Global="CSTPCURB" Local="CSTPCURB" /><Command Global="CSTPLINE" Local="CSTPLINE" /><Command Global="CSTPPOINT" Local="CSTPPOINT" /><Command Global="CSTPMEASURE" Local="CSTPMEASURE" /><Command Global="CSTPREVIEW" Local="CSTPREVIEW" /><Command Global="CSTPCSV" Local="CSTPCSV" /><Command Global="CSTPXML" Local="CSTPXML" /><Command Global="CSTPPHOTO" Local="CSTPPHOTO" /><Command Global="CSTPPICK" Local="CSTPPICK" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+  <Components Description="2025-2026">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" SeriesMax="R25.1" />
+    <ComponentEntry AppName="CstpScan" ModuleName="./Contents/2025-2026/CstpScan.dll" AppType=".Net" LoadOnAutoCADStartup="True" LoadOnCommandInvocation="True">
+      <Commands GroupName="CSTPSCAN">
+        <Command Global="CSTPSCAN" Local="CSTPSCAN" /><Command Global="CSTPOPEN" Local="CSTPOPEN" /><Command Global="CSTPTOPO" Local="CSTPTOPO" /><Command Global="CSTPDRAW" Local="CSTPDRAW" /><Command Global="CSTPLIVE" Local="CSTPLIVE" /><Command Global="CSTPSURFACE" Local="CSTPSURFACE" /><Command Global="CSTPRESTORE" Local="CSTPRESTORE" /><Command Global="CSTPCURB" Local="CSTPCURB" /><Command Global="CSTPLINE" Local="CSTPLINE" /><Command Global="CSTPPOINT" Local="CSTPPOINT" /><Command Global="CSTPMEASURE" Local="CSTPMEASURE" /><Command Global="CSTPREVIEW" Local="CSTPREVIEW" /><Command Global="CSTPCSV" Local="CSTPCSV" /><Command Global="CSTPXML" Local="CSTPXML" /><Command Global="CSTPPHOTO" Local="CSTPPHOTO" /><Command Global="CSTPPICK" Local="CSTPPICK" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+  <Components Description="2027">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" SeriesMax="R26.0" />
+    <ComponentEntry AppName="CstpScan" ModuleName="./Contents/2027/CstpScan.dll" AppType=".Net" LoadOnAutoCADStartup="True" LoadOnCommandInvocation="True">
+      <Commands GroupName="CSTPSCAN">
+        <Command Global="CSTPSCAN" Local="CSTPSCAN" /><Command Global="CSTPOPEN" Local="CSTPOPEN" /><Command Global="CSTPTOPO" Local="CSTPTOPO" /><Command Global="CSTPDRAW" Local="CSTPDRAW" /><Command Global="CSTPLIVE" Local="CSTPLIVE" /><Command Global="CSTPSURFACE" Local="CSTPSURFACE" /><Command Global="CSTPRESTORE" Local="CSTPRESTORE" /><Command Global="CSTPCURB" Local="CSTPCURB" /><Command Global="CSTPLINE" Local="CSTPLINE" /><Command Global="CSTPPOINT" Local="CSTPPOINT" /><Command Global="CSTPMEASURE" Local="CSTPMEASURE" /><Command Global="CSTPREVIEW" Local="CSTPREVIEW" /><Command Global="CSTPCSV" Local="CSTPCSV" /><Command Global="CSTPXML" Local="CSTPXML" /><Command Global="CSTPPHOTO" Local="CSTPPHOTO" /><Command Global="CSTPPICK" Local="CSTPPICK" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>

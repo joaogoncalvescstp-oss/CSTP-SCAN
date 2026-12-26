@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v8 Van Buren</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v9 Harrison</title>
 <style>
 :root{--ink:#e9eef5;--mut:#9fb0c4;--bg:#101a29;--pan:#17243a;--ln:#2b3c56;--ac:#7cc0f5;--go:#f2b632;--bad:#ff9384;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto 1fr/290px 1fr 300px;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -14,20 +14,21 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 .bar{position:absolute;left:66px;top:10px;display:flex;gap:6px;flex-wrap:wrap;right:10px;pointer-events:none}.bar>*{pointer-events:auto}.bar button{box-shadow:0 1px 6px #0008}.bar select{width:auto;background:#22334e}
 #hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#0b1422ee;border:1px solid var(--ln);border-radius:8px;padding:9px 14px;max-width:min(92%,640px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#pos{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;background:#05090fbb;padding:2px 6px;border-radius:4px}
 #empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}#empty div{pointer-events:auto;max-width:460px}#empty h3{font-size:22px;margin:0 0 8px}
-#busy{position:absolute;inset:0;background:#05090fb8;display:grid;place-content:center;justify-items:center;gap:12px;z-index:4}#busy progress{width:260px;accent-color:var(--go)}
+#busy{position:absolute;inset:0;background:#05090fb8;display:grid;place-content:center;justify-items:center;gap:12px;z-index:4}#busy>div{display:grid;justify-items:center;gap:12px;text-align:center;padding:0 12px}#busy progress{width:260px;max-width:70vw;accent-color:var(--go)}#bsub{min-height:1.4em;font-variant-numeric:tabular-nums}#stop{min-height:42px}#busy.part{background:#05090f40;place-content:end center;padding-bottom:16px}#busy.part>div{background:#0b1422f2;border:1px solid var(--ln);border-radius:10px;padding:12px 18px}
 .lay{display:grid;grid-template-columns:16px 14px 1fr auto;gap:8px;align-items:center;padding:5px 4px;border-radius:5px}.lay:hover{background:#1f2f49}.lay i{width:14px;height:14px;border-radius:3px;border:1px solid #0006}.lay b{font-weight:600}.lay span{color:var(--mut);font-size:11.5px;display:block;overflow-wrap:anywhere}.lay em{font-style:normal;font-variant-numeric:tabular-nums}
 #xmore{width:auto;max-width:150px;min-height:34px;background:#22334e;font-weight:600;font-size:13px;border-color:#38506f}#xmore:disabled{opacity:.45}#sec{width:100%;height:170px;background:#05090f;border:1px solid var(--ln);border-radius:6px}.warn{border:1px solid #6b5420;background:#2f2710;border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}.err{border-color:#7c3a31;background:#351814}
 #rev{position:absolute;left:62px;right:10px;bottom:10px;max-width:780px;max-height:calc(100% - 64px);overflow:auto;background:#0f1a2cf5;border:1px solid var(--ln);border-radius:8px;padding:10px 12px;z-index:2}#rev:focus{outline:none}#rev p{margin:6px 0}.rh{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}.rh select{width:auto}.rh .chk{margin:0;font-size:12.5px}#rvx{margin-left:auto}#rvl{min-width:108px;text-align:center}.rv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.rv canvas{width:100%;height:min(250px,30vh);background:#05090f;border:1px solid var(--ln);border-radius:6px;cursor:ew-resize;touch-action:none}#rvk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:8px 0}#rvk button{display:block;text-align:left;padding:6px 8px;overflow:hidden}#rvk span{display:block;font-weight:400;font-size:11.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pho{position:absolute;left:62px;right:8px;top:8px;height:68%;display:flex;flex-direction:column;gap:6px;background:#0f1a2cf8;border:1px solid var(--ln);border-radius:8px;padding:8px 10px;z-index:2}#pho.big{height:calc(100% - 84px)}#pho:focus{outline:none}#phM{width:90px}#phS{max-width:190px}#pho details{margin:0}#pho summary{margin:0 0 4px;font-size:12.5px}#phV{position:relative;flex:1;min-height:120px;background:#05090f;border-radius:6px;overflow:hidden}#phV canvas{position:absolute;inset:0;width:100%;height:100%}#phO{cursor:crosshair;touch-action:none}#phE{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;pointer-events:none}#phR{position:absolute;right:8px;top:6px;font-size:12px;background:#05090fbb;padding:2px 6px;border-radius:4px;pointer-events:none;font-variant-numeric:tabular-nums}#phB{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;flex:none}#phB button{display:block;flex:none;text-align:left;padding:5px 8px;min-height:0;font-size:12px}#phB span{display:block;font-weight:400;font-size:11px;margin-top:2px}#phT{margin:0;font-size:13px;min-height:19px}#qual{width:auto;min-height:34px;margin-left:-6px}.step{border-top:1px solid var(--ln);padding:10px 0 12px}.step h3{font-size:13.5px;margin:0}.step p{margin:2px 0 6px}.step .g2{margin-top:8px}.late{color:var(--go)}.tabs{display:none}@media(max-width:1000px){body{grid-template:auto auto 1fr/1fr}aside{grid-row:3;grid-column:1;z-index:3;display:none;border:0!important}aside.on{display:block}main{grid-row:3;grid-column:1}.tabs{display:flex;gap:6px;padding:6px 10px;background:#0b1422;border-bottom:1px solid var(--ln)}.tabs button{flex:1;justify-content:center;min-height:42px}.bar button{min-height:42px}.rail{gap:4px}.rail button{width:44px;height:42px}.rail .gap{margin-top:0}.bar{left:62px}#rev{left:6px;right:6px;bottom:6px;max-height:calc(100% - 12px)}#rvk{grid-template-columns:repeat(3,1fr)}.ans{position:sticky;bottom:-10px;background:#0f1a2c;padding:6px 0}.ans button{min-height:42px}.rv canvas{height:20vh}#pho{left:4px;right:4px;top:4px}#phB button{min-height:42px}#hint{left:62px;right:8px;transform:none;max-width:none;bottom:30px}header{padding:8px 10px}h1 small:not(#ver){display:none}}
+@media(max-width:1000px){#empty{padding:12px 12px 12px 66px}#empty h3{font-size:19px}header #xcsv:disabled,header #xdxf:disabled,header #xmore:disabled{display:none}}@media(max-width:1000px) and (pointer:coarse){#zin,#zout{display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v8 Van Buren</small></h1>
+<header><h1>CSTP Scan<small>point cloud to topo</small> <small id="ver">v9 Harrison</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz,.jpg,.jpeg,.png" hidden></label>
 <button class="main" id="run" disabled>Make topo</button><select id="qual" aria-label="Quality of Make topo" title="Quick: one pass. Best: every point, a second look for missed curbs, and a cross-check"><option value="best">Best quality</option><option value="quick">Quick</option></select><span style="flex:1"></span>
 <button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option></select></header>
 <div class="tabs"><button data-t="" aria-pressed="true">Drawing</button><button data-t="L" aria-pressed="false">Settings</button><button data-t="R" aria-pressed="false">Layers</button></div>
-<aside id="L"><h2>Cloud</h2><div id="info" class="mut">Nothing loaded yet.</div><p id="phoN" class="mut" hidden></p>
+<aside id="L"><h2>Cloud</h2><div id="info" class="mut">Nothing loaded yet.</div><p id="phoN" class="mut" hidden></p><p id="devN" class="mut" hidden></p><button id="devB" hidden style="margin-bottom:8px">Back to normal limits</button>
 <details><summary>Position and size</summary><label class="mut" for="xf">Coordinates in the file</label><select id="xf"><option value="auto">Work it out from the file</option><option value="file">From the file header, to Ramsey County ft</option><option value="utm15">UTM 15N metres, to Ramsey County ft</option><option value="asis">Already Ramsey County ft</option><option value="m2us">Local metres, scale to US ft</option></select>
 <div class="g3" style="margin-top:8px"><label class="mut">Add E ft<input id="dE" type="number" step=".01" value="0"></label><label class="mut">Add N ft<input id="dN" type="number" step=".01" value="0"></label><label class="mut">Add Z ft<input id="dZ" type="number" step=".01" value="0"></label></div>
-<div class="row"><label for="max">Most points to load (millions)</label><input id="max" type="number" min="1" max="40" value="12"></div>
+<div class="row"><label for="max">Most points to load (millions)</label><input id="max" type="number" min=".2" max="40" step="any" value="12"></div>
 <button id="reload" disabled>Reload with these</button><p class="mut" style="margin-top:8px">A bigger file is thinned evenly. Draw an area to load every point inside it.</p></details>
 <h2>Viewing range</h2><div class="row"><label for="vr">Full detail within <b id="vrv">200 ft</b></label><input type="range" id="vr" min="25" max="1000" step="25" value="200"></div><div class="row"><label for="vb">Most points held, millions</label><select id="vb"><option value="0.5">0.5</option><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option></select></div><p class="mut">More detail near the middle of the view, less with distance. It changes the picture only: the topo always uses every point loaded.</p><p class="mut" id="vs"></p>
 <h2>Steps</h2><p class="mut">Make topo runs them all. Run one alone to change only its items.</p><div id="what"></div>
@@ -46,7 +47,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 <button id="zin" title="Zoom in (+)" aria-label="Zoom in" class="gap"><i>＋</i></button><button id="zout" title="Zoom out (-)" aria-label="Zoom out"><i>－</i></button></div>
 <div id="zw" hidden></div>
 <div class="bar"><button id="undo" disabled title="Undo (Ctrl+Z)">Undo</button><button id="redo" disabled title="Redo (Ctrl+Y)">Redo</button><button id="fit" title="Fit everything (F)">Fit</button><button id="review" disabled aria-pressed="false" title="Review codes one at a time (R)">Review codes</button><select id="color" aria-label="Colour the cloud by"><option value="z">Elevation</option><option value="shade" disabled>Shaded ground</option><option value="i">Intensity</option><option value="c">Class</option><option value="rgb" disabled>Photo colour</option><option value="off">No cloud</option></select><label class="btn" id="gl" hidden><input type="checkbox" id="gonly">Ground only</label><label class="btn" id="vexl" hidden>Height ×<b id="vexv">3</b><input type="range" id="vex" min="1" max="12" step=".5" value="3" style="width:110px"></label></div>
-<div id="empty"><div id="again" hidden><h3>Pick up where you left off?</h3><p id="againT"></p><p style="display:flex;gap:10px;justify-content:center;margin:14px 0 0"><button class="main" id="restore">Restore my work</button><button id="fresh">Start fresh</button></p></div><div id="first"><h3>Open a scan to start</h3><p>LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, also in a zip. Drop files here or use Open point cloud. Files stay on this computer.</p></div></div>
+<div id="empty"><p id="wasT" class="warn" hidden style="max-width:460px;margin:0 auto 14px"></p><div id="again" hidden><h3>Pick up where you left off?</h3><p id="againT"></p><p style="display:flex;gap:10px;justify-content:center;margin:14px 0 0"><button class="main" id="restore">Restore my work</button><button id="fresh">Start fresh</button></p></div><div id="first"><h3>Open a scan to start</h3><p>LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, also in a zip. Drop files here or use Open point cloud. Files stay on this computer.</p></div></div>
 <div id="rev" hidden tabindex="-1" role="region" aria-label="Review codes"><div class="rh"><b>Review codes</b><span id="rvn"></span><select id="rvw" aria-label="What to review"><option value="pts">Trees, poles and other points</option><option value="lines">Lines</option><option value="tgs">Ground shots</option><option value="all">Everything</option></select><label class="chk"><input type="checkbox" id="rvo">Left-out items too</label><label class="chk"><input type="checkbox" id="rva">Already reviewed</label><button id="rvx">Close</button></div>
 <p id="rvm" class="mut" hidden></p><div id="rvb"><p id="rvc"></p><div class="rv"><canvas id="rvA" aria-label="Elevation close up"></canvas><canvas id="rvB" aria-label="Elevation, whole height"></canvas></div>
 <div class="rh"><label class="chk">Piece of scan <select id="rvz"><option value="3">3 ft</option><option value="6" selected>6 ft</option><option value="12">12 ft</option><option value="25">25 ft</option></select></label><button id="rvL" aria-label="Turn left">↺</button><span id="rvl" class="mut"></span><button id="rvR" aria-label="Turn right">↻</button><button id="rvs" hidden>Next shot on this line</button></div>
@@ -54,7 +55,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 <div id="pho" hidden tabindex="-1" role="region" aria-label="Photo view"><div class="rh"><label class="chk">Scan <select id="phS"></select></label><label class="chk"><span>Points</span><input type="range" id="phM" min="0" max="100" value="100" aria-label="From points to photo"><span>Photo</span></label><button id="phU" disabled title="Turn the photo to match the points">Line up</button><label class="chk"><input type="checkbox" id="phI" checked>Drawing</label><label class="btn" tabindex="0">Add photos<input id="phF" type="file" accept=".jpg,.jpeg,.png" multiple hidden></label><button id="phN">Stand at a spot</button><span style="flex:1"></span><button id="phZ">Full size</button><button id="phX">Close</button></div>
 <details id="phW"><summary>Turn photo by hand</summary><div class="rh"><label class="chk">Turn, ° <input id="phY" type="number" step=".1" style="width:84px"></label><label class="chk">Tip, ° <input id="phP" type="number" step=".1" style="width:84px"></label></div></details>
 <div id="phV"><canvas id="phG"></canvas><canvas id="phO" aria-label="Photo"></canvas><p id="phE" hidden>This file does not say where the scanner stood. Press <b>Stand at a spot</b>, then click the place on the map.</p><span id="phR"></span></div><div id="phB" role="toolbar" aria-label="Bridge codes"></div><p id="phT" role="status"></p></div>
-<div id="hint" hidden></div><div id="pos"></div><div id="busy" hidden><div id="btxt">Working</div><progress id="bar" max="1"></progress></div></main>
+<div id="hint" hidden></div><div id="pos"></div><div id="busy" hidden><div><div id="btxt">Working</div><progress id="bar" max="1"></progress><div id="bsub" class="mut"></div><button id="stop">Stop</button></div></div></main>
 <aside class="r" id="R"><div id="msg"></div><section id="insp" hidden></section><h2>Layers</h2><div id="lays" class="mut">Layers show here after Make topo.</div>
 <div id="qbox" hidden><h2>Confidence</h2><input type="range" id="minq" min="0" max="95" step="5" value="30" aria-label="Leave out below"><p class="mut">Leaves out anything under <b id="qv">30%</b>. Left-out items are dashed and are not exported.</p><button id="check" hidden style="margin-bottom:8px"></button><button id="weak">Go to the least certain</button></div></aside>
 <datalist id="dlL"></datalist><datalist id="dlP"></datalist>
@@ -333,24 +334,31 @@ function alloc(cap,rgb){return{n:0,x:new Float32Array(cap),y:new Float32Array(ca
 function finish(c){const cut=k=>{if(c[k]&&c[k].length>c.n*(k==='rgb'?3:1))c[k]=c[k].slice(0,c.n*(k==='rgb'?3:1));};['x','y','z','I','C','NR','rgb'].forEach(cut);return c;}
 /* o: {max, xf:'auto'|..., dE, dN, dZ, clip:[[E,N]...]} */
 async function read(buf,name,o,say){
-  const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
+  if(buf.byteLength===undefined)return las(buf,name,o,say);const k=Fmt.detect(buf,name);return k==='las'?las(buf,name,o,say):other(k,buf,name,o,say);}
 const area=P=>typeof P==='function'||P&&P.length>2;
 function inside(P,x,y){if(typeof P==='function')return P(x,y);let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;}
 function sink(c,T,o,mx){let set=false;const f=fastXf(T.f,mx),cl=area(o.clip)?o.clip:null;return(x,y,z)=>{const p=f(x,y),E=p[0]+(o.dE||0),N=p[1]+(o.dN||0);if(cl&&!inside(cl,E,N))return-1;
   if(!set){set=true;if(o.origin)[c.ox,c.oy]=o.origin;else{c.ox=Math.round(E/1000)*1000;c.oy=Math.round(N/1000)*1000;}}
   const k=c.n++;c.x[k]=E-c.ox;c.y[k]=N-c.oy;c.z[k]=z*T.z+(o.dZ||0);return k;};}
-async function las(buf,name,o,say){
-  const h=Crs.lasHeader(buf);if(!h.count)throw new Error('The file has no points.');if(h.fmt>10)throw new Error('LAS point format '+h.fmt+' is not supported.');
+/* A LAS or LAZ file is read a piece at a time, never as a whole: a phone does not have room for the file and its points together.
+   buf is the file's bytes, or {size, slice} to get them from. */
+const PIECE=8<<20;
+async function lasHead(f){const a=new DataView(await f.slice(0,Math.min(f.size,375)));if(a.byteLength<227)return a.buffer;const off=a.getUint32(96,true),H=new Uint8Array(await f.slice(0,Math.min(f.size,Math.max(375,off)))),v=new DataView(H.buffer);
+  // a coordinate system kept behind the points is brought along
+  if(a.byteLength>=375&&a.getUint8(25)>=4&&a.getUint16(94,true)>=375){const e=Number(a.getBigUint64(235,true)),n=a.getUint32(243,true);if(n&&e>=off&&e<f.size&&f.size-e<16e6){const E=new Uint8Array(await f.slice(e,f.size)),J=new Uint8Array(H.length+E.length);J.set(H);J.set(E,H.length);new DataView(J.buffer).setBigUint64(235,BigInt(H.length),true);return J.buffer;}}
+  return H.buffer;}
+async function las(src,name,o,say){
+  const buf=src.slice&&src.byteLength===undefined?src:{size:src.byteLength,slice:async(a,b)=>src.slice(a,b)},h=Crs.lasHeader(await lasHead(buf));if(!h.count)throw new Error('The file has no points.');if(h.fmt>10)throw new Error('LAS point format '+h.fmt+' is not supported.');
   const xf=o.xf&&o.xf!=='auto'?o.xf:guess(h.crs,h.mx),T=transform(h.crs,xf),L=Crs.lasLayout(h.fmt),ext=h.fmt>=6;
-  let total=h.count;if(!h.compressed)total=Math.min(total,Math.floor((buf.byteLength-h.dataOff)/h.recLen));
+  let total=h.count;if(!h.compressed)total=Math.min(total,Math.floor((buf.size-h.dataOff)/h.recLen));
   const stride=o.clip?1:Math.max(1,Math.ceil(total/o.max)),cap=Math.min(o.max,Math.ceil(total/stride)),c=alloc(cap,L.rgb>=0),put=sink(c,T,o,h.mx);let rgb8=true,full=false;
   const rec=(dv,p)=>{if(c.n>=cap){full=true;return;}const k=put(dv.getInt32(p,true)*h.sc[0]+h.of[0],dv.getInt32(p+4,true)*h.sc[1]+h.of[1],dv.getInt32(p+8,true)*h.sc[2]+h.of[2]);if(k<0)return;
     c.I[k]=dv.getUint16(p+12,true);c.C[k]=dv.getUint8(p+L.cls)&L.clsMask;const r=dv.getUint8(p+14);c.NR[k]=ext?r>>4:(r>>3)&7;
     if(c.rgb){const a=dv.getUint16(p+L.rgb,true),b=dv.getUint16(p+L.rgb+2,true),d=dv.getUint16(p+L.rgb+4,true);if(rgb8&&(a>255||b>255||d>255)){if(rgb8){for(let q=0;q<k*3;q++)c.rgb[q]>>=8;}rgb8=false;}
       c.rgb[k*3]=rgb8?a:a>>8;c.rgb[k*3+1]=rgb8?b:b>>8;c.rgb[k*3+2]=rgb8?d:d>>8;}};
-  if(!h.compressed){const dv=new DataView(buf);for(let i=0;i<total&&!full;i+=stride){rec(dv,h.dataOff+i*h.recLen);if(i%(stride*262144)===0)say('Reading points',i/total);}}
-  else{say('Starting the LAZ decoder',0);const lp=await getLazPerf(),fp=lp._malloc(buf.byteLength);if(!fp)throw new Error('This LAZ file is too large for the browser. Split it into tiles first.');lp.HEAPU8.set(new Uint8Array(buf),fp);
-    const z=new lp.LASZip(),pt=lp._malloc(h.recLen);try{z.open(fp,buf.byteLength);let dv=new DataView(lp.HEAPU8.buffer);
+  if(!h.compressed){const per=Math.max(1,Math.floor(PIECE/h.recLen));for(let s=0,i=0;s<total&&!full;s+=per){const e=Math.min(total,s+per),dv=new DataView(await buf.slice(h.dataOff+s*h.recLen,h.dataOff+e*h.recLen));say('Reading points',s/total);for(;i<e&&!full;i+=stride)rec(dv,(i-s)*h.recLen);}}
+  else{say('Starting the LAZ decoder',0);const lp=await getLazPerf(),fp=lp._malloc(buf.size);if(!fp)throw new Error('This LAZ file is too large for the browser. Split it into tiles first.');for(let a=0;a<buf.size;a+=PIECE)lp.HEAPU8.set(new Uint8Array(await buf.slice(a,Math.min(buf.size,a+PIECE))),fp+a);
+    const z=new lp.LASZip(),pt=lp._malloc(h.recLen);try{z.open(fp,buf.size);let dv=new DataView(lp.HEAPU8.buffer);
       for(let i=0;i<total&&!full;i++){z.getPoint(pt);if(i%stride)continue;if(dv.buffer!==lp.HEAPU8.buffer)dv=new DataView(lp.HEAPU8.buffer);rec(dv,pt);if(i%262144<stride)say('Unpacking LAZ',i/total);}}
     finally{z.delete();lp._free(pt);lp._free(fp);}}
   if(!c.n)throw new Error('No points fall inside the area.');
@@ -1499,13 +1507,13 @@ if(typeof module!=='undefined')module.exports=CSTPPano;
 
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),QUICK=1500000;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),QUICK=1500001;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 const say=(t,p)=>{const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
 const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f of files){say('Opening '+f.name,0);
       // peek first, so a set of large scans is never in memory all at once
-      const h=new Uint8Array(await f.slice(0,4).arrayBuffer()),box=h[0]===0x50&&h[1]===0x4b||h[0]===0x1f&&h[1]===0x8b;if(box)list.push(...(await Load.unpack(await f.arrayBuffer(),f.name)).map((q,i)=>({...q,slice:async(a,b)=>(await(await Load.unpack(await f.arrayBuffer(),f.name))[i].read()).slice(a,b)})));else list.push({name:f.name,read:()=>f.arrayBuffer(),slice:(a,b)=>f.slice(a,b).arrayBuffer()});}
+      const h=new Uint8Array(await f.slice(0,4).arrayBuffer()),box=h[0]===0x50&&h[1]===0x4b||h[0]===0x1f&&h[1]===0x8b;if(box)list.push(...(await Load.unpack(await f.arrayBuffer(),f.name)).map((q,i)=>({...q,slice:async(a,b)=>(await(await Load.unpack(await f.arrayBuffer(),f.name))[i].read()).slice(a,b)})));else list.push({name:f.name,read:()=>h[0]===0x4c&&h[1]===0x41&&h[2]===0x53?{size:f.size,slice:(a,b)=>f.slice(a,b).arrayBuffer()}:f.arrayBuffer(),slice:(a,b)=>f.slice(a,b).arrayBuffer()});}
     const sts=[];
     for(const f of list){say('Opening '+f.name,0);const o={...opt,max:Math.floor(opt.max/list.length)};if(parts[0])o.origin=[parts[0].ox,parts[0].oy];try{const p=await Load.read(await f.read(),f.name,o,say);parts.push(p);for(const s of p.info.stations||[])sts.push({...s,name:list.length>1?f.name.replace(/\.[^.]*$/,'')+(p.info.stations.length>1?' '+s.name:''):s.name,slice:f.slice});}catch(e){if(list.length>1&&/No points fall/.test(e.message))continue;throw list.length>1?new Error(f.name+': '+e.message):e;}}
     if(!parts.length){if(near)return null;throw new Error('No points fall inside the area.');}
@@ -1514,13 +1522,15 @@ const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f o
 const bufs=o=>Object.values(o).filter(v=>v&&v.buffer).map(v=>v.buffer);
 /* A file over the limit was thinned on loading. This reads it once more and keeps every point within a few feet of the curbs found so far,
    and round the things that stand on the ground. */
-async function closer(r,curbs,posts){if(!src)return{};const c=C,b=r.S.b,by=c.info.stride,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny),L=curbs?r.features.filter(f=>f.code==='RCFL'):[];
+async function closer(r,curbs,posts){if(!src)return{};const lim=src.opt.near||8e6,c=C,b=r.S.b,by=c.info.stride,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny),L=curbs?r.features.filter(f=>f.code==='RCFL'):[];
   for(const f of L)for(let i=1;i<f.v.length;i++){const p=f.v[i-1],q=f.v[i],k=Math.ceil(Math.hypot(q.x-p.x,q.y-p.y));for(let s=0;s<=k;s++){const x=Math.floor((p.x+(q.x-p.x)*s/(k||1)-b.x0)/cs),y=Math.floor((p.y+(q.y-p.y)*s/(k||1)-b.y0)/cs);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)if(x+u>=0&&y+v>=0&&x+u<nx&&y+v<ny)m[(y+v)*nx+x+u]=1;}}
   const inC=(X,Y)=>{const x=X-b.x0,y=Y-b.y0;return x>=0&&y>=0&&x<nx*cs&&y<ny*cs&&m[Math.floor(y/cs)*nx+Math.floor(x/cs)]===1;};let n=0;if(L.length)for(let i=0;i<c.n;i++)if(inC(c.x[i],c.y[i]))n++;
-  const U=posts&&r.S.dens*by>=4?Eng.uprights(r.ses,by,Math.min(5e6,7.5e6-n*by)):null,old=src.opt.clip;if(!L.length&&!(U&&U.est))return{};
-  const clip=(E,N)=>{const x=E-c.ox,y=N-c.oy;return(inC(x,y)||U&&U.at(x,y))&&(!old||old.length<3||Load.inside(old,E,N));};
-  const part=(o,f)=>{const k=[];for(let i=0;i<o.n;i++)if(f(o.x[i],o.y[i]))k.push(i);const q={...o,n:k.length};for(const a of['x','y','z','I','C','NR'])q[a]=o[a]&&Float64Array.from(k,i=>o[a][i]);for(const a of['x','y','z'])q[a]=Float32Array.from(q[a]);if(o.rgb){q.rgb=new Uint8Array(k.length*3);k.forEach((p,i)=>{for(let j=0;j<3;j++)q.rgb[i*3+j]=o.rgb[p*3+j];});}return q;};
-  try{const o=await readAll(src.files,{...src.opt,clip,max:8e6,origin:[c.ox,c.oy]},true);if(!o||o.info.full)return{};const p=U&&U.est?part(o,U.at):null;if(p){p.at=U.at;p.cut=U.cut;}return{near:L.length?U?part(o,inC):o:null,nearP:p};}catch(e){say('Reading the file again did not work, going on');return{};}}
+  const U=posts&&r.S.dens*by>=4?Eng.uprights(r.ses,by,Math.min(.62*lim,.94*lim-Math.min(n*by,.4*lim))):null,old=src.opt.clip;if(!L.length&&!(U&&U.est))return{};
+  // along the curbs every point is kept if there is room for them, else every second, third and so on
+  const room=.92*lim-(U?U.est:0),every=Math.max(1,Math.ceil(n*by/room));let turn=0;
+  const clip=(E,N)=>{const x=E-c.ox,y=N-c.oy;if(!(U&&U.at(x,y))&&!(inC(x,y)&&turn++%every===0))return false;return!old||old.length<3||Load.inside(old,E,N);};
+  const part=(o,f)=>{let n=0;const w=new Uint8Array(o.n);for(let i=0;i<o.n;i++)if(f(o.x[i],o.y[i])){w[i]=1;n++;}if(n===o.n)return{...o};const q={...o,n};for(const a of['x','y','z','I','C','NR','rgb'])if(o[a]){const A=o[a],m=a==='rgb'?3:1,B=q[a]=new A.constructor(n*m);for(let i=0,k=0;i<o.n;i++)if(w[i])for(let j=0;j<m;j++)B[k++]=A[i*m+j];}return q;};
+  try{const o=await readAll(src.files,{...src.opt,clip,max:lim,origin:[c.ox,c.oy]},true);if(!o||o.info.full)return{};const p=U&&U.est?part(o,U.at):null;if(p){p.at=U.at;p.cut=U.cut;}return{near:L.length?U?part(o,inC):o:null,nearP:p};}catch(e){say('Reading the file again did not work, going on');return{};}}
 const cmd={
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
@@ -1532,7 +1542,7 @@ const cmd={
     if(!big||opt.best||opt.groundOnly){
       if(big&&opt.best&&!opt.step&&!opt.groundOnly){go(quick(),{...opt,best:false},true);ses=null;R=null;}Q=null;
       const at=s=>!opt.step||opt.step===s,cu=opt.curbs!==false&&at('curbs'),po=opt.posts!==false&&at('trees');
-      if(opt.best&&!opt.groundOnly&&C.info.stride>1&&(cu||po)){const mine=C,o={...opt,thinBy:C.info.stride};let r=null;if(cu){r=Eng.extract(C,{...o,step:'curbs'},say,ses);ses=r.ses;}const L=r&&r.features;if(po){r=Eng.extract(C,{...o,step:'trees',best:false},say,ses);ses=r.ses;}
+      if(opt.best&&!opt.groundOnly&&C.info.stride>1&&(cu||po)){const mine=C,o={...opt,thinBy:C.info.stride};if(opt.first&&!opt.step&&!big)go(C,{...opt,best:false},true);let r=null;if(cu){r=Eng.extract(C,{...o,step:'curbs'},say,ses);ses=r.ses;}const L=r&&r.features;if(po){r=Eng.extract(C,{...o,step:'trees',best:false},say,ses);ses=r.ses;}
         const got=await closer({...r,features:L||[]},cu,po);if(C!==mine)return;if(cu){ses.near=got.near;delete ses.memo.close;}if(po){ses.nearP=got.nearP;delete ses.memo.poles;delete ses.memo.trees;}}
       go(C,opt);}
     else go(quick(),opt);},
@@ -1558,6 +1568,7 @@ const cmd={
 };
 return async d=>{try{await cmd[d.m](d);}catch(e){post({m:'error',t:/allocation|memory|invalid array length/i.test(e.message)?'The browser ran out of memory. Load fewer points, or set a smaller area first.':e.message});}};
 }
+if(typeof module!=='undefined')module.exports=CSTPWorker;
 
 /* Coded features -> PNEZD CSV and DXF on the City of Saint Paul 2026 layers. */
 function CSTPExport(STD){
@@ -1677,13 +1688,13 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
-let send;const boot=()=>{const go=(post)=>CSTPWorker(post,(()=>{let p;return()=>p=p||createLazPerf({wasmBinary:b64(LAZ_WASM)});})());
+let send,wk=null;const boot=()=>{wk=null;const go=(post)=>CSTPWorker(post,()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));
   const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPTiles,CSTPPano,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
-  const inline=()=>{let h;send=async d=>{if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
-  try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';let P;const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>P=P||createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
-    let alive=false;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();inline();if(pendingMsg)send(pendingMsg);}else fail(e.message);};send=d=>{pendingMsg=d;w.postMessage(d);};}catch(e){inline();}};
+  const inline=()=>{let h;send=async d=>{begin(d);if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
+  try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
+    let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
 let pendingMsg=null;
-const busy=(t,p)=>{$('busy').hidden=!t;if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
+const busy=(t,p,part)=>{busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
 const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" role="status">${esc(t)}</div>`:'';};
 const fail=t=>{busy();note(t,true);tab('R');};
 const ENG=CSTPEngine();let steps={};
@@ -1697,17 +1708,20 @@ function stepDone(m){busy();const s=m.step,had=!!DEM;ground(m);snap();const K0=k
   steps[s]={n:N.length,best:m.best};const late=[];for(const k of ENG.FEEDS[s])if(steps[k]){steps[k].old=true;late.push(k);}sel=null;multi.clear();$('color').querySelector('[value=shade]').disabled=false;if(!had&&$('color').value==='z')$('color').value='shade';$('gl').hidden=false;
   note(`${STEP[s]}: ${N.length} item${N.length===1?'':'s'}.${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
 function on(m){
-  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
+  if(['cloud','ground','more','error'].includes(m.m)||m.m==='done'&&!m.part)end();
+  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
   else if(m.m==='cloud'){busy();D=m.d;B=m.b;org={ox:D.ox,oy:D.oy};if(!keepWork){F=[];K=[];undo=[];redo=[];multi.clear();sel=null;}setTool('sel');const kept=keepWork;keepWork=false;DEM=null;shade=null;hidden=new Set(kept?kept.hidden:[]);steps=kept&&kept.steps||{};tilesReset();$('empty').hidden=true;const i=m.info;
     $('info').innerHTML=`<p><b style="color:var(--ink)">${esc(i.name)}</b><br>${m.n.toLocaleString()} points${i.stride>1?` (every ${i.stride} of ${i.total.toLocaleString()})`:''}<br>${Math.round(B.x1-B.x0)} × ${Math.round(B.y1-B.y0)} ft, ${m.dens.toFixed(1)} points per sq ft<br>${esc(i.crs||'No coordinate system in the file')}<br>${esc(i.xfName)}</p>`;
     const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy],ram=c[0]>380000&&c[0]<720000&&c[1]>60000&&c[1]<300000;
-    note(i.unsupported?`This file uses ${i.unsupported}, which the app cannot convert. The numbers were used as they are, so check the position.`:i.units==='unknown'?'This file does not say its units or position. The numbers were used as feet. If they are metres, open Position and size, choose Local metres, and reload.':ram?'':'These coordinates are outside Ramsey County. Check Position and size before you rely on the location.');
+    note(i.unsupported?`This file uses ${i.unsupported}, which the app cannot convert. The numbers were used as they are, so check the position.`:i.units==='unknown'?'This file does not say its units or position. The numbers were used as feet. If they are metres, open Position and size, choose Local metres, and reload.':ram?'':'These coordinates are outside Ramsey County. Check Position and size before you rely on the location.');if(after){note(after,/memory/.test(after));after='';}
     $('color').querySelector('[value=rgb]').disabled=!D.rgb;if(D.rgb)$('color').value='rgb';else if(['rgb','shade'].includes($('color').value))$('color').value='z';$('color').querySelector('[value=shade]').disabled=true;$('gl').hidden=true;$('gonly').checked=false;
-    $('run').disabled=$('reload').disabled=false;fit();lists();stepsUp();pho.stations(m.stations,!!kept,i.stride);if(kept){if(kept.view)Object.assign(V,kept.view);if(kept.ground)send({m:'extract',opt:{...opts(),groundOnly:true,best:true}});else auto.on=true;}else{auto.on=true;auto.scan();auto.work();}}
+    $('run').disabled=$('reload').disabled=false;fit();lists();stepsUp();pho.stations(m.stations,!!kept,i.stride);if(kept){if(kept.view)Object.assign(V,kept.view);if(kept.ground)busy('Finding the ground'),send({m:'extract',opt:{...opts(),groundOnly:true,best:true}});else auto.on=true;}else{auto.on=true;auto.scan();auto.work();}}
   else if(m.m==='ground'){busy();ground(m);$('color').querySelector('[value=shade]').disabled=false;$('gl').hidden=false;if($('color').value==='z')$('color').value='shade';auto.on=true;lists();draw();}
   else if(m.m==='done'&&m.step!=='all')stepDone(m);
   else if(m.m==='points'){if(D&&m.gen===D.gen)gotPoints(m.list);}
-  else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one'):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
+  // a rough first result never takes the place of one that is already there
+  else if(m.m==='done'&&m.part&&F.some(f=>!f.manual)){ground(m);busy('Working on the best result',0,true);draw();}
+  else if(m.m==='done'){m.part?busy('Quick result shown. Working on the best one',0,true):busy();const mine=F.filter(f=>f.manual),shown=mine.filter(f=>f.traced);ground(m);steps={};for(const s of ENG.STEPS)steps[s]={n:m.features.filter(f=>ENG.stepOf(f.code)===s).length,best:m.best};const K0=kept();F=beside(shown.length?dropCovered(m.features,shown):m.features,K0);nid=F.reduce((a,f)=>Math.max(a,f.id),0)+1;for(const f of mine.concat(K0)){f.id=nid++;F.push(f);}K=m.contours;undo=[];redo=[];multi.clear();sel=null;shade=null;dirty=true;applyQ();$('color').querySelector('[value=shade]').disabled=false;if($('color').value==='z')$('color').value='shade';$('gl').hidden=false;
     note(m.note.join(' '));lists();stepsUp();inspect();draw();auto.work();if(tool==='trace'&&draft)traceGo();cv.focus({preventScroll:true});}
   else if(m.m==='snip')rev.got(m);
   else if(['around','photo','ray','spot'].includes(m.m))pho.got(m);
@@ -1727,12 +1741,12 @@ $('tune').innerHTML='<label class="mut" for="ground">Ground points</label><selec
 const num=(i,d)=>{const v=parseFloat($(i).value);return Number.isFinite(v)?v:d;};
 const opts=()=>{const o={ground:$('ground').value,shotGrid:num('t_shotGrid',0),contour:num('t_contour',0),minQ};for(const w of WHAT)o[w[0]]=$('w_'+w[0]).checked;for(const t of TUNE)o[t[0]]=num('t_'+t[0],t[2]);if(o.shotGrid)o.shotGrid=Math.max(2,o.shotGrid);if(o.contour)o.contour=Math.max(.1,o.contour);o.tol=Math.max(.02,o.tol);o.edgeH=Math.max(.05,o.edgeH);o.maxShot=Math.max(3,o.maxShot);return o;};
 let keepWork=false;
-function load(fs){if(fs){const p=[...fs].filter(f=>/\.(jpe?g|png)$/i.test(f.name));if(p.length)pho.add(p);fs=[...fs].filter(f=>!p.includes(f));if(!fs.length)return;files=fs;}if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip}});}
+function load(fs){if(fs){const p=[...fs].filter(f=>/\.(jpe?g|png)$/i.test(f.name));if(p.length)pho.add(p);fs=[...fs].filter(f=>!p.includes(f));if(!fs.length)return;if(!tooBig(fs))return;files=fs;}if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip,near:DEV.lim().near}});}
 const safe=()=>!dirty||!F.length||confirm('This clears the current topo. Save work first if you need it. Continue?');
 $('file').onchange=e=>{if(e.target.files.length&&safe()){clip=null;load(e.target.files);}e.target.value='';};$('reload').onclick=()=>{if(safe())load();};
 document.querySelectorAll('label.btn[tabindex]').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.querySelector('input').click();}});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length&&safe()){clip=null;load(e.dataTransfer.files);}});
-$('run').onclick=()=>{if(lost()&&!confirm('Your changes to extracted items will be replaced. What you drew and the points you reviewed are kept. Continue?'))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),best:$('qual').value==='best'}});};
+$('run').onclick=()=>{if(lost()&&!confirm('Your changes to extracted items will be replaced. What you drew and the points you reviewed are kept. Continue?'))return;cancel();busy('Starting');send({m:'extract',opt:{...opts(),best:$('qual').value==='best',first:DEV.kind!=='pc'}});};
 
 /* ---------- view ---------- */
 const aci=(()=>{const base={1:'#ff4b4b',2:'#ffe94d',3:'#4be36b',4:'#4fe3e3',5:'#6a8cff',6:'#f066f0',7:'#ffffff',8:'#8f98a3',9:'#c6ccd4'};return n=>{if(base[n])return base[n];if(n>=250)return'#aab2bd';const h=((n/10|0)-1)*15,l=[62,75,52,62,44,56,40,50,36,44][n%10]||60;return`hsl(${h} 85% ${l+6}%)`;};})();
@@ -2126,23 +2140,58 @@ return{pair,measure,redraw2(){if(mark()!==P.stamp&&!rq){P.quiet=true;redraw();}}
   tap(p,w){if(P.sit){P.sit=null;send({m:'spot',id:1,x:w[0],y:w[1]});return true;}if(tool!=='sel')return false;const i=P.S.findIndex(s=>{const q=px(s.x,s.y,s.z);return hyp(q[0]-p[0],q[1]-p[1])<11;});if(i<0)return false;open(i);return true;}};
 }
 
+/* What this device can take. A phone browser closes a page that asks for too much memory, without a word, so phones and tablets get
+   smaller bites: fewer points at once, and only the ground near curbs and poles read again in full. */
+const DEV=(()=>{const n=navigator,q=s=>matchMedia(s).matches,ask=new URLSearchParams(location.search).get('device'),touch=n.maxTouchPoints>0&&q('(pointer:coarse)'),mem=n.deviceMemory||0,
+  kind=['phone','tablet','pc'].includes(ask)?ask:(touch||n.userAgentData&&n.userAgentData.mobile)&&Math.min(screen.width,screen.height)<=600?'phone':touch?'tablet':'pc',
+  get=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(_){return null;}},set=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(_){}};
+  const D={kind,mem,get,set,light:Math.min(2,get('cstp-light')||0),was:null,name:{phone:'phone',tablet:'tablet',pc:'computer'}[kind]};
+  // the mark is still there only when the page was closed in the middle of the work
+  D.was=get('cstp-run');set('cstp-run',null);if(D.was){D.light=Math.min(2,D.light+1);set('cstp-light',D.light);}
+  D.lim=()=>{const b=kind==='phone'?(mem&&mem<=3?[1,.5,1.5]:[1.5,.5,2.5]):kind==='tablet'?[3,1,4]:[12,2,8],k=2**D.light;return{max:Math.max(.5,b[0]/k),vb:D.light&&b[1]>.5?b[1]/2:b[1],near:Math.max(1,b[2]/k)*1e6,best:D.light<2};};return D;})();
+/* puts the limits into the settings; keep: never raise what the user set lower */
+function limits(keep){const l=DEV.lim(),m=num('max',12);$('max').value=keep?Math.min(m,l.max):l.max;$('vb').value=String(l.vb);if(!l.best)$('qual').value='quick';devSay();}
+function devSay(){const l=DEV.lim(),p=$('devN');p.hidden=$('devB').hidden=DEV.kind==='pc'&&!DEV.light;$('devB').hidden=!DEV.light;
+  p.textContent=(DEV.kind==='pc'?'':`This is a ${DEV.name}, so it works on ${l.max} million points at a time and reads the file again only near curbs and poles. `)+(DEV.light?`The limits are lower because the page ran out of room before${l.best?'':', and Quick is chosen instead of Best'}.`:'');}
+$('devB').onclick=()=>{DEV.light=0;DEV.set('cstp-light',null);$('qual').value='best';limits();auto.work();};
+
+/* ---------- while it works ---------- */
+let job=null,after='',lock=null,tick=0;
+function begin(d){if(!['load','extract','more'].includes(d.m))return;job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
+function end(){job=null;DEV.set('cstp-run',null);}
+// a page that is refreshed says so and is not one that was shut down; on a phone a long wait before the refresh counts as stuck
+addEventListener('pagehide',()=>{if(job&&(DEV.kind==='pc'||Date.now()-job.t<45000))DEV.set('cstp-run',null);});
+const awake=async on=>{try{if(on){if(!lock&&!document.hidden&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;});if($('busy').hidden&&lock)lock.release();}}else if(lock)lock.release();}catch(_){}};
+addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('busy').hidden)awake(true);});
+function busyOn(on,part){const b=$('busy');if(on&&b.hidden){const t=Date.now(),say=()=>{const s=Math.round((Date.now()-t)/1000);$('bsub').textContent=s<4?'':`${s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s'}${DEV.kind!=='pc'?'. Keep this page open.':''}`;};say();clearInterval(tick);tick=setInterval(say,1000);awake(true);}else if(!on){clearInterval(tick);awake(false);}
+  b.hidden=!on;b.classList.toggle('part',!!part);$('stop').hidden=!wk;$('stop').textContent=part?'Stop and keep this':'Stop';}
+/* ends the work at once by closing the background thread, then opens the scan again with what is on the screen kept */
+function halt(msg){if(!wk)return;const k=job&&job.k;wk.terminate();end();boot();
+  if(k==='load'||!D||!files.length){keepWork=false;D=null;DEM=null;shade=null;cloudKey='';$('run').disabled=$('reload').disabled=true;busy();$('info').textContent=F.length?'Work only. Open the scan again to go on with it.':'Nothing loaded yet.';$('empty').hidden=F.length>0;auto.on=F.length>0;lists();draw();note(msg||'Stopped. Open the scan again when you are ready.',!!msg);return;}
+  after=msg||(F.length?'Stopped. What was found so far is kept.':'Stopped.');keepWork={view:{...V},ground:!!DEM,hidden:[...hidden],steps};load();}
+$('stop').onclick=()=>halt();
+function noRoom(){const low=DEV.light>=2;DEV.light=Math.min(2,DEV.light+1);DEV.set('cstp-light',DEV.light);limits(true);const t=`This ${DEV.name} ran out of memory. ${low?'Draw a smaller area with the Area tool, or do this scan on a computer.':'The limits are now lower. Press Make topo to try again.'}`;if(wk)halt(t);else fail(t);}
+/* files that have to be held whole */
+function tooBig(L){if(DEV.kind==='pc')return true;const f=[...L].find(f=>f.size>(/\.las$/i.test(f.name)?4e9:DEV.kind==='phone'?250e6:600e6));return!f||confirm(`${f.name} is ${Math.round(f.size/1e6)} MB, which is a lot for a ${DEV.name}. It may run out of memory. A computer, or smaller LAZ tiles, will work better. Try anyway?`);}
+
 const rev=reviewTool(),pho=photoTool();
 const auto={on:false,t:0,
-  db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
-  async run(mode,f){const d=await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
+  db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
+  // once the store is open a write starts at once, so the last one before a refresh is not left waiting
+  async run(mode,f){const d=this.d||await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));if(mode==='readwrite'&&t.commit)t.commit();t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
   say(t){$('auto').textContent=t;},
   fail(){this.say('This browser is not letting the page keep your work. Use Save work before you close or refresh.');},
   async scan(){const n=files.reduce((s,f)=>s+f.size,0),id=this.id=String(Date.now());try{await this.run('readwrite',s=>s.delete('scan'));if(n>1.5e9)throw 0;await this.run('readwrite',s=>{if(this.id===id)s.put({id,files},'scan');});this.big=false;}catch(_){this.big=true;}},
-  pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,set:s,hidden:[...hidden],dirty};},
-  work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),500);},
+  pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,dev:DEV.kind,set:s,hidden:[...hidden],dirty};},
+  work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),150);},
   async now(){clearTimeout(this.t);if(!this.on)return;try{const w=this.pack();await this.run('readwrite',s=>s.put(w,'work'));this.say('Kept in this browser at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(this.big&&files.length?'. The scan is too big to keep, so open it again after a refresh.':'. A refresh will not lose it.'));}catch(_){this.fail();}},
   async clear(){clearTimeout(this.t);this.on=false;try{await this.run('readwrite',s=>s.clear());}catch(_){}},
   async offer(){let w=null;try{w=await this.run('readonly',s=>s.get('work'));}catch(_){this.fail();return;}if(!w||D||F.length)return;const n=w.features.length;$('first').hidden=true;$('again').hidden=false;$('againT').textContent=`${w.names.join(', ')||w.name}: ${n?n.toLocaleString()+' items':'scan only, no topo yet'}, last changed ${new Date(w.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`;$('restore').onclick=()=>this.restore(w);$('fresh').onclick=()=>{if(!n||confirm('Delete the kept work and start fresh?')){this.clear();first();}};$('restore').focus();},
   async restore(w){first();$('empty').hidden=true;busy('Restoring your work');let sc=null;try{sc=await this.run('readonly',s=>s.get('scan'));}catch(_){}
-    for(const[i,v]of Object.entries(w.set)){const e=$(i);if(!e)continue;if(e.type==='checkbox')e.checked=v;else e.value=v;}minQ=w.minQ;$('qv').textContent=Math.round(minQ*100)+'%';vrSay();org=w.org;F=w.features;K=w.contours;B=w.b;clip=w.clip;workName=w.name;hidden=new Set(w.hidden);nid=F.reduce((m,q)=>Math.max(m,+q.id||0),0)+1;undo=[];redo=[];dirty=w.dirty;
+    for(const[i,v]of Object.entries(w.set)){const e=$(i);if(!e)continue;if(e.type==='checkbox')e.checked=v;else e.value=v;}minQ=w.minQ;$('qv').textContent=Math.round(minQ*100)+'%';vrSay();if(DEV.was)limits(true);else if((w.dev||'pc')!==DEV.kind)limits();org=w.org;F=w.features;K=w.contours;B=w.b;clip=w.clip;workName=w.name;hidden=new Set(w.hidden);nid=F.reduce((m,q)=>Math.max(m,+q.id||0),0)+1;undo=[];redo=[];dirty=w.dirty;
     if(sc&&sc.files.length){this.id=sc.id;keepWork={view:w.view,ground:w.ground,hidden:w.hidden,steps:w.steps};load(sc.files);}else{busy();$('info').textContent='Work only. The scan was not kept: open it again to use the curb tool or side views.';if(w.view)Object.assign(V,w.view);lists();draw();this.on=true;}}};
 function first(){$('again').hidden=true;$('first').hidden=false;}
-$('reset').onclick=async()=>{if(!confirm('Reset clears the scan, the topo and every setting, and deletes what this browser kept. Save work first if you need it. Reset now?'))return;dirty=false;await auto.clear();location.reload();};
+$('reset').onclick=async()=>{if(!confirm('Reset clears the scan, the topo and every setting, and deletes what this browser kept. Save work first if you need it. Reset now?'))return;dirty=false;DEV.set('cstp-light',null);DEV.set('cstp-run',null);await auto.clear();location.reload();};
 // settings count as work too; leaving or hiding the page writes the last changes at once
 $('L').addEventListener('change',()=>auto.work());$('minq').addEventListener('change',()=>auto.work());$('lays').addEventListener('change',()=>auto.work());
 addEventListener('visibilitychange',()=>{if(document.hidden)auto.now();});addEventListener('pagehide',()=>auto.now());
@@ -2151,6 +2200,6 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();auto.offer();window.CSTP={get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
+boot();limits();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
 })();
 </script></body></html>

@@ -1,12 +1,12 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),QUICK=1500000;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),QUICK=1500001;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 const say=(t,p)=>{const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
 const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f of files){say('Opening '+f.name,0);
       // peek first, so a set of large scans is never in memory all at once
-      const h=new Uint8Array(await f.slice(0,4).arrayBuffer()),box=h[0]===0x50&&h[1]===0x4b||h[0]===0x1f&&h[1]===0x8b;if(box)list.push(...(await Load.unpack(await f.arrayBuffer(),f.name)).map((q,i)=>({...q,slice:async(a,b)=>(await(await Load.unpack(await f.arrayBuffer(),f.name))[i].read()).slice(a,b)})));else list.push({name:f.name,read:()=>f.arrayBuffer(),slice:(a,b)=>f.slice(a,b).arrayBuffer()});}
+      const h=new Uint8Array(await f.slice(0,4).arrayBuffer()),box=h[0]===0x50&&h[1]===0x4b||h[0]===0x1f&&h[1]===0x8b;if(box)list.push(...(await Load.unpack(await f.arrayBuffer(),f.name)).map((q,i)=>({...q,slice:async(a,b)=>(await(await Load.unpack(await f.arrayBuffer(),f.name))[i].read()).slice(a,b)})));else list.push({name:f.name,read:()=>h[0]===0x4c&&h[1]===0x41&&h[2]===0x53?{size:f.size,slice:(a,b)=>f.slice(a,b).arrayBuffer()}:f.arrayBuffer(),slice:(a,b)=>f.slice(a,b).arrayBuffer()});}
     const sts=[];
     for(const f of list){say('Opening '+f.name,0);const o={...opt,max:Math.floor(opt.max/list.length)};if(parts[0])o.origin=[parts[0].ox,parts[0].oy];try{const p=await Load.read(await f.read(),f.name,o,say);parts.push(p);for(const s of p.info.stations||[])sts.push({...s,name:list.length>1?f.name.replace(/\.[^.]*$/,'')+(p.info.stations.length>1?' '+s.name:''):s.name,slice:f.slice});}catch(e){if(list.length>1&&/No points fall/.test(e.message))continue;throw list.length>1?new Error(f.name+': '+e.message):e;}}
     if(!parts.length){if(near)return null;throw new Error('No points fall inside the area.');}
@@ -15,13 +15,15 @@ const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f o
 const bufs=o=>Object.values(o).filter(v=>v&&v.buffer).map(v=>v.buffer);
 /* A file over the limit was thinned on loading. This reads it once more and keeps every point within a few feet of the curbs found so far,
    and round the things that stand on the ground. */
-async function closer(r,curbs,posts){if(!src)return{};const c=C,b=r.S.b,by=c.info.stride,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny),L=curbs?r.features.filter(f=>f.code==='RCFL'):[];
+async function closer(r,curbs,posts){if(!src)return{};const lim=src.opt.near||8e6,c=C,b=r.S.b,by=c.info.stride,cs=2,nx=Math.ceil((b.x1-b.x0)/cs)+1,ny=Math.ceil((b.y1-b.y0)/cs)+1,m=new Uint8Array(nx*ny),L=curbs?r.features.filter(f=>f.code==='RCFL'):[];
   for(const f of L)for(let i=1;i<f.v.length;i++){const p=f.v[i-1],q=f.v[i],k=Math.ceil(Math.hypot(q.x-p.x,q.y-p.y));for(let s=0;s<=k;s++){const x=Math.floor((p.x+(q.x-p.x)*s/(k||1)-b.x0)/cs),y=Math.floor((p.y+(q.y-p.y)*s/(k||1)-b.y0)/cs);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)if(x+u>=0&&y+v>=0&&x+u<nx&&y+v<ny)m[(y+v)*nx+x+u]=1;}}
   const inC=(X,Y)=>{const x=X-b.x0,y=Y-b.y0;return x>=0&&y>=0&&x<nx*cs&&y<ny*cs&&m[Math.floor(y/cs)*nx+Math.floor(x/cs)]===1;};let n=0;if(L.length)for(let i=0;i<c.n;i++)if(inC(c.x[i],c.y[i]))n++;
-  const U=posts&&r.S.dens*by>=4?Eng.uprights(r.ses,by,Math.min(5e6,7.5e6-n*by)):null,old=src.opt.clip;if(!L.length&&!(U&&U.est))return{};
-  const clip=(E,N)=>{const x=E-c.ox,y=N-c.oy;return(inC(x,y)||U&&U.at(x,y))&&(!old||old.length<3||Load.inside(old,E,N));};
-  const part=(o,f)=>{const k=[];for(let i=0;i<o.n;i++)if(f(o.x[i],o.y[i]))k.push(i);const q={...o,n:k.length};for(const a of['x','y','z','I','C','NR'])q[a]=o[a]&&Float64Array.from(k,i=>o[a][i]);for(const a of['x','y','z'])q[a]=Float32Array.from(q[a]);if(o.rgb){q.rgb=new Uint8Array(k.length*3);k.forEach((p,i)=>{for(let j=0;j<3;j++)q.rgb[i*3+j]=o.rgb[p*3+j];});}return q;};
-  try{const o=await readAll(src.files,{...src.opt,clip,max:8e6,origin:[c.ox,c.oy]},true);if(!o||o.info.full)return{};const p=U&&U.est?part(o,U.at):null;if(p){p.at=U.at;p.cut=U.cut;}return{near:L.length?U?part(o,inC):o:null,nearP:p};}catch(e){say('Reading the file again did not work, going on');return{};}}
+  const U=posts&&r.S.dens*by>=4?Eng.uprights(r.ses,by,Math.min(.62*lim,.94*lim-Math.min(n*by,.4*lim))):null,old=src.opt.clip;if(!L.length&&!(U&&U.est))return{};
+  // along the curbs every point is kept if there is room for them, else every second, third and so on
+  const room=.92*lim-(U?U.est:0),every=Math.max(1,Math.ceil(n*by/room));let turn=0;
+  const clip=(E,N)=>{const x=E-c.ox,y=N-c.oy;if(!(U&&U.at(x,y))&&!(inC(x,y)&&turn++%every===0))return false;return!old||old.length<3||Load.inside(old,E,N);};
+  const part=(o,f)=>{let n=0;const w=new Uint8Array(o.n);for(let i=0;i<o.n;i++)if(f(o.x[i],o.y[i])){w[i]=1;n++;}if(n===o.n)return{...o};const q={...o,n};for(const a of['x','y','z','I','C','NR','rgb'])if(o[a]){const A=o[a],m=a==='rgb'?3:1,B=q[a]=new A.constructor(n*m);for(let i=0,k=0;i<o.n;i++)if(w[i])for(let j=0;j<m;j++)B[k++]=A[i*m+j];}return q;};
+  try{const o=await readAll(src.files,{...src.opt,clip,max:lim,origin:[c.ox,c.oy]},true);if(!o||o.info.full)return{};const p=U&&U.est?part(o,U.at):null;if(p){p.at=U.at;p.cut=U.cut;}return{near:L.length?U?part(o,inC):o:null,nearP:p};}catch(e){say('Reading the file again did not work, going on');return{};}}
 const cmd={
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
@@ -33,7 +35,7 @@ const cmd={
     if(!big||opt.best||opt.groundOnly){
       if(big&&opt.best&&!opt.step&&!opt.groundOnly){go(quick(),{...opt,best:false},true);ses=null;R=null;}Q=null;
       const at=s=>!opt.step||opt.step===s,cu=opt.curbs!==false&&at('curbs'),po=opt.posts!==false&&at('trees');
-      if(opt.best&&!opt.groundOnly&&C.info.stride>1&&(cu||po)){const mine=C,o={...opt,thinBy:C.info.stride};let r=null;if(cu){r=Eng.extract(C,{...o,step:'curbs'},say,ses);ses=r.ses;}const L=r&&r.features;if(po){r=Eng.extract(C,{...o,step:'trees',best:false},say,ses);ses=r.ses;}
+      if(opt.best&&!opt.groundOnly&&C.info.stride>1&&(cu||po)){const mine=C,o={...opt,thinBy:C.info.stride};if(opt.first&&!opt.step&&!big)go(C,{...opt,best:false},true);let r=null;if(cu){r=Eng.extract(C,{...o,step:'curbs'},say,ses);ses=r.ses;}const L=r&&r.features;if(po){r=Eng.extract(C,{...o,step:'trees',best:false},say,ses);ses=r.ses;}
         const got=await closer({...r,features:L||[]},cu,po);if(C!==mine)return;if(cu){ses.near=got.near;delete ses.memo.close;}if(po){ses.nearP=got.nearP;delete ses.memo.poles;delete ses.memo.trees;}}
       go(C,opt);}
     else go(quick(),opt);},
@@ -59,3 +61,4 @@ const cmd={
 };
 return async d=>{try{await cmd[d.m](d);}catch(e){post({m:'error',t:/allocation|memory|invalid array length/i.test(e.message)?'The browser ran out of memory. Load fewer points, or set a smaller area first.':e.message});}};
 }
+if(typeof module!=='undefined')module.exports=CSTPWorker;

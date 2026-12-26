@@ -2,6 +2,15 @@
 
 Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer.
 
+## On a phone or tablet
+
+The page finds out what it runs on. A phone works on 1.5 million points at a time (a tablet 3, a computer 12) and reads the file again, piece by piece, only near curbs, poles and signs. So Best quality still measures those on every point, or as many as fit.
+
+- A first result shows after a short time. **Stop and keep this** ends the work there.
+- The screen stays on while it works, and the time is shown so you can see that it is not stuck.
+- If the phone closes the page for lack of memory, open it again and press **Restore my work**. The limits are then lower: half the points the first time, Quick quality the second. **Back to normal limits** is in Settings.
+- LAS and LAZ need far less room than E57 or text. For large E57 scans use a computer.
+
 ## Use it
 
 1. **Open point cloud**: LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, plain or inside a zip or gz. Pick several tiles at once if you have them.
