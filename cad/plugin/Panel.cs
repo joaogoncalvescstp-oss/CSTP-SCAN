@@ -48,6 +48,8 @@ namespace CstpScan
                 web.CoreWebView2.WebMessageReceived += (s, e) => { if (e.Source.StartsWith("https://" + Site + "/")) Got(e.WebMessageAsJson); };
                 // the panel only ever shows its own page
                 web.CoreWebView2.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Site + "/")) e.Cancel = true; };
+                // the browser part closed itself, nearly always for lack of memory: say so, and bring the page back with lower limits
+                web.CoreWebView2.ProcessFailed += (s, e) => { if (e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return; ready = false; Work.Lost("The panel ran out of memory and was opened again. Press Restore my work in it."); web.CoreWebView2.Reload(); };
                 web.CoreWebView2.NewWindowRequested += (s, e) => e.Handled = true;
                 web.CoreWebView2.Navigate("https://" + Site + "/index.html");
             }
@@ -82,18 +84,28 @@ namespace CstpScan
             try
             {
                 var q = Json.Read<Msg>(json); m = q.m;
-                if (m == "ready") { ready = true; Hello(); var L = later.ToArray(); later.Clear(); foreach (var r in L) Post(r); return; }
+                if (m == "ready") { Work.Off(); ready = true; Hello(); var L = later.ToArray(); later.Clear(); foreach (var r in L) Post(r); return; }
                 if (m == "live") { Plugin.Live(q.on); return; }
+                if (m == "work") { Near(); Work.Page(q, () => Post(new Reply { m = "cmd", name = "stop" })); return; }
                 if (doc == null) { Post(new Reply { m = "drew", error = "Open a drawing first." }); return; }
-                if (m == "draw") Post(Draw.Apply(doc, q));
-                else if (m == "surface") Post(Civil.Here(doc.Database) ? Civil.Surface(doc, q) : new Reply { m = "surface", error = "Surfaces need Civil 3D." });
+                if (m == "draw") { Near(); Work.Begin("Drawing in CAD"); var r = Draw.Apply(doc, q); Work.Over(r.added + " drawn, " + r.removed + " taken out, " + r.kept + " already there."); Post(r); }
+                else if (m == "surface")
+                {
+                    if (!Civil.Here(doc.Database)) { Post(new Reply { m = "surface", error = "Surfaces need Civil 3D." }); return; }
+                    Near(); Work.Begin("Making the surface"); var r = Civil.Surface(doc, q); Work.Over("Surface \"" + r.name + "\" made."); Post(r);
+                }
                 else if (m == "look") Look(doc, q);
                 else if (m == "tell") doc.Editor.WriteMessage("\n" + q.name + "\n");
                 else if (m == "unpick") doc.SendStringToExecute("\x03\x03", true, false, false);
                 else if (m == "pick") { What = q.name; Autodesk.AutoCAD.Internal.Utils.SetFocusToDwgView(); doc.SendStringToExecute("\x03\x03CSTPPICK ", true, false, false); }
             }
-            catch (Exception x) { Post(new Reply { m = m == "surface" ? "surface" : "drew", error = "AutoCAD would not do that: " + x.Message }); }
+            catch (OperationCanceledException) { const string t = "Stopped. The drawing was not changed."; Work.Over(t, false, true); Post(new Reply { m = m == "surface" ? "surface" : "drew", error = t }); }
+            catch (Exception x) { Work.Over("AutoCAD would not do that: " + x.Message, true); Post(new Reply { m = m == "surface" ? "surface" : "drew", error = "AutoCAD would not do that: " + x.Message }); }
         }
+
+        // the progress window opens over AutoCAD, on whichever screen that is
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, int[] r);
+        static void Near() { try { var r = new int[4]; if (GetWindowRect(Acad.MainWindow.Handle, r)) Work.Near = Rectangle.FromLTRB(r[0], r[1], r[2], r[3]); } catch (Exception) { } }
 
         // shows a place in the drawing and marks the item there
         static void Look(Document doc, Msg q)

@@ -1,7 +1,7 @@
 /* The page as a docked panel in AutoCAD or Civil 3D. The plugin in cad/plugin hosts it and draws what it is sent.
    In an ordinary browser there is no host, and nothing here shows or runs. */
 function cadLink(){
-const W=window.chrome&&window.chrome.webview;if(!W)return{on:false,touch(){},pick(){},tool(){}};
+const W=window.chrome&&window.chrome.webview;if(!W)return{on:false,touch(){},pick(){},tool(){},begin(){},work(){},data(){}};
 const C={on:true,civil:false,dwg:null,home:null,map:new Map(),of:new Map(),wait:false,again:false,n:0,gone:0,shown:0,quiet:false,picking:'',force:false};
 const r4=v=>Math.round(v*1e4)/1e4,post=m=>W.postMessage(m),say=(t,bad)=>{const s=$('cadS');s.textContent=t;s.className=bad?'late':'mut';};
 // two 32-bit hashes of the content side by side: the same thing drawn twice is seen as already there
@@ -34,6 +34,22 @@ function surface(){if(!DEM){say('Run Make topo first. The surface is made from t
   $('cadT').disabled=true;say(`Making a surface from ${(pts.length/3).toLocaleString()} ground shots and ${lines.length} breaklines`);post({m:'surface',name:base()+' EG',pts,lines});}
 const grpOf=c=>{const s=ENG.stepOf(c);return s==='curbs'?'curb':s==='surface'?'surface':s==='slopes'?'slope':'';};
 
+/* the progress window: a job is one thing the user asked for. All there is to show goes along each time, so the plugin only has to show it */
+const J={id:0,on:false,title:'',step:'',part:-1,t0:0,ts:0,done:[],d:{},sent:0,k:''},secs=s=>s<9.95?s.toFixed(1)+' s':s<60?Math.floor(s)+' s':Math.floor(s/60)+' min '+Math.floor(s%60)+' s',big=v=>Math.round(v).toLocaleString('en-US');
+const FACT=[['ground','Ground points'],['curbs','Curbs'],['walls','Walls'],['buildings','Buildings'],['poles','Poles and signs'],['trees','Trees'],['contours','Contours']];
+function rows(){const d=J.d,o=[['Scan',base()]];if(d.of)o.push(['Points read',big(d.read)+' of '+big(d.of)]);if(J.k!=='load'&&D){o.push(['Points used',big(D.n)]);if(B)o.push(['Size',big(B.x1-B.x0)+' x '+big(B.y1-B.y0)+' ft']);}for(const[k,n]of FACT)if(d[k]!==undefined)o.push([n,big(d[k])]);return o.map(r=>String(r[0])+'|'+String(r[1]).replace(/\|/g,' '));}
+const report=(on,text,bad)=>{J.sent=Date.now();post({m:'work',job:J.id,on,name:J.title,text,part:J.part,sec:(Date.now()-J.t0)/1000,rows:rows(),done:J.done.slice(-8),stop:!!wk,bad:!!bad});};
+const stepOver=()=>{if(J.step&&J.step!=='Starting')J.done.push(J.step+'|'+secs((Date.now()-J.ts)/1000));J.step='';};
+let jend=0;
+function open2(title,k){J.id++;Object.assign(J,{on:true,title,k,step:'',part:-1,t0:Date.now(),ts:Date.now(),done:[],d:{}});}
+// what was sent to the background thread names the job
+function begin2(d){const o=d.opt||{},title=d.m==='load'?'Opening the scan':d.m==='more'?'Looking for more curbs':o.groundOnly?'Finding the ground':o.step?STEP[o.step]+(o.best?', Best quality':', Quick'):'Make topo, '+(o.best?'Best quality':'Quick');clearTimeout(jend);C.bad='';if(J.on&&J.title===''){J.title=title;J.k=d.m;}else open2(title,d.m);report(true,J.step||'Starting');}
+function work(t,p){if(!t){if(!J.on)return;clearTimeout(jend);
+    // the page is up to date a moment later, and then the result can be told
+    const id=J.id;jend=setTimeout(()=>{if(!J.on||J.id!==id)return;if(!C.bad)stepOver();J.on=false;J.part=-1;if(J.title)report(false,C.bad||(J.k==='load'?D?big(D.n)+' points loaded.':'Stopped.':J.k==='extract'?big(F.length)+' items and '+big(K.length)+' contours.':'Done.'),C.bad);C.bad='';},60);return;}
+  clearTimeout(jend);if(!J.on)open2('','');const q=t!==J.step;if(q){stepOver();J.step=t;J.ts=Date.now();}J.part=p>0?p:-1;if(J.title&&(q||Date.now()-J.sent>150))report(true,t);}
+function data(d){Object.assign(J.d,d);}
+
 let t=0;
 /* called whenever the work changed */
 function touch(){$('cadD').disabled=!F.length||C.wait;$('cadT').disabled=!C.civil||!DEM;if(!$('cadL').checked||C.home==null)return;clearTimeout(t);t=setTimeout(()=>{if($('cadL').checked&&live().length)draw2();},900);}
@@ -51,7 +67,7 @@ function word(k,t){const kind=tool==='pt'?'P':'L';if(k==='code'){const c=STD.cod
 /* the ribbon buttons and typed commands */
 const need=(ok,t)=>{if(!ok)say(t,true);return ok;},OPEN='Open a scan first.',TOPO='Run Make topo first.',live2=()=>{post({m:'live',on:$('cadL').checked});if($('cadL').checked)draw2();};
 const start=k=>{if(!need(D,OPEN)||(k==='trace'||k==='line')&&!need(DEM,TOPO))return;if(rev.state.on)rev.close();if(pho.state.on)pho.close();tab('');C.force=true;setTool(k);};
-const DO={topo(){if(need(D,OPEN))$('run').click();},draw(){draw2();},live(){$('cadL').checked=!$('cadL').checked;live2();},surface(){if(need(C.civil,'Surfaces need Civil 3D.'))surface();},restore(){if(need(C.gone,'Nothing is missing. Press Draw in CAD first if you just erased something.'))draw2(true);},
+const DO={stop(){halt();},topo(){if(need(D,OPEN))$('run').click();},draw(){draw2();},live(){$('cadL').checked=!$('cadL').checked;live2();},surface(){if(need(C.civil,'Surfaces need Civil 3D.'))surface();},restore(){if(need(C.gone,'Nothing is missing. Press Draw in CAD first if you just erased something.'))draw2(true);},
   trace(){start('trace');},line(){start('line');},pt(){start('pt');},inv(){start('inv');},csv(){if(need(F.length,TOPO))$('xcsv').click();},xml(){if(need(F.length,TOPO)){$('xmore').value='xml';$('xmore').dispatchEvent(new Event('change'));}}};
 W.addEventListener('message',e=>{const m=e.data;
   if(m.m==='hello'){C.civil=!!m.civil;const other=C.dwg!=null&&m.name!==C.dwg;C.dwg=m.name||null;$('cadN').textContent=(m.name||'No drawing open')+(m.product?', '+(C.civil?'Civil 3D':m.product):'');for(const i of['cadP','cadF'])$(i).disabled=!C.civil;$('cadC').hidden=C.civil;
@@ -72,4 +88,4 @@ W.addEventListener('message',e=>{const m=e.data;
 $('cad').hidden=false;document.body.classList.add('incad');
 $('cadD').onclick=()=>draw2();$('cadB').onclick=()=>draw2(true);$('cadT').onclick=surface;$('cadL').onchange=live2;for(const i of['cadP','cadF','cadV'])$(i).onchange=()=>{if($('cadL').checked)draw2();};$('cadK').onchange=()=>tool2(tool);
 post({m:'ready'});
-return Object.assign(C,{touch,pick,tool:tool2,items,shots,ground:()=>({...DEM,away})});}
+return Object.assign(C,{touch,pick,tool:tool2,begin:begin2,work,data,items,shots,ground:()=>({...DEM,away})});}

@@ -257,7 +257,7 @@ async function e57(buf,say,start,pt){const U=new Uint8Array(buf),dv=new DataView
       for(let k=0;k<r;k++){if(bad>=0&&g(bad,k)){pt(NaN);continue;}let x,y,z;if(cart){x=g(ix[0],k);y=g(ix[1],k);z=g(ix[2],k);}else{const d=g(sp[0],k),a=g(sp[1],k),e=g(sp[2],k),c=d*Math.cos(e);x=c*Math.cos(a);y=c*Math.sin(a);z=d*Math.sin(e);if(!d){pt(NaN);continue;}}
         if(R){const X=x,Y=y,Z=z;x=R[0]*X+R[1]*Y+R[2]*Z;y=R[3]*X+R[4]*Y+R[5]*Z;z=R[6]*X+R[7]*Y+R[8]*Z;}let I=iI>=0?g(iI,k):0;if(ik)I=(I-i0)*ik;
         if(iC[0]>=0&&iC[1]>=0&&iC[2]>=0)pt(x+T[0],y+T[1],z+T[2],I,(g(iC[0],k)-cs[0][0])*cs[0][1],(g(iC[1],k)-cs[1][0])*cs[1][1],(g(iC[2],k)-cs[2][0])*cs[2][1],iK>=0?g(iK,k):0);else pt(x+T[0],y+T[1],z+T[2],I,0,0,0,iK>=0?g(iK,k):0);}
-      for(const f of fl)if(f.w)f.at=r;got+=r;done+=r;if(!fl.some(f=>f.w)){break;}if(++tick%40===0)say('Reading E57',done/total);}
+      for(const f of fl)if(f.w)f.at=r;got+=r;done+=r;if(!fl.some(f=>f.w)){break;}if(++tick%40===0)say('Reading E57',done/total,{read:done,of:total});}
   }}
 
 /* ---------- PLY and PCD: a table of typed columns ---------- */
@@ -360,10 +360,10 @@ async function las(src,name,o,say){
     c.I[k]=dv.getUint16(p+12,true);c.C[k]=dv.getUint8(p+L.cls)&L.clsMask;const r=dv.getUint8(p+14);c.NR[k]=ext?r>>4:(r>>3)&7;
     if(c.rgb){const a=dv.getUint16(p+L.rgb,true),b=dv.getUint16(p+L.rgb+2,true),d=dv.getUint16(p+L.rgb+4,true);if(rgb8&&(a>255||b>255||d>255)){if(rgb8){for(let q=0;q<k*3;q++)c.rgb[q]>>=8;}rgb8=false;}
       c.rgb[k*3]=rgb8?a:a>>8;c.rgb[k*3+1]=rgb8?b:b>>8;c.rgb[k*3+2]=rgb8?d:d>>8;}};
-  if(!h.compressed){const per=Math.max(1,Math.floor(PIECE/h.recLen));for(let s=0,i=0;s<total&&!full;s+=per){const e=Math.min(total,s+per),dv=new DataView(await buf.slice(h.dataOff+s*h.recLen,h.dataOff+e*h.recLen));say('Reading points',s/total);for(;i<e&&!full;i+=stride)rec(dv,(i-s)*h.recLen);}}
+  if(!h.compressed){const per=Math.max(1,Math.floor(PIECE/h.recLen));for(let s=0,i=0;s<total&&!full;s+=per){const e=Math.min(total,s+per),dv=new DataView(await buf.slice(h.dataOff+s*h.recLen,h.dataOff+e*h.recLen));say('Reading points',s/total,{read:s,of:total});for(;i<e&&!full;i+=stride)rec(dv,(i-s)*h.recLen);}}
   else{say('Starting the LAZ decoder',0);const lp=await getLazPerf(),fp=lp._malloc(buf.size);if(!fp)throw new Error('This LAZ file is too large for the browser. Split it into tiles first.');for(let a=0;a<buf.size;a+=PIECE)lp.HEAPU8.set(new Uint8Array(await buf.slice(a,Math.min(buf.size,a+PIECE))),fp+a);
     const z=new lp.LASZip(),pt=lp._malloc(h.recLen);try{z.open(fp,buf.size);let dv=new DataView(lp.HEAPU8.buffer);
-      for(let i=0;i<total&&!full;i++){z.getPoint(pt);if(i%stride)continue;if(dv.buffer!==lp.HEAPU8.buffer)dv=new DataView(lp.HEAPU8.buffer);rec(dv,pt);if(i%262144<stride)say('Unpacking LAZ',i/total);}}
+      for(let i=0;i<total&&!full;i++){z.getPoint(pt);if(i%stride)continue;if(dv.buffer!==lp.HEAPU8.buffer)dv=new DataView(lp.HEAPU8.buffer);rec(dv,pt);if(i%262144<stride)say('Unpacking LAZ',i/total,{read:i,of:total});}}
     finally{z.delete();lp._free(pt);lp._free(fp);}}
   if(!c.n)throw new Error('No points fall inside the area.');
   finish(c);c.info={name,total,stride,full,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.version,fmt:h.fmt};return c;}
@@ -1410,34 +1410,39 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   for(const s of STEPS)if(want==='all'||want===s)P['best_'+s]=!!P.best;
   if(!ses||ses.c!==c||ses.key!==keyOf(P,'ground')){const old=ses;ses=session(c,P,say);if(old&&want!=='all')ses.opts=old.opts;}
   for(const s of STEPS)if(want!=='all'&&s!==want&&ses.opts[s])Object.assign(P,ses.opts[s]);
+  const got=d=>say('',undefined,d);got({ground:ses.S.ids.length});
   const{b,G,S}=ses,go=s=>want==='all'||s===want||NEEDS[want].includes(s);let F=[],note=[];S.X=null;const kb=keyOf(P,'buildings'),kc=keyOf(P,'curbs'),by=P.thinBy||1,nearP=P.best_trees&&ses.nearP||null,kt=kb+P.poleMinH+(nearP?'n':'');
   const bld=()=>once(ses,'bld',kb,()=>{S.hg=new Float32Array(c.n);S.nb=null;const B=findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);return{B,fac:P.buildings?findFacades(c,b,S,P,B):[]};});
   // only what the drawing tools need: the surface, and where the buildings are
   if(P.groundOnly){bld();S.P=P;const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index});S.tops=f=>L.curbTops(c,S,P,null,f);return{features:[],contours:[],note,stats:{},S,cls:G.cls,ses};}
   if(want==='trees')P.structures=false;if(!go('curbs'))P.curbs=false;if(!go('slopes'))P.breaks=false;if(!go('trees'))P.trees=P.poles=P.wires=false;if(!go('surface'))P.surface=false;if(!go('fences'))P.fences=false;
   if((P.poles||P.posts!==false)&&go('trees')&&S.dens<4&&!(nearP&&S.dens*by>=4))note.push(S.dens*by>=4?'Signs, signals and hydrants were not looked for, because this pass used only 1 of every '+Math.round(by)+' points. Run Trees, poles and wires with Best quality to use all of them.':'This scan is too thin ('+(S.dens*by).toFixed(1)+' ground points per sq ft) to tell signs, signals, light poles and hydrants apart. It needs about 4 or more. Check pole codes with Review codes.');
-  if(P.curbs){if(S.dens<.25)note.push('Ground points are too sparse to trace curbs ('+S.dens.toFixed(2)+' per sq ft).');else{F=copy(once(ses,'edges',kc,()=>findEdges(c,S,P,say)));if(P.best_curbs){bld();F=copy(once(ses,'second',kc+kb,()=>secondLook(c,S,P,F,say)));}if(P.best_curbs&&ses.near)F=copy(once(ses,'close',kc+kb,()=>closeUp(ses.near,S,P,F,say)));if(S.dens<4)note.push('Curbs and walls come from a sparse surface ('+S.dens.toFixed(1)+' ground points per sq ft). Treat their position as approximate and check them.');}}
+  if(P.curbs){if(S.dens<.25)note.push('Ground points are too sparse to trace curbs ('+S.dens.toFixed(2)+' per sq ft).');else{F=copy(once(ses,'edges',kc,()=>findEdges(c,S,P,say)));if(P.best_curbs){bld();F=copy(once(ses,'second',kc+kb,()=>secondLook(c,S,P,F,say)));}if(P.best_curbs&&ses.near)F=copy(once(ses,'close',kc+kb,()=>closeUp(ses.near,S,P,F,say)));if(S.dens<4)note.push('Curbs and walls come from a sparse surface ('+S.dens.toFixed(1)+' ground points per sq ft). Treat their position as approximate and check them.');}
+    got({curbs:F.filter(f=>f.code==='RCFL').length,walls:F.filter(f=>f.code==='TTW').length});}
   if(P.breaks)F=F.concat(findBreaks(c,S,P,say,F));
   const raw=bld();let B=copy(raw.B),fac=[];const nearF=(x,y,d)=>fac.some(({v:[p,q]})=>{const dx=q.x-p.x,dy=q.y-p.y,t=clamp(((x-p.x)*dx+(y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-p.x-t*dx,y-p.y-t*dy)<d;});
   if(P.buildings){fac=copy(raw.fac);B=B.concat(fac);
     // the foot of a wall seen from the street reads as a step in the ground: it is the building, not a curb
     if(fac.length){const w=f=>f.v.filter(v=>nearF(v.x,v.y,1.6)).length>.5*f.v.length,gone=new Set(F.filter(w).map(f=>f.pair).filter(Boolean));F=F.filter(f=>!w(f)&&!(f.pair&&gone.has(f.pair)));}
     if(S.bmask){const inB=S.bmask,nb=S.nb,hit=f=>{let n=0;for(const v of f.v)if(inB.at(v.x,v.y))n++;return n>.5*f.v.length;},nearB=f=>{if(f.grp!=='curb')return false;let n=0;for(const v of f.v)if(nb.at(v.x,v.y)<4)n++;return n>.5*f.v.length;};F=F.filter(f=>!hit(f)&&!nearB(f));const pr={};for(const f of F)if(f.pair)pr[f.pair]=(pr[f.pair]||0)+1;F=F.filter(f=>!f.pair||pr[f.pair]===2);}F=F.concat(B);}
+  if(P.buildings)got({buildings:B.filter(f=>f.code==='BLD').length});
   const gz=(x,y)=>{const z=[];S.idx.each(x,y,Math.max(2.5,2*S.gs),p=>z.push(c.z[p]));return z.length>2?med(z):S.dem.bil(x,y);};
   const{W,poles,chains,posts}=go('trees')?once(ses,'poles',kt,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say),posts=[];
       // what its shape says goes before what its height alone suggested
       for(const o of standing(c,b,S,W,nearP,by,say)){const p=poles.find(p=>hyp(p.x-o.x,p.y-o.y)<2.5);if(p){p.is=o;p.x=o.x;p.y=o.y;}else if(o.H>=P.poleMinH&&/^(ULP|UPP|UTS|UTSL|TFLG)$/.test(o.code))poles.push({x:o.x,y:o.y,H:o.H,cov:.9,wires:0,arm:0,dense:true,is:o});else posts.push(o);}
       const arm=new Uint8Array(c.n);for(const p of poles)if(p.is)for(const i of p.is.L)arm[i]=1;return{W,poles,posts,chains:linkPoles(c,new Index(c,b,4,W.o.filter(i=>!arm[i])),poles,S).chains};}):{W:{o:[]},poles:[],chains:[],posts:[]};
+  if(go('trees'))got({poles:poles.length+posts.length});
   if(P.poles)for(const p of poles){const pw=p.spans>0||p.row,o=p.is,f={kind:'point',code:pw?'UPP':'ULP',x:p.x,y:p.y,z:gz(p.x,p.y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}};
     f.why=p.spans?'Overhead wires run to it':p.row?'Stands in a row at power pole spacing':'A pole with no wires found. The scan does not show its shape well enough to say more';f.alt=pw?['UTPP','ULP','UGP']:['UPP','UTS','UTSL','TFLG','TSGN'];if(!pw&&!o)f.q=Math.min(f.q,.45);
     if(o){f.shape=o.shape;f.info.h=o.H;if(!pw||/^UTS/.test(o.code)&&o.q>.6){f.code=o.code;f.q=clamp(o.q,.1,.95);f.why=o.why;f.alt=o.alt;}}F.push(f);}
   if(P.posts!==false)for(const o of posts)F.push({kind:'point',code:o.code,x:o.x,y:o.y,z:gz(o.x,o.y),grp:'pole',q:clamp(o.q,.1,.95),info:{h:o.H},why:o.why,alt:o.alt,shape:o.shape});
   if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
   if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts)))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
+  if(P.trees)got({trees:F.filter(f=>f.grp==='tree').length});
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
     S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}S.P=P;
-  let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);}}
+  let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);got({contours:K.length});}}
   if(P.best)crossCheck(c,S,P,F,say);
   if(want!=='all'){F=F.filter(f=>stepOf(f.code)===want);note=note.filter(t=>/^(Curbs and walls come|Ground points are too)/.test(t)?want==='curbs':/^(Signs, signals|This scan is too thin)/.test(t)?want==='trees':/no usable intensity/.test(t)?want==='surface':true);}
   for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));
@@ -1512,7 +1517,8 @@ if(typeof module!=='undefined')module.exports=CSTPPano;
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
 const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),QUICK=1500001;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
-const say=(t,p)=>{const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
+// d: numbers to show with it, such as how many curbs were found so far
+const say=(t,p,d)=>{const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p,d});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
 const readAll=async(files,opt,near)=>{const parts=[];const list=[];for(const f of files){say('Opening '+f.name,0);
@@ -1698,9 +1704,9 @@ let send,wk=null;const boot=()=>{wk=null;const go=(post)=>CSTPWorker(post,()=>cr
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
 let pendingMsg=null;
-const busy=(t,p,part)=>{busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
+const busy=(t,p,part)=>{cad.work(t,p);busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
 const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" role="status">${esc(t)}</div>`:'';};
-const fail=t=>{busy();note(t,true);tab('R');};
+const fail=t=>{cad.bad=t;busy();note(t,true);tab('R');};
 const ENG=CSTPEngine();let steps={};
 // points the user has reviewed stay as they are; what a new run finds at the same place is dropped
 const kept=()=>F.filter(f=>f.ok&&f.kind==='point'&&!f.manual);
@@ -1713,7 +1719,8 @@ function stepDone(m){busy();const s=m.step,had=!!DEM;ground(m);snap();const K0=k
   note(`${STEP[s]}: ${N.length} item${N.length===1?'':'s'}.${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
 function on(m){
   if(['cloud','ground','more','error'].includes(m.m)||m.m==='done'&&!m.part)end();
-  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
+  if(m.d&&m.m==='say')cad.data(m.d);
+  if(m.m==='say'){if(m.t)busy(m.t,m.p);}else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
   else if(m.m==='cloud'){busy();D=m.d;B=m.b;org={ox:D.ox,oy:D.oy};if(!keepWork){F=[];K=[];undo=[];redo=[];multi.clear();sel=null;}setTool('sel');const kept=keepWork;keepWork=false;DEM=null;shade=null;hidden=new Set(kept?kept.hidden:[]);steps=kept&&kept.steps||{};tilesReset();$('empty').hidden=true;const i=m.info;
     $('info').innerHTML=`<p><b style="color:var(--ink)">${esc(i.name)}</b><br>${m.n.toLocaleString()} points${i.stride>1?` (every ${i.stride} of ${i.total.toLocaleString()})`:''}<br>${Math.round(B.x1-B.x0)} × ${Math.round(B.y1-B.y0)} ft, ${m.dens.toFixed(1)} points per sq ft<br>${esc(i.crs||'No coordinate system in the file')}<br>${esc(i.xfName)}</p>`;
     const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy],ram=c[0]>380000&&c[0]<720000&&c[1]>60000&&c[1]<300000;
@@ -2147,7 +2154,7 @@ return{pair,measure,redraw2(){if(mark()!==P.stamp&&!rq){P.quiet=true;redraw();}}
 /* The page as a docked panel in AutoCAD or Civil 3D. The plugin in cad/plugin hosts it and draws what it is sent.
    In an ordinary browser there is no host, and nothing here shows or runs. */
 function cadLink(){
-const W=window.chrome&&window.chrome.webview;if(!W)return{on:false,touch(){},pick(){},tool(){}};
+const W=window.chrome&&window.chrome.webview;if(!W)return{on:false,touch(){},pick(){},tool(){},begin(){},work(){},data(){}};
 const C={on:true,civil:false,dwg:null,home:null,map:new Map(),of:new Map(),wait:false,again:false,n:0,gone:0,shown:0,quiet:false,picking:'',force:false};
 const r4=v=>Math.round(v*1e4)/1e4,post=m=>W.postMessage(m),say=(t,bad)=>{const s=$('cadS');s.textContent=t;s.className=bad?'late':'mut';};
 // two 32-bit hashes of the content side by side: the same thing drawn twice is seen as already there
@@ -2180,6 +2187,22 @@ function surface(){if(!DEM){say('Run Make topo first. The surface is made from t
   $('cadT').disabled=true;say(`Making a surface from ${(pts.length/3).toLocaleString()} ground shots and ${lines.length} breaklines`);post({m:'surface',name:base()+' EG',pts,lines});}
 const grpOf=c=>{const s=ENG.stepOf(c);return s==='curbs'?'curb':s==='surface'?'surface':s==='slopes'?'slope':'';};
 
+/* the progress window: a job is one thing the user asked for. All there is to show goes along each time, so the plugin only has to show it */
+const J={id:0,on:false,title:'',step:'',part:-1,t0:0,ts:0,done:[],d:{},sent:0,k:''},secs=s=>s<9.95?s.toFixed(1)+' s':s<60?Math.floor(s)+' s':Math.floor(s/60)+' min '+Math.floor(s%60)+' s',big=v=>Math.round(v).toLocaleString('en-US');
+const FACT=[['ground','Ground points'],['curbs','Curbs'],['walls','Walls'],['buildings','Buildings'],['poles','Poles and signs'],['trees','Trees'],['contours','Contours']];
+function rows(){const d=J.d,o=[['Scan',base()]];if(d.of)o.push(['Points read',big(d.read)+' of '+big(d.of)]);if(J.k!=='load'&&D){o.push(['Points used',big(D.n)]);if(B)o.push(['Size',big(B.x1-B.x0)+' x '+big(B.y1-B.y0)+' ft']);}for(const[k,n]of FACT)if(d[k]!==undefined)o.push([n,big(d[k])]);return o.map(r=>String(r[0])+'|'+String(r[1]).replace(/\|/g,' '));}
+const report=(on,text,bad)=>{J.sent=Date.now();post({m:'work',job:J.id,on,name:J.title,text,part:J.part,sec:(Date.now()-J.t0)/1000,rows:rows(),done:J.done.slice(-8),stop:!!wk,bad:!!bad});};
+const stepOver=()=>{if(J.step&&J.step!=='Starting')J.done.push(J.step+'|'+secs((Date.now()-J.ts)/1000));J.step='';};
+let jend=0;
+function open2(title,k){J.id++;Object.assign(J,{on:true,title,k,step:'',part:-1,t0:Date.now(),ts:Date.now(),done:[],d:{}});}
+// what was sent to the background thread names the job
+function begin2(d){const o=d.opt||{},title=d.m==='load'?'Opening the scan':d.m==='more'?'Looking for more curbs':o.groundOnly?'Finding the ground':o.step?STEP[o.step]+(o.best?', Best quality':', Quick'):'Make topo, '+(o.best?'Best quality':'Quick');clearTimeout(jend);C.bad='';if(J.on&&J.title===''){J.title=title;J.k=d.m;}else open2(title,d.m);report(true,J.step||'Starting');}
+function work(t,p){if(!t){if(!J.on)return;clearTimeout(jend);
+    // the page is up to date a moment later, and then the result can be told
+    const id=J.id;jend=setTimeout(()=>{if(!J.on||J.id!==id)return;if(!C.bad)stepOver();J.on=false;J.part=-1;if(J.title)report(false,C.bad||(J.k==='load'?D?big(D.n)+' points loaded.':'Stopped.':J.k==='extract'?big(F.length)+' items and '+big(K.length)+' contours.':'Done.'),C.bad);C.bad='';},60);return;}
+  clearTimeout(jend);if(!J.on)open2('','');const q=t!==J.step;if(q){stepOver();J.step=t;J.ts=Date.now();}J.part=p>0?p:-1;if(J.title&&(q||Date.now()-J.sent>150))report(true,t);}
+function data(d){Object.assign(J.d,d);}
+
 let t=0;
 /* called whenever the work changed */
 function touch(){$('cadD').disabled=!F.length||C.wait;$('cadT').disabled=!C.civil||!DEM;if(!$('cadL').checked||C.home==null)return;clearTimeout(t);t=setTimeout(()=>{if($('cadL').checked&&live().length)draw2();},900);}
@@ -2197,7 +2220,7 @@ function word(k,t){const kind=tool==='pt'?'P':'L';if(k==='code'){const c=STD.cod
 /* the ribbon buttons and typed commands */
 const need=(ok,t)=>{if(!ok)say(t,true);return ok;},OPEN='Open a scan first.',TOPO='Run Make topo first.',live2=()=>{post({m:'live',on:$('cadL').checked});if($('cadL').checked)draw2();};
 const start=k=>{if(!need(D,OPEN)||(k==='trace'||k==='line')&&!need(DEM,TOPO))return;if(rev.state.on)rev.close();if(pho.state.on)pho.close();tab('');C.force=true;setTool(k);};
-const DO={topo(){if(need(D,OPEN))$('run').click();},draw(){draw2();},live(){$('cadL').checked=!$('cadL').checked;live2();},surface(){if(need(C.civil,'Surfaces need Civil 3D.'))surface();},restore(){if(need(C.gone,'Nothing is missing. Press Draw in CAD first if you just erased something.'))draw2(true);},
+const DO={stop(){halt();},topo(){if(need(D,OPEN))$('run').click();},draw(){draw2();},live(){$('cadL').checked=!$('cadL').checked;live2();},surface(){if(need(C.civil,'Surfaces need Civil 3D.'))surface();},restore(){if(need(C.gone,'Nothing is missing. Press Draw in CAD first if you just erased something.'))draw2(true);},
   trace(){start('trace');},line(){start('line');},pt(){start('pt');},inv(){start('inv');},csv(){if(need(F.length,TOPO))$('xcsv').click();},xml(){if(need(F.length,TOPO)){$('xmore').value='xml';$('xmore').dispatchEvent(new Event('change'));}}};
 W.addEventListener('message',e=>{const m=e.data;
   if(m.m==='hello'){C.civil=!!m.civil;const other=C.dwg!=null&&m.name!==C.dwg;C.dwg=m.name||null;$('cadN').textContent=(m.name||'No drawing open')+(m.product?', '+(C.civil?'Civil 3D':m.product):'');for(const i of['cadP','cadF'])$(i).disabled=!C.civil;$('cadC').hidden=C.civil;
@@ -2218,7 +2241,7 @@ W.addEventListener('message',e=>{const m=e.data;
 $('cad').hidden=false;document.body.classList.add('incad');
 $('cadD').onclick=()=>draw2();$('cadB').onclick=()=>draw2(true);$('cadT').onclick=surface;$('cadL').onchange=live2;for(const i of['cadP','cadF','cadV'])$(i).onchange=()=>{if($('cadL').checked)draw2();};$('cadK').onchange=()=>tool2(tool);
 post({m:'ready'});
-return Object.assign(C,{touch,pick,tool:tool2,items,shots,ground:()=>({...DEM,away})});}
+return Object.assign(C,{touch,pick,tool:tool2,begin:begin2,work,data,items,shots,ground:()=>({...DEM,away})});}
 
 /* What this device can take. A phone browser closes a page that asks for too much memory, without a word, so phones and tablets get
    smaller bites: fewer points at once, and only the ground near curbs and poles read again in full. */
@@ -2237,7 +2260,7 @@ $('devB').onclick=()=>{DEV.light=0;DEV.set('cstp-light',null);$('qual').value='b
 
 /* ---------- while it works ---------- */
 let job=null,after='',lock=null,tick=0;
-function begin(d){if(!['load','extract','more'].includes(d.m))return;job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
+function begin(d){if(!['load','extract','more'].includes(d.m))return;cad.begin(d);job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
 function end(){job=null;DEV.set('cstp-run',null);}
 // a page that is refreshed says so and is not one that was shut down; on a phone a long wait before the refresh counts as stuck
 addEventListener('pagehide',()=>{if(job&&(DEV.kind==='pc'||Date.now()-job.t<45000))DEV.set('cstp-run',null);});
@@ -2254,7 +2277,7 @@ function noRoom(){const low=DEV.light>=2;DEV.light=Math.min(2,DEV.light+1);DEV.s
 /* files that have to be held whole */
 function tooBig(L){if(DEV.kind==='pc')return true;const f=[...L].find(f=>f.size>(/\.las$/i.test(f.name)?4e9:DEV.kind==='phone'?250e6:600e6));return!f||confirm(`${f.name} is ${Math.round(f.size/1e6)} MB, which is a lot for a ${DEV.name}. It may run out of memory. A computer, or smaller LAZ tiles, will work better. Try anyway?`);}
 
-const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){}};
+const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){},begin(){},work(){},data(){}};
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting

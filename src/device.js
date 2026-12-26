@@ -15,7 +15,7 @@ $('devB').onclick=()=>{DEV.light=0;DEV.set('cstp-light',null);$('qual').value='b
 
 /* ---------- while it works ---------- */
 let job=null,after='',lock=null,tick=0;
-function begin(d){if(!['load','extract','more'].includes(d.m))return;job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
+function begin(d){if(!['load','extract','more'].includes(d.m))return;cad.begin(d);job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
 function end(){job=null;DEV.set('cstp-run',null);}
 // a page that is refreshed says so and is not one that was shut down; on a phone a long wait before the refresh counts as stuck
 addEventListener('pagehide',()=>{if(job&&(DEV.kind==='pc'||Date.now()-job.t<45000))DEV.set('cstp-run',null);});

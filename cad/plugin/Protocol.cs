@@ -25,7 +25,7 @@ namespace CstpScan
     [DataContract]
     public class Msg
     {
-        [DataMember] public string m, set, name;
+        [DataMember] public string m, set, name, text;
         [DataMember] public Item[] items;
         [DataMember] public Layer[] layers;
         [DataMember] public BlockDef[] blocks;
@@ -34,6 +34,11 @@ namespace CstpScan
         [DataMember] public string[] hs;
         [DataMember] public double[] pts;
         [DataMember] public double[][] lines;
+        // what the page is doing, for the progress window
+        [DataMember] public int job;
+        [DataMember] public bool bad, stop;
+        [DataMember] public double part, sec;
+        [DataMember] public string[] rows, done;
     }
 
     [DataContract]

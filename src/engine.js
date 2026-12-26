@@ -654,34 +654,39 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   for(const s of STEPS)if(want==='all'||want===s)P['best_'+s]=!!P.best;
   if(!ses||ses.c!==c||ses.key!==keyOf(P,'ground')){const old=ses;ses=session(c,P,say);if(old&&want!=='all')ses.opts=old.opts;}
   for(const s of STEPS)if(want!=='all'&&s!==want&&ses.opts[s])Object.assign(P,ses.opts[s]);
+  const got=d=>say('',undefined,d);got({ground:ses.S.ids.length});
   const{b,G,S}=ses,go=s=>want==='all'||s===want||NEEDS[want].includes(s);let F=[],note=[];S.X=null;const kb=keyOf(P,'buildings'),kc=keyOf(P,'curbs'),by=P.thinBy||1,nearP=P.best_trees&&ses.nearP||null,kt=kb+P.poleMinH+(nearP?'n':'');
   const bld=()=>once(ses,'bld',kb,()=>{S.hg=new Float32Array(c.n);S.nb=null;const B=findBuildings(c,b,S,P,say);if(S.bmask)S.nb=distTo(S.bmask,i=>S.bmask.v[i]>0);return{B,fac:P.buildings?findFacades(c,b,S,P,B):[]};});
   // only what the drawing tools need: the surface, and where the buildings are
   if(P.groundOnly){bld();S.P=P;const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index});S.tops=f=>L.curbTops(c,S,P,null,f);return{features:[],contours:[],note,stats:{},S,cls:G.cls,ses};}
   if(want==='trees')P.structures=false;if(!go('curbs'))P.curbs=false;if(!go('slopes'))P.breaks=false;if(!go('trees'))P.trees=P.poles=P.wires=false;if(!go('surface'))P.surface=false;if(!go('fences'))P.fences=false;
   if((P.poles||P.posts!==false)&&go('trees')&&S.dens<4&&!(nearP&&S.dens*by>=4))note.push(S.dens*by>=4?'Signs, signals and hydrants were not looked for, because this pass used only 1 of every '+Math.round(by)+' points. Run Trees, poles and wires with Best quality to use all of them.':'This scan is too thin ('+(S.dens*by).toFixed(1)+' ground points per sq ft) to tell signs, signals, light poles and hydrants apart. It needs about 4 or more. Check pole codes with Review codes.');
-  if(P.curbs){if(S.dens<.25)note.push('Ground points are too sparse to trace curbs ('+S.dens.toFixed(2)+' per sq ft).');else{F=copy(once(ses,'edges',kc,()=>findEdges(c,S,P,say)));if(P.best_curbs){bld();F=copy(once(ses,'second',kc+kb,()=>secondLook(c,S,P,F,say)));}if(P.best_curbs&&ses.near)F=copy(once(ses,'close',kc+kb,()=>closeUp(ses.near,S,P,F,say)));if(S.dens<4)note.push('Curbs and walls come from a sparse surface ('+S.dens.toFixed(1)+' ground points per sq ft). Treat their position as approximate and check them.');}}
+  if(P.curbs){if(S.dens<.25)note.push('Ground points are too sparse to trace curbs ('+S.dens.toFixed(2)+' per sq ft).');else{F=copy(once(ses,'edges',kc,()=>findEdges(c,S,P,say)));if(P.best_curbs){bld();F=copy(once(ses,'second',kc+kb,()=>secondLook(c,S,P,F,say)));}if(P.best_curbs&&ses.near)F=copy(once(ses,'close',kc+kb,()=>closeUp(ses.near,S,P,F,say)));if(S.dens<4)note.push('Curbs and walls come from a sparse surface ('+S.dens.toFixed(1)+' ground points per sq ft). Treat their position as approximate and check them.');}
+    got({curbs:F.filter(f=>f.code==='RCFL').length,walls:F.filter(f=>f.code==='TTW').length});}
   if(P.breaks)F=F.concat(findBreaks(c,S,P,say,F));
   const raw=bld();let B=copy(raw.B),fac=[];const nearF=(x,y,d)=>fac.some(({v:[p,q]})=>{const dx=q.x-p.x,dy=q.y-p.y,t=clamp(((x-p.x)*dx+(y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-p.x-t*dx,y-p.y-t*dy)<d;});
   if(P.buildings){fac=copy(raw.fac);B=B.concat(fac);
     // the foot of a wall seen from the street reads as a step in the ground: it is the building, not a curb
     if(fac.length){const w=f=>f.v.filter(v=>nearF(v.x,v.y,1.6)).length>.5*f.v.length,gone=new Set(F.filter(w).map(f=>f.pair).filter(Boolean));F=F.filter(f=>!w(f)&&!(f.pair&&gone.has(f.pair)));}
     if(S.bmask){const inB=S.bmask,nb=S.nb,hit=f=>{let n=0;for(const v of f.v)if(inB.at(v.x,v.y))n++;return n>.5*f.v.length;},nearB=f=>{if(f.grp!=='curb')return false;let n=0;for(const v of f.v)if(nb.at(v.x,v.y)<4)n++;return n>.5*f.v.length;};F=F.filter(f=>!hit(f)&&!nearB(f));const pr={};for(const f of F)if(f.pair)pr[f.pair]=(pr[f.pair]||0)+1;F=F.filter(f=>!f.pair||pr[f.pair]===2);}F=F.concat(B);}
+  if(P.buildings)got({buildings:B.filter(f=>f.code==='BLD').length});
   const gz=(x,y)=>{const z=[];S.idx.each(x,y,Math.max(2.5,2*S.gs),p=>z.push(c.z[p]));return z.length>2?med(z):S.dem.bil(x,y);};
   const{W,poles,chains,posts}=go('trees')?once(ses,'poles',kt,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say),posts=[];
       // what its shape says goes before what its height alone suggested
       for(const o of standing(c,b,S,W,nearP,by,say)){const p=poles.find(p=>hyp(p.x-o.x,p.y-o.y)<2.5);if(p){p.is=o;p.x=o.x;p.y=o.y;}else if(o.H>=P.poleMinH&&/^(ULP|UPP|UTS|UTSL|TFLG)$/.test(o.code))poles.push({x:o.x,y:o.y,H:o.H,cov:.9,wires:0,arm:0,dense:true,is:o});else posts.push(o);}
       const arm=new Uint8Array(c.n);for(const p of poles)if(p.is)for(const i of p.is.L)arm[i]=1;return{W,poles,posts,chains:linkPoles(c,new Index(c,b,4,W.o.filter(i=>!arm[i])),poles,S).chains};}):{W:{o:[]},poles:[],chains:[],posts:[]};
+  if(go('trees'))got({poles:poles.length+posts.length});
   if(P.poles)for(const p of poles){const pw=p.spans>0||p.row,o=p.is,f={kind:'point',code:pw?'UPP':'ULP',x:p.x,y:p.y,z:gz(p.x,p.y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}};
     f.why=p.spans?'Overhead wires run to it':p.row?'Stands in a row at power pole spacing':'A pole with no wires found. The scan does not show its shape well enough to say more';f.alt=pw?['UTPP','ULP','UGP']:['UPP','UTS','UTSL','TFLG','TSGN'];if(!pw&&!o)f.q=Math.min(f.q,.45);
     if(o){f.shape=o.shape;f.info.h=o.H;if(!pw||/^UTS/.test(o.code)&&o.q>.6){f.code=o.code;f.q=clamp(o.q,.1,.95);f.why=o.why;f.alt=o.alt;}}F.push(f);}
   if(P.posts!==false)for(const o of posts)F.push({kind:'point',code:o.code,x:o.x,y:o.y,z:gz(o.x,o.y),grp:'pole',q:clamp(o.q,.1,.95),info:{h:o.H},why:o.why,alt:o.alt,shape:o.shape});
   if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
   if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts)))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
+  if(P.trees)got({trees:F.filter(f=>f.grp==='tree').length});
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
     S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}S.P=P;
-  let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);}}
+  let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);got({contours:K.length});}}
   if(P.best)crossCheck(c,S,P,F,say);
   if(want!=='all'){F=F.filter(f=>stepOf(f.code)===want);note=note.filter(t=>/^(Curbs and walls come|Ground points are too)/.test(t)?want==='curbs':/^(Signs, signals|This scan is too thin)/.test(t)?want==='trees':/no usable intensity/.test(t)?want==='surface':true);}
   for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));

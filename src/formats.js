@@ -55,7 +55,7 @@ async function e57(buf,say,start,pt){const U=new Uint8Array(buf),dv=new DataView
       for(let k=0;k<r;k++){if(bad>=0&&g(bad,k)){pt(NaN);continue;}let x,y,z;if(cart){x=g(ix[0],k);y=g(ix[1],k);z=g(ix[2],k);}else{const d=g(sp[0],k),a=g(sp[1],k),e=g(sp[2],k),c=d*Math.cos(e);x=c*Math.cos(a);y=c*Math.sin(a);z=d*Math.sin(e);if(!d){pt(NaN);continue;}}
         if(R){const X=x,Y=y,Z=z;x=R[0]*X+R[1]*Y+R[2]*Z;y=R[3]*X+R[4]*Y+R[5]*Z;z=R[6]*X+R[7]*Y+R[8]*Z;}let I=iI>=0?g(iI,k):0;if(ik)I=(I-i0)*ik;
         if(iC[0]>=0&&iC[1]>=0&&iC[2]>=0)pt(x+T[0],y+T[1],z+T[2],I,(g(iC[0],k)-cs[0][0])*cs[0][1],(g(iC[1],k)-cs[1][0])*cs[1][1],(g(iC[2],k)-cs[2][0])*cs[2][1],iK>=0?g(iK,k):0);else pt(x+T[0],y+T[1],z+T[2],I,0,0,0,iK>=0?g(iK,k):0);}
-      for(const f of fl)if(f.w)f.at=r;got+=r;done+=r;if(!fl.some(f=>f.w)){break;}if(++tick%40===0)say('Reading E57',done/total);}
+      for(const f of fl)if(f.w)f.at=r;got+=r;done+=r;if(!fl.some(f=>f.w)){break;}if(++tick%40===0)say('Reading E57',done/total,{read:done,of:total});}
   }}
 
 /* ---------- PLY and PCD: a table of typed columns ---------- */

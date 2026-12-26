@@ -11,9 +11,9 @@ let send,wk=null;const boot=()=>{wk=null;const go=(post)=>CSTPWorker(post,()=>cr
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
 let pendingMsg=null;
-const busy=(t,p,part)=>{busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
+const busy=(t,p,part)=>{cad.work(t,p);busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
 const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" role="status">${esc(t)}</div>`:'';};
-const fail=t=>{busy();note(t,true);tab('R');};
+const fail=t=>{cad.bad=t;busy();note(t,true);tab('R');};
 const ENG=CSTPEngine();let steps={};
 // points the user has reviewed stay as they are; what a new run finds at the same place is dropped
 const kept=()=>F.filter(f=>f.ok&&f.kind==='point'&&!f.manual);
@@ -26,7 +26,8 @@ function stepDone(m){busy();const s=m.step,had=!!DEM;ground(m);snap();const K0=k
   note(`${STEP[s]}: ${N.length} item${N.length===1?'':'s'}.${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
 function on(m){
   if(['cloud','ground','more','error'].includes(m.m)||m.m==='done'&&!m.part)end();
-  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
+  if(m.d&&m.m==='say')cad.data(m.d);
+  if(m.m==='say'){if(m.t)busy(m.t,m.p);}else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
   else if(m.m==='cloud'){busy();D=m.d;B=m.b;org={ox:D.ox,oy:D.oy};if(!keepWork){F=[];K=[];undo=[];redo=[];multi.clear();sel=null;}setTool('sel');const kept=keepWork;keepWork=false;DEM=null;shade=null;hidden=new Set(kept?kept.hidden:[]);steps=kept&&kept.steps||{};tilesReset();$('empty').hidden=true;const i=m.info;
     $('info').innerHTML=`<p><b style="color:var(--ink)">${esc(i.name)}</b><br>${m.n.toLocaleString()} points${i.stride>1?` (every ${i.stride} of ${i.total.toLocaleString()})`:''}<br>${Math.round(B.x1-B.x0)} × ${Math.round(B.y1-B.y0)} ft, ${m.dens.toFixed(1)} points per sq ft<br>${esc(i.crs||'No coordinate system in the file')}<br>${esc(i.xfName)}</p>`;
     const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy],ram=c[0]>380000&&c[0]<720000&&c[1]>60000&&c[1]<300000;
@@ -276,7 +277,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@PHOTO@@*/
 /*@@CAD@@*/
 /*@@DEVICE@@*/
-const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){}};
+const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){},begin(){},work(){},data(){}};
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting

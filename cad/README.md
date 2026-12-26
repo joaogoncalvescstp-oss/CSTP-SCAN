@@ -4,7 +4,7 @@ A docked panel in Civil 3D (or AutoCAD) that opens the point cloud, makes the to
 
 ## Install
 
-1. Download [CSTP-Scan-CAD-1.1.1.zip](CSTP-Scan-CAD-1.1.1.zip) and unzip it to any folder.
+1. Download [CSTP-Scan-CAD-1.2.0.zip](CSTP-Scan-CAD-1.2.0.zip) and unzip it to any folder.
 2. Close Civil 3D.
 3. Double-click `Install.cmd`.
 4. Start Civil 3D, open your drawing (start from the city template so its description keys and linetypes are there), and type `CSTPSCAN`.
@@ -37,6 +37,17 @@ The **CSTP Scan** ribbon tab has a button for each command. The icons follow the
 
 While you draw a line, the command line also takes `Code`, `cuRve`, `cLose` and `Undo`. Placing points takes `Code`.
 
+## Progress window
+
+A small window opens over the drawing when something takes longer than about a second: opening a scan, Make topo, drawing in CAD or making a surface.
+
+![The progress window, with made-up numbers](progress.png)
+
+- The bar shows how far the current step is. It moves back and forth when a step cannot tell.
+- Below it: points read, ground points, and the curbs, buildings, poles and trees found so far, or how many objects are drawn and on which layer. Then the steps already done and how long each took.
+- **Stop** ends the work. A stopped topo keeps what the panel already had. A stopped drawing or surface leaves the drawing as it was.
+- Move it where you like. The X hides it for this job only. It closes by itself a few seconds after the end.
+
 ## What it draws
 
 | In the panel | In the drawing |
@@ -60,6 +71,7 @@ The scan itself is opened in the panel, from LAS, LAZ, E57 and the other formats
     node cad/icons/make.js cad/ribbon.png            # draws the icons again, only after a change
     python3 cad/pack.py                              # builds all three versions, zips to cad/  
     node test/cad.js cloud.laz outdir                # the panel, with a stand-in for AutoCAD
+    dotnet build cad/window -c Release               # the progress window alone, on made-up work: run window.exe
     dotnet run --project cad/test -- outdir/msgs.json   # the plugin's own code on those messages
     python cad/test/surface.py outdir/surf.json      # how close the surface is to the ground
 

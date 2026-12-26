@@ -25,8 +25,11 @@ namespace CstpScan
                 var live = rows.ToDictionary(e => e.Key, e => e.Value.Any(h => Find(db, h) != ObjectId.Null));
                 var plan = Plan.Make(live, q.items ?? new Item[0], q.again);
 
+                var total = plan.Erase.Count + plan.Create.Count; var at = 0; var layer = "";
+                Func<string[]> data = () => new[] { "Drawn|" + r.added.ToString("N0") + " of " + plan.Create.Count.ToString("N0"), "Taken out|" + r.removed.ToString("N0"), "Already there|" + plan.Kept.ToString("N0"), "Layer|" + layer };
                 foreach (var h in plan.Erase)
                 {
+                    Work.Say("Taking out what changed", at++, total, data);
                     foreach (var s in rows[h])
                     {
                         var id = Find(db, s); if (id == ObjectId.Null) continue;
@@ -37,16 +40,18 @@ namespace CstpScan
                     rows.Remove(h);
                 }
 
-                Layers(db, tr, q.layers); Blocks(db, tr, q.blocks);
+                Work.Say("Setting up layers and symbols", 0, 0, data); Layers(db, tr, q.layers); Blocks(db, tr, q.blocks);
                 var space = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
                 foreach (var i in plan.Create)
                 {
+                    layer = i.l; Work.Say(i.k == "C" ? "Drawing contours" : i.k == "P" ? "Placing points" : "Drawing lines", at++, total, data);
                     var made = Make(db, tr, space, i, q, civil);
                     var hs = new List<string>();
                     foreach (var id in made) { Tag(tr, id, q.set, i); hs.Add(id.Handle.ToString()); }
                     if (hs.Count > 0) { rows[i.h] = hs.ToArray(); r.added++; }
                 }
                 r.kept = plan.Kept; r.hs = plan.Gone.ToArray();
+                layer = ""; Work.Say("Saving to the drawing", 0, 0, () => data().Take(3).ToArray()); Work.Last("Saving to the drawing");
                 WriteLedger(db, tr, key, rows);
                 tr.Commit();
             }

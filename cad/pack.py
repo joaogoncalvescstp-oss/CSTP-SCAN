@@ -1,7 +1,7 @@
 """Build the plugin for every AutoCAD generation and zip it with the page: python3 cad/pack.py -> cad/out/"""
 import os, re, shutil, subprocess, sys, zipfile
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(H); OUT = os.path.join(H, 'out')
-V = '1.1.1'
+V = '1.2.0'
 # folder, build, first and last release: 2021 to 2024, 2025 and 2026, 2027
 SETS = [('2021-2024', 'net48', 'R24.0', 'R24.3'), ('2025-2026', 'net8.0-windows', 'R25.0', 'R25.1'), ('2027', 'net10.0-windows', 'R26.0', 'R26.0')]
 subprocess.run([sys.executable, os.path.join(R, 'tools/build.py')], check=True)
