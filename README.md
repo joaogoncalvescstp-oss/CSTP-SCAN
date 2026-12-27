@@ -2,6 +2,10 @@
 
 Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer.
 
+## Inside Civil 3D
+
+A docked panel does the same work in Civil 3D and draws straight into the open drawing. See [cad/README.md](cad/README.md).
+
 ## On a phone or tablet
 
 The page finds out what it runs on. A phone works on 1.5 million points at a time (a tablet 3, a computer 12) and reads the file again, piece by piece, only near curbs, poles and signs. So Best quality still measures those on every point, or as many as fit.

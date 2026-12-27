@@ -1,7 +1,7 @@
 /* What this device can take. A phone browser closes a page that asks for too much memory, without a word, so phones and tablets get
    smaller bites: fewer points at once, and only the ground near curbs and poles read again in full. */
 const DEV=(()=>{const n=navigator,q=s=>matchMedia(s).matches,ask=new URLSearchParams(location.search).get('device'),touch=n.maxTouchPoints>0&&q('(pointer:coarse)'),mem=n.deviceMemory||0,
-  kind=['phone','tablet','pc'].includes(ask)?ask:(touch||n.userAgentData&&n.userAgentData.mobile)&&Math.min(screen.width,screen.height)<=600?'phone':touch?'tablet':'pc',
+  kind=['phone','tablet','pc'].includes(ask)?ask:window.chrome&&chrome.webview?'pc':(touch||n.userAgentData&&n.userAgentData.mobile)&&Math.min(screen.width,screen.height)<=600?'phone':touch?'tablet':'pc',
   get=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(_){return null;}},set=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(_){}};
   const D={kind,mem,get,set,light:Math.min(2,get('cstp-light')||0),was:null,name:{phone:'phone',tablet:'tablet',pc:'computer'}[kind]};
   // the mark is still there only when the page was closed in the middle of the work
@@ -15,7 +15,7 @@ $('devB').onclick=()=>{DEV.light=0;DEV.set('cstp-light',null);$('qual').value='b
 
 /* ---------- while it works ---------- */
 let job=null,after='',lock=null,tick=0;
-function begin(d){if(!['load','extract','more'].includes(d.m))return;job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
+function begin(d){if(!['load','extract','more'].includes(d.m))return;cad.begin(d);job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
 function end(){job=null;DEV.set('cstp-run',null);}
 // a page that is refreshed says so and is not one that was shut down; on a phone a long wait before the refresh counts as stuck
 addEventListener('pagehide',()=>{if(job&&(DEV.kind==='pc'||Date.now()-job.t<45000))DEV.set('cstp-run',null);});

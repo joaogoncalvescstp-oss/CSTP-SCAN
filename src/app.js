@@ -11,9 +11,9 @@ let send,wk=null;const boot=()=>{wk=null;const go=(post)=>CSTPWorker(post,()=>cr
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
 let pendingMsg=null;
-const busy=(t,p,part)=>{busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
+const busy=(t,p,part)=>{cad.work(t,p);busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
 const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" role="status">${esc(t)}</div>`:'';};
-const fail=t=>{busy();note(t,true);tab('R');};
+const fail=t=>{cad.bad=t;busy();note(t,true);tab('R');};
 const ENG=CSTPEngine();let steps={};
 // points the user has reviewed stay as they are; what a new run finds at the same place is dropped
 const kept=()=>F.filter(f=>f.ok&&f.kind==='point'&&!f.manual);
@@ -29,7 +29,8 @@ function stepDone(m){busy();const s=m.step,part=CAT[m.tag]&&CAT[m.tag].sub?CAT[m
   const cn=part&&part.key==='contours'?K.length:N.length;note(`${part?part.name:STEP[s]}: ${cn} item${cn===1?'':'s'}.${blockSay(m)}${late.length?' Run again when you are ready: '+late.map(k=>STEP[k].toLowerCase()).join(', ')+'. They used the earlier result.':''} ${m.note.join(' ')}`);stepsUp();changed();inspect();cv.focus({preventScroll:true});}
 function on(m){
   if(['cloud','ground','more','error'].includes(m.m)||m.m==='done'&&!m.part)end();
-  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
+  if(m.d&&m.m==='say')cad.data(m.d);
+  if(m.m==='say'){if(m.t)busy(m.t,m.p);}else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
   else if(m.m==='cloud'){busy();D=m.d;B=m.b;org={ox:D.ox,oy:D.oy};if(!keepWork){F=[];K=[];undo=[];redo=[];multi.clear();sel=null;}setTool('sel');const kept=keepWork;keepWork=false;DEM=null;shade=null;hidden=new Set(kept?kept.hidden:[]);steps=kept&&kept.steps||{};tilesReset();$('empty').hidden=true;const i=m.info;
     $('info').innerHTML=`<p><b style="color:var(--ink)">${esc(i.name)}</b><br>${m.n.toLocaleString()} points${i.stride>1?` (every ${i.stride} of ${i.total.toLocaleString()})`:''}<br>${Math.round(B.x1-B.x0)} × ${Math.round(B.y1-B.y0)} ft, ${m.dens.toFixed(1)} points per sq ft<br>${esc(i.crs||'No coordinate system in the file')}<br>${esc(i.xfName)}${i.scheme?'<br>Labels used: '+esc(Object.values(i.scheme).join(', ').toLowerCase()):i.scheme===0?'<br>The labels in this file were not used, because nothing says what they mean. Open the list of class names together with the scan.':''}</p>`;
     const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy],ram=c[0]>380000&&c[0]<720000&&c[1]>60000&&c[1]<300000;
@@ -212,7 +213,7 @@ addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEven
 
 /* ---------- drawing tools ---------- */
 const lastCode={L:'RWLK',P:'MISC'};
-function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
+function setTool(t){tool=t;draft=null;tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();cad.tool(t);}
 function $$tool(t){if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM)note('Run Make topo first. New lines take their elevation from the ground it finds.');setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{$$tool(b.dataset.tool);cv.focus();});
 const cancel=()=>setTool('sel');
@@ -261,12 +262,12 @@ let weakI=0;$('weak').onclick=()=>{const L=F.filter(f=>f.on&&!f.manual&&!f.force
 // things that disagree with each other, one entry for each curb or item
 const checks=()=>{const s=new Set();return F.filter(f=>{if(!f.check||f.manual)return false;const k=f.pair||f;if(s.has(k))return false;s.add(k);return true;});};let checkI=0;
 $('check').onclick=()=>{const L=checks();if(!L.length)return;const at=sel?L.findIndex(f=>f===sel||f.pair&&f.pair===sel.pair):-1;sel=L[at>=0?(at+1)%L.length:checkI++%L.length];multi.clear();goTo(sel.kind==='line'?sel.v[sel.v.length>>1]:sel);inspect();draw();};
-function lists(){rev.refresh();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+function lists(){rev.refresh();cad.touch();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   if(!ks.length&&!K.length){$('lays').textContent='Layers show here after Make topo.';return;}
   const row=(k,c,t,l,m)=>`<label class="lay"><input type="checkbox" data-l="${k}" ${hidden.has(k)?'':'checked'}><i style="background:${c}"></i><div><b>${t}</b><span>${l}</span></div><em>${m}</em></label>`;
   $('lays').className='';$('lays').innerHTML=ks.map(k=>row(k,colorOf(n[k][2]),`${k} · ${esc((STD.codes[k]||{n:k}).n)}`,X.layerOf(n[k][2]),n[k][1]===n[k][0]?n[k][0]:n[k][1]+' of '+n[k][0])).join('')+(K.length?row('contour','#d98e5a','Contours','C-SURF-EG-MAJR, C-SURF-EG-MINR',K.length):'')+'<p class="mut" style="margin-top:6px">Unticked layers are hidden and left out of the export.</p>';
-  $('lays').querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{i.checked?hidden.delete(i.dataset.l):hidden.add(i.dataset.l);draw();});}
-function inspect(){const s=$('insp');s.hidden=!sel&&!multi.size;document.querySelector('[data-t=R]').textContent=sel?'Item: '+sel.code:multi.size?multi.size+' items':'Layers';
+  $('lays').querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{i.checked?hidden.delete(i.dataset.l):hidden.add(i.dataset.l);draw();cad.touch();});}
+function inspect(){cad.pick();const s=$('insp');s.hidden=!sel&&!multi.size;document.querySelector('[data-t=R]').textContent=sel?'Item: '+sel.code:multi.size?multi.size+' items':'Layers';
   if(!sel&&multi.size){$('R').scrollTop=0;const n={};for(const f of multi)n[f.code]=(n[f.code]||0)+1;s.innerHTML=`<h2>${multi.size} items selected</h2><p class="mut">${Object.keys(n).sort().map(k=>esc(k)+' '+n[k]).join(', ')}</p><div class="g2"><button id="mi">Include</button><button id="mo">Leave out</button><button id="md">Delete</button><button id="mc">Clear</button></div>`;const set=v=>{snap();for(const f of multi){f.on=v;f.forced=true;}changed();};$('mi').onclick=()=>set(true);$('mo').onclick=()=>set(false);$('md').onclick=del;$('mc').onclick=()=>{multi.clear();inspect();draw();};return;}
   if(!sel)return;$('R').scrollTop=0;const f=sel,i=f.info||{},k=f.kind==='line'?'L':'P',c=STD.codes[f.code]||{},R=[];const add=(a,b)=>R.push(`<div class="row" style="margin:3px 0"><span class="mut">${a}</span><span style="text-align:right">${b}</span></div>`);
   if(!f.manual)add('Confidence',Math.round(f.q*100)+'%');if(f.traced)add('Source','Traced from your clicks');if(k==='P')add('Elevation',f.z.toFixed(2));if(i.h)add(['curb','wall'].includes(f.grp)?'Face height':'Height',i.h.toFixed(['curb','wall'].includes(f.grp)?2:0)+' ft');if(i.dbh)add('Trunk',i.dbh.toFixed(1)+' in');if(i.crown)add('Crown',i.crown.toFixed(0)+' ft');if(i.len)add('Length',i.len.toFixed(0)+' ft');if(i.w)add('Width',i.w.toFixed(1)+' ft');if(i.paint)add('Paint',i.paint);if(i.gap>5)add('Longest gap bridged',i.gap.toFixed(0)+' ft');if(i.area)add('Area',i.area.toFixed(0)+' sq ft');if(k==='L')add('Shots',f.v.length);
@@ -295,8 +296,9 @@ $('xmore').onchange=e=>{const m=MORE[e.target.value];e.target.value='';if(!m)ret
 const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select[id]')].map(e=>e.id).concat('minq','qual','cat');
 /*@@REVIEW@@*/
 /*@@PHOTO@@*/
+/*@@CAD@@*/
 /*@@DEVICE@@*/
-const rev=reviewTool(),pho=photoTool();
+const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){},begin(){},work(){},data(){}};
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting
@@ -322,5 +324,5 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();limits();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
+boot();limits();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();cad=cadLink();window.CSTP={get cad(){return cad;},get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;}};
 })();

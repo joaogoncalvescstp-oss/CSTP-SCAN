@@ -44,10 +44,10 @@ async function las(src,name,o,say){
     c.I[k]=dv.getUint16(p+12,true);c.C[k]=dv.getUint8(p+L.cls)&L.clsMask;const r=dv.getUint8(p+14);c.NR[k]=ext?r>>4:(r>>3)&7;
     if(c.rgb){const a=dv.getUint16(p+L.rgb,true),b=dv.getUint16(p+L.rgb+2,true),d=dv.getUint16(p+L.rgb+4,true);if(rgb8&&(a>255||b>255||d>255)){if(rgb8){for(let q=0;q<k*3;q++)c.rgb[q]>>=8;}rgb8=false;}
       c.rgb[k*3]=rgb8?a:a>>8;c.rgb[k*3+1]=rgb8?b:b>>8;c.rgb[k*3+2]=rgb8?d:d>>8;}};
-  if(!h.compressed){const per=Math.max(1,Math.floor(PIECE/h.recLen));for(let s=0,i=0;s<total&&!full;s+=per){const e=Math.min(total,s+per),dv=new DataView(await buf.slice(h.dataOff+s*h.recLen,h.dataOff+e*h.recLen));say('Reading points',s/total);for(;i<e&&!full;i+=stride)rec(dv,(i-s)*h.recLen);}}
+  if(!h.compressed){const per=Math.max(1,Math.floor(PIECE/h.recLen));for(let s=0,i=0;s<total&&!full;s+=per){const e=Math.min(total,s+per),dv=new DataView(await buf.slice(h.dataOff+s*h.recLen,h.dataOff+e*h.recLen));say('Reading points',s/total,{read:s,of:total});for(;i<e&&!full;i+=stride)rec(dv,(i-s)*h.recLen);}}
   else{say('Starting the LAZ decoder',0);const lp=await getLazPerf(),fp=lp._malloc(buf.size);if(!fp)throw new Error('This LAZ file is too large for the browser. Split it into tiles first.');for(let a=0;a<buf.size;a+=PIECE)lp.HEAPU8.set(new Uint8Array(await buf.slice(a,Math.min(buf.size,a+PIECE))),fp+a);
     const z=new lp.LASZip(),pt=lp._malloc(h.recLen);try{z.open(fp,buf.size);let dv=new DataView(lp.HEAPU8.buffer);
-      for(let i=0;i<total&&!full;i++){z.getPoint(pt);if(i%stride)continue;if(dv.buffer!==lp.HEAPU8.buffer)dv=new DataView(lp.HEAPU8.buffer);rec(dv,pt);if(i%262144<stride)say('Unpacking LAZ',i/total);}}
+      for(let i=0;i<total&&!full;i++){z.getPoint(pt);if(i%stride)continue;if(dv.buffer!==lp.HEAPU8.buffer)dv=new DataView(lp.HEAPU8.buffer);rec(dv,pt);if(i%262144<stride)say('Unpacking LAZ',i/total,{read:i,of:total});}}
     finally{z.delete();lp._free(pt);lp._free(fp);}}
   if(!c.n)throw new Error('No points fall inside the area.');
   finish(c);c.info={name,total,stride,full,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.version,fmt:h.fmt};return c;}

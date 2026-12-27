@@ -1,7 +1,8 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
 const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),QUICK=1500001;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
-let lead='';const say=(t,p)=>{if(t)t=lead+t;const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
+// d: numbers to show with it, such as how many curbs were found so far. One block's own counts would mislead, so only what was read is told there
+let lead='';const say=(t,p,d)=>{if(t)t=lead+t;if(lead&&d&&!d.of){if(!t)return;d=undefined;}const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p,d});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
 const readAll=async(files,opt,near)=>{const parts=[];const list=[];
@@ -45,6 +46,7 @@ async function fine(opt,quick){const c=C,by=c.info.stride,lim=src.opt.near||8e6,
   if(wires){const pole=F.filter(f=>f.grp==='pole');for(const w of W){const at=p=>pole.reduce((a,f)=>{const d=Math.hypot(f.x-p.x,f.y-p.y);return d<a[0]?[d,f]:a;},[4,null])[1];
       if(w.kind==='line'){for(const v of w.v){const f=at(v);if(f){v.x=f.x;v.y=f.y;v.z=f.z;}}F.push(w);}else if(opt.poles!==false){const f=at(w);if(!f){F.push(w);pole.push(w);}else if(f.code==='ULP')Object.assign(f,{code:'UPP',why:w.why,alt:w.alt,q:Math.max(f.q,w.q)});}}}
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});if(thinned>1)notes.add(`The densest blocks were too full to hold, so 1 of every ${thinned*skip} points was used there.`);else if(skip>1)notes.add(`This scan has more points than help, so 1 of every ${skip} was used. That still leaves about 60 per sq ft or more.`);
+  {const n=f=>F.filter(f).length,d={used};if(!opt.step||opt.step==='curbs'){d.curbs=n(f=>f.code==='RCFL');d.walls=n(f=>f.code==='TTW');}if(!opt.step||opt.step==='buildings')d.buildings=n(f=>f.code==='BLD');if(wires){d.trees=n(f=>f.grp==='tree');d.poles=n(f=>f.grp==='pole');}if(!opt.step||opt.step==='slopes')d.contours=g.K.length;say('',undefined,d);}
   R=keep;post({m:'done',step:opt.step||'all',tag:opt.tag,best:true,fine:true,blocks:B.length,skip:thinned*skip,features:F,contours:g.K,note:[...notes],stats:{...R.stats,used,gdens:dens,ms:Date.now()-t0}});}
 const cmd={
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);if(C.info.scheme!==undefined)src.opt={...opt,scheme:C.info.scheme};
