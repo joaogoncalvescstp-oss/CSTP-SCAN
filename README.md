@@ -4,7 +4,7 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 
 ## Inside Civil 3D
 
-A docked panel does the same work in Civil 3D and draws straight into the open drawing. See [cad/README.md](cad/README.md).
+A docked panel does the same work in Civil 3D and draws straight into the open drawing. An engine beside Civil 3D does the processing there, with more points at once and all cores for Ultra fine. See [cad/README.md](cad/README.md).
 
 ## On a phone or tablet
 

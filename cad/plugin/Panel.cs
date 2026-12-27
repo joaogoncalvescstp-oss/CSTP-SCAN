@@ -19,7 +19,8 @@ namespace CstpScan
 {
     public static class Panel
     {
-        const string Site = "cstp-scan.local";
+        const string Site = "cstp-scan.local", Files = "cstp-engine.example";
+        static Engine engine;
         static PaletteSet set; static WebView2 web; static bool ready, mine; static readonly List<Reply> later = new List<Reply>();
         public static string What;
 
@@ -46,6 +47,14 @@ namespace CstpScan
                 await web.EnsureCoreWebView2Async(env);
                 web.CoreWebView2.SetVirtualHostNameToFolderMapping(Site, Path.GetFullPath(Path.Combine(dir, "..", "app")), CoreWebView2HostResourceAccessKind.Allow);
                 web.CoreWebView2.WebMessageReceived += (s, e) => { if (e.Source.StartsWith("https://" + Site + "/")) Got(e.WebMessageAsJson); };
+                // scans are read and searched by the engine, a program of its own; its long answers are files the page may read
+                engine = new Engine(Path.GetFullPath(Path.Combine(dir, "..", "engine")), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CSTP Scan", "engine"), Said);
+                if (engine.Here)
+                {
+                    web.CoreWebView2.SetVirtualHostNameToFolderMapping(Files, engine.Folder, CoreWebView2HostResourceAccessKind.Allow);
+                    await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.CSTP_ENGINE=true;");
+                    Acad.QuitWillStart += (s, e) => engine.Stop();
+                }
                 // the panel only ever shows its own page
                 web.CoreWebView2.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Site + "/")) e.Cancel = true; };
                 // the browser part closed itself, nearly always for lack of memory: say so, and bring the page back with lower limits
@@ -58,6 +67,16 @@ namespace CstpScan
                 host.Controls.Clear();
                 host.Controls.Add(new Label { Dock = DockStyle.Fill, ForeColor = Color.White, Padding = new Padding(16), Text = "The panel could not start. It needs the Microsoft Edge WebView2 Runtime, which is free from Microsoft.\r\n\r\n" + x.Message });
             }
+        }
+
+        // a line from the engine, on a thread of its own
+        static void Said(string line) { try { web.BeginInvoke(new Action(() => { if (ready && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(Json.Write(new Reply { m = "engine", text = line })); })); } catch (InvalidOperationException) { } }
+
+        // the engine reads scans by their path, which a page cannot see, so the file window is the plugin's
+        static void Browse()
+        {
+            using (var f = new System.Windows.Forms.OpenFileDialog { Title = "Open point cloud", Multiselect = true, Filter = "Point clouds and photos|*.las;*.laz;*.e57;*.ply;*.pcd;*.ptx;*.pts;*.xyz;*.xyzrgb;*.xyzi;*.txt;*.csv;*.asc;*.neu;*.zip;*.gz;*.jpg;*.jpeg;*.png|All files|*.*" })
+                if (f.ShowDialog(web) == DialogResult.OK) Post(new Reply { m = "files", hs = f.FileNames.Select(n => new FileInfo(n).Length + "|" + n).ToArray() });
         }
 
         public static void Post(Reply r)
@@ -84,7 +103,9 @@ namespace CstpScan
             try
             {
                 var q = Json.Read<Msg>(json); m = q.m;
-                if (m == "ready") { Work.Off(); ready = true; Hello(); var L = later.ToArray(); later.Clear(); foreach (var r in L) Post(r); return; }
+                if (m == "ready") { Work.Off(); ready = true; if (engine.Here) engine.Hello(); Hello(); var L = later.ToArray(); later.Clear(); foreach (var r in L) Post(r); return; }
+                if (m == "engine") { engine.Send(q.text); return; }
+                if (m == "browse") { web.BeginInvoke(new Action(() => { try { Browse(); } catch (Exception x) { doc?.Editor.WriteMessage("\nCSTP Scan: " + x.Message + "\n"); } })); return; }      // not from inside the page's own call
                 if (m == "live") { Plugin.Live(q.on); return; }
                 if (m == "work") { Near(); Work.Page(q, () => Post(new Reply { m = "cmd", name = "stop" })); return; }
                 if (doc == null) { Post(new Reply { m = "drew", error = "Open a drawing first." }); return; }

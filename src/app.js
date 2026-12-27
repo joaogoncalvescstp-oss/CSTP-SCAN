@@ -5,7 +5,7 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
-let send,wk=null;const boot=()=>{wk=null;const go=(post)=>CSTPWorker(post,()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));
+let send,wk=null;const boot=()=>{wk=null;if(NAT.on){wk=NAT.boot();send=d=>{begin(d);wk.postMessage(d);};return;}const go=(post)=>CSTPWorker(post,()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));
   const src='const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPEngine,CSTPFine,CSTPTiles,CSTPPano,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
   const inline=()=>{let h;send=async d=>{begin(d);if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
@@ -80,7 +80,7 @@ $('tune').innerHTML='<label class="mut" for="ground">Ground points</label><selec
 const num=(i,d)=>{const v=parseFloat($(i).value);return Number.isFinite(v)?v:d;};
 const opts=()=>{const o={ground:$('ground').value,shotGrid:num('t_shotGrid',0),contour:num('t_contour',0),minQ};for(const w of WHAT)o[w[0]]=$('w_'+w[0]).checked;for(const t of TUNE)o[t[0]]=num('t_'+t[0],t[2]);if(o.shotGrid)o.shotGrid=Math.max(2,o.shotGrid);if(o.contour)o.contour=Math.max(.1,o.contour);o.tol=Math.max(.02,o.tol);o.edgeH=Math.max(.05,o.edgeH);o.maxShot=Math.max(3,o.maxShot);return o;};
 let keepWork=false;
-function load(fs){if(fs){const p=[...fs].filter(f=>/\.(jpe?g|png)$/i.test(f.name));if(p.length)pho.add(p);fs=[...fs].filter(f=>!p.includes(f)).sort((a,b)=>/\.txt$/i.test(a.name)-/\.txt$/i.test(b.name));if(!fs.length)return;if(!tooBig(fs))return;files=fs;}if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip,near:DEV.lim().near}});}
+function load(fs){if(fs){const p=[...fs].filter(f=>/\.(jpe?g|png)$/i.test(f.name));if(p.length)pho.add(p);fs=[...fs].filter(f=>!p.includes(f)).sort((a,b)=>/\.txt$/i.test(a.name)-/\.txt$/i.test(b.name));if(!fs.length)return;if(!usable(fs)){if(NAT.on){note('Pick the scan in the file window, so the engine can read it from the disk.');NAT.browse();}return;}if(!tooBig(fs))return;files=fs;}if(!files.length)return;first();if(!keepWork)auto.on=false;$('empty').hidden=true;note('');busy('Opening the file');send({m:'load',files,opt:{max:Math.max(.2,Math.min(NAT.on?200:40,num('max',12)))*1e6,xf:$('xf').value,dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0),clip,near:DEV.lim().near}});}
 const safe=()=>!dirty||!F.length||confirm('This clears the current topo. Save work first if you need it. Continue?');
 $('file').onchange=e=>{if(e.target.files.length&&safe()){clip=null;load(e.target.files);}e.target.value='';};$('reload').onclick=()=>{if(safe())load();};
 document.querySelectorAll('label.btn[tabindex]').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.querySelector('input').click();}});
@@ -298,6 +298,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@PHOTO@@*/
 /*@@CAD@@*/
 /*@@DEVICE@@*/
+/*@@NATIVE@@*/
 const rev=reviewTool(),pho=photoTool();let cad={on:false,touch(){},pick(){},tool(){},begin(){},work(){},data(){}};
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
@@ -305,15 +306,15 @@ const auto={on:false,t:0,
   async run(mode,f){const d=this.d||await this.db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));if(mode==='readwrite'&&t.commit)t.commit();t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});},
   say(t){$('auto').textContent=t;},
   fail(){this.say('This browser is not letting the page keep your work. Use Save work before you close or refresh.');},
-  async scan(){const n=files.reduce((s,f)=>s+f.size,0),id=this.id=String(Date.now());try{await this.run('readwrite',s=>s.delete('scan'));if(n>1.5e9)throw 0;await this.run('readwrite',s=>{if(this.id===id)s.put({id,files},'scan');});this.big=false;}catch(_){this.big=true;}},
-  pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,dev:DEV.kind,set:s,hidden:[...hidden],dirty};},
+  async scan(){const n=files.reduce((s,f)=>s+f.size,0),id=this.id=String(Date.now());try{await this.run('readwrite',s=>s.delete('scan'));if(n>1.5e9&&!files.every(f=>f.path))throw 0;await this.run('readwrite',s=>{if(this.id===id)s.put({id,files},'scan');});this.big=false;}catch(_){this.big=true;}},
+  pack(){const s={};for(const i of SET){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value;}return{at:Date.now(),name:base(),names:files.map(f=>f.name),org,b:B,features:F,contours:K,minQ,clip,view:{...V},ground:!!DEM,steps,dev:DEV.id(),set:s,hidden:[...hidden],dirty};},
   work(){if(!this.on)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),150);},
   async now(){clearTimeout(this.t);if(!this.on)return;try{const w=this.pack();await this.run('readwrite',s=>s.put(w,'work'));this.say('Kept in this browser at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(this.big&&files.length?'. The scan is too big to keep, so open it again after a refresh.':'. A refresh will not lose it.'));}catch(_){this.fail();}},
   async clear(){clearTimeout(this.t);this.on=false;try{await this.run('readwrite',s=>s.clear());}catch(_){}},
   async offer(){let w=null;try{w=await this.run('readonly',s=>s.get('work'));}catch(_){this.fail();return;}if(!w||D||F.length)return;const n=w.features.length;$('first').hidden=true;$('again').hidden=false;$('againT').textContent=`${w.names.join(', ')||w.name}: ${n?n.toLocaleString()+' items':'scan only, no topo yet'}, last changed ${new Date(w.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`;$('restore').onclick=()=>this.restore(w);$('fresh').onclick=()=>{if(!n||confirm('Delete the kept work and start fresh?')){this.clear();first();}};$('restore').focus();},
   async restore(w){first();$('empty').hidden=true;busy('Restoring your work');let sc=null;try{sc=await this.run('readonly',s=>s.get('scan'));}catch(_){}
-    for(const[i,v]of Object.entries(w.set)){const e=$(i);if(!e)continue;if(e.type==='checkbox')e.checked=v;else e.value=v;}minQ=w.minQ;$('qv').textContent=Math.round(minQ*100)+'%';vrSay();if(DEV.was)limits(true);else if((w.dev||'pc')!==DEV.kind)limits();org=w.org;F=w.features;K=w.contours;B=w.b;clip=w.clip;workName=w.name;hidden=new Set(w.hidden);nid=F.reduce((m,q)=>Math.max(m,+q.id||0),0)+1;undo=[];redo=[];dirty=w.dirty;
-    if(sc&&sc.files.length){this.id=sc.id;keepWork={view:w.view,ground:w.ground,hidden:w.hidden,steps:w.steps};load(sc.files);}else{busy();$('info').textContent='Work only. The scan was not kept: open it again to use the curb tool or side views.';if(w.view)Object.assign(V,w.view);lists();draw();this.on=true;}}};
+    for(const[i,v]of Object.entries(w.set)){const e=$(i);if(!e)continue;if(e.type==='checkbox')e.checked=v;else e.value=v;}minQ=w.minQ;$('qv').textContent=Math.round(minQ*100)+'%';vrSay();if(DEV.was)limits(true);else if((w.dev||'pc')!==DEV.id())limits();org=w.org;F=w.features;K=w.contours;B=w.b;clip=w.clip;workName=w.name;hidden=new Set(w.hidden);nid=F.reduce((m,q)=>Math.max(m,+q.id||0),0)+1;undo=[];redo=[];dirty=w.dirty;
+    if(sc&&sc.files.length&&usable(sc.files)){this.id=sc.id;keepWork={view:w.view,ground:w.ground,hidden:w.hidden,steps:w.steps};load(sc.files);}else{busy();$('info').textContent='Work only. The scan was not kept: open it again to use the curb tool or side views.';if(w.view)Object.assign(V,w.view);lists();draw();this.on=true;}}};
 function first(){$('again').hidden=true;$('first').hidden=false;}
 $('reset').onclick=async()=>{if(!confirm('Reset clears the scan, the topo and every setting, and deletes what this browser kept. Save work first if you need it. Reset now?'))return;dirty=false;DEV.set('cstp-light',null);DEV.set('cstp-run',null);await auto.clear();location.reload();};
 // settings count as work too; leaving or hiding the page writes the last changes at once

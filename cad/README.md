@@ -1,13 +1,15 @@
 # CSTP Scan inside Civil 3D
 
-A docked panel in Civil 3D (or AutoCAD) that opens the point cloud, makes the topo, and draws it as real CAD objects in the open drawing. No DXF or CSV in between.
+A docked panel in Civil 3D (or AutoCAD) that opens the point cloud, makes the topo, and draws it as real CAD objects in the open drawing. No DXF or CSV in between. An [engine](#the-engine) of its own does the work, with the computer's memory and all its cores; the panel is the screen for it.
 
 ## Install
 
-1. Download [CSTP-Scan-CAD-1.3.0.zip](CSTP-Scan-CAD-1.3.0.zip) and unzip it to any folder.
+1. Download [CSTP-Scan-CAD-1.4.0.zip](CSTP-Scan-CAD-1.4.0.zip) and unzip it to any folder.
 2. Close Civil 3D.
 3. Double-click `Install.cmd`.
 4. Start Civil 3D, open your drawing (start from the city template so its description keys and linetypes are there), and type `CSTPSCAN`.
+
+`Install.cmd` also downloads Node.js (about 90 MB, from nodejs.org, checked against its checksum), which runs the engine. Where nodejs.org is blocked, use the full zip that has it inside (`python3 cad/pack.py --full`).
 
 It installs for you only, in `%APPDATA%\Autodesk\ApplicationPlugins`. `Uninstall.cmd` takes it out again. It covers Civil 3D and AutoCAD 2021 to 2027 on Windows (not AutoCAD LT), and needs the Microsoft Edge WebView2 Runtime, which most Windows 10 and 11 computers already have.
 
@@ -37,6 +39,23 @@ The **CSTP Scan** ribbon tab has a button for each command. The icons follow the
 | Export | LandXML | `CSTPXML` | Saves the points and lines as LandXML. |
 
 While you draw a line, the command line also takes `Code`, `cuRve`, `cLose` and `Undo`. Placing points takes `Code`.
+
+## The engine
+
+Scans are read and searched by a separate 64-bit program next to Civil 3D, not by the page in the panel. It starts with the panel and ends with Civil 3D.
+
+| | In the panel page (before 1.4) | Engine |
+|---|---|---|
+| Points at a time | 12 million | Set from the computer's memory: up to about 28 million with 8 GB, 57 with 16 GB and 60 with more, less when little is free. Up to 200 if you type it under **Most points to load** |
+| Ultra fine | One block after another | Several blocks at the same time, one for each core that memory allows |
+| Civil 3D while it works | | Goes first: the engine runs at a lower priority and uses at most about half the memory |
+| After a refresh | Scans over 1.5 GB had to be opened again | Any size: it remembers where the file is |
+
+- The results are the same to the last digit when the same points are used.
+- Quick and Best quality use one core. They gain from holding more points, not from more cores. The graphics card is not used.
+- The panel shows what the engine has, under **Cloud**. If the engine cannot start, the panel says so and does the work itself, as before.
+- A LAZ file over 2 GB has to be split or saved as LAS.
+- Pick scans with **Open scan**. The engine reads them from the disk by their path, so a file dropped on the panel opens the file window.
 
 ## Progress window
 
@@ -73,6 +92,9 @@ The scan itself is opened in the panel, from LAS, LAZ, E57 and the other formats
     python3 cad/pack.py                              # builds all three versions, zips to cad/  
     node test/cad.js cloud.laz outdir                # the panel, with a stand-in for AutoCAD
     dotnet build cad/window -c Release               # the progress window alone, on made-up work: run window.exe
+    dotnet build cad/test -o outdir/t                 # then the same panel with the engine doing the work:
+    node test/cad.js cloud.laz outdir outdir/t/test.dll
+    node test/native.js street.ply outdir/t/test.dll outdir   # engine against page, Stop, crash, restore, no engine
     dotnet run --project cad/test -- outdir/msgs.json   # the plugin's own code on those messages
     python cad/test/surface.py outdir/surf.json      # how close the surface is to the ground
 

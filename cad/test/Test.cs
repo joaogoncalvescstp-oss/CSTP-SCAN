@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using CstpScan;
+if (args.Length > 3 && args[0] == "engine") return EngineRun.Go(args);
 var bad = 0; void Ok(bool v, string s) { Console.WriteLine((v ? "ok   " : "FAIL ") + s); if (!v) bad++; }
 Item I(string h) => new Item { h = h, k = "P" };
 var p = Plan.Make(new Dictionary<string, bool>(), new[] { I("a"), I("b"), I("a"), I(null) }, false); Ok(p.Create.Count == 2 && p.Erase.Count == 0, "first draw, a repeat is drawn once");
