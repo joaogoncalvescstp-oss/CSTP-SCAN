@@ -2,7 +2,7 @@
 With --full a second zip is made that has node.exe in it, for computers that cannot reach nodejs.org."""
 import hashlib, os, re, shutil, subprocess, sys, urllib.request, zipfile
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(H); OUT = os.path.join(H, 'out')
-V = '1.4.0'
+V = '1.5.0'
 # the program that runs the engine; Install.cmd gets it from nodejs.org and checks it
 NODE, NODE_SHA = 'v22.24.0', 'f691be7921d1e32d13307f3ed4ef16958d2ea36b69586c5a51043cbd220ca825'
 # folder, build, first and last release: 2021 to 2024, 2025 and 2026, 2027
@@ -12,9 +12,10 @@ subprocess.run(['dotnet', 'build', os.path.join(H, 'plugin'), '-c', 'Release', '
 B = os.path.join(OUT, 'CSTP Scan.bundle'); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(B + '/Contents/app')
 shutil.copy(os.path.join(R, 'index.html'), B + '/Contents/app/index.html')
 # the engine: host.js, the same src/ files the page is made of, and the LAZ decoder
-E = B + '/Contents/engine'; os.makedirs(E + '/src'); os.makedirs(E + '/vendor')
-shutil.copy(os.path.join(H, 'engine/host.js'), E); shutil.copy(os.path.join(R, 'test/laz-perf-node.js'), E)
-for f in ('crs', 'formats', 'load', 'lines', 'stand', 'engine', 'fine', 'tiles', 'pano', 'worker'): shutil.copy(os.path.join(R, 'src', f + '.js'), E + '/src')
+E = B + '/Contents/engine'; os.makedirs(E + '/src'); os.makedirs(E + '/vendor'); os.makedirs(E + '/data')
+for f in ('host.js', 'session.js'): shutil.copy(os.path.join(H, 'engine', f), E)
+shutil.copy(os.path.join(R, 'data/standard.json'), E + '/data'); shutil.copy(os.path.join(R, 'test/laz-perf-node.js'), E)
+for f in ('crs', 'formats', 'load', 'lines', 'stand', 'engine', 'fine', 'tiles', 'pano', 'worker', 'export', 'shared'): shutil.copy(os.path.join(R, 'src', f + '.js'), E + '/src')
 for f in ('laz-perf.wasm', 'NOTICE.txt'): shutil.copy(os.path.join(R, 'vendor', f), E + '/vendor')
 # WebView2 is Microsoft's; its licence goes with it
 shutil.copy(os.path.expanduser('~/.nuget/packages/microsoft.web.webview2/1.0.1462.37/LICENSE.txt'), B + '/Contents/WebView2-LICENSE.txt')

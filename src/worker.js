@@ -64,12 +64,14 @@ const cmd={
   async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK)));
     if(opt.fine&&!opt.groundOnly&&C.info.stride>1&&src){await fine(opt,big?quick():null);return;}
     if(!big||opt.best||opt.groundOnly){
-      if(big&&opt.best&&!opt.step&&!opt.groundOnly){go(quick(),{...opt,best:false},true);ses=null;R=null;}Q=null;
+      if(big&&opt.best&&!opt.step&&!opt.groundOnly&&!opt.noFirst){go(quick(),{...opt,best:false},true);ses=null;R=null;}Q=null;
       const at=s=>!opt.step||opt.step===s,cu=opt.curbs!==false&&at('curbs'),po=opt.posts!==false&&at('trees');
       if(opt.best&&!opt.groundOnly&&C.info.stride>1&&(cu||po)){const mine=C,o={...opt,thinBy:C.info.stride};if(opt.first&&!opt.step&&!big)go(C,{...opt,best:false},true);let r=null;if(cu){r=Eng.extract(C,{...o,step:'curbs'},say,ses);ses=r.ses;}const L=r&&r.features;if(po){r=Eng.extract(C,{...o,step:'trees',best:false},say,ses);ses=r.ses;}
         const got=await closer({...r,features:L||[]},cu,po);if(C!==mine)return;if(cu){ses.near=got.near;delete ses.memo.close;}if(po){ses.nearP=got.nearP;delete ses.memo.poles;delete ses.memo.trees;}}
       go(C,opt);}
     else go(quick(),opt);},
+  // an even sample of the scan, for a picture of it
+  sample({max}){const k=Math.max(1,C.n/max),n=Math.floor(C.n/k),P=new Float32Array(n*3),rgb=C.rgb?new Uint8Array(n*3):null;for(let i=0;i<n;i++){const p=Math.floor(i*k);P[i*3]=C.x[p];P[i*3+1]=C.y[p];P[i*3+2]=C.z[p];if(rgb)for(let j=0;j<3;j++)rgb[i*3+j]=C.rgb[p*3+j];}post({m:'sample',P,rgb},[P.buffer].concat(rgb?[rgb.buffer]:[]));},
   async block(d){post({m:'block',r:await piece({files:d.files,opt:d.opt},d.q,d.lim,d.org,d.xo)});},
   view({need,gen:g}){if(!C||g!==gen)return;const list=[],b=[];for(const[t,l]of need){const d=Til.chunk(C,view,view.tiles[t],l,cls);list.push([t,d]);b.push(...bufs(d));}post({m:'points',gen,list},b);},
   // a curb the user clicked, and others like it; both work on the ground found by Make topo

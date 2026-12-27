@@ -11,9 +11,16 @@ var p = Plan.Make(new Dictionary<string, bool>(), new[] { I("a"), I("b"), I("a")
 var d = new Dictionary<string, bool> { ["a"] = true, ["b"] = true, ["c"] = false };
 p = Plan.Make(d, new[] { I("a"), I("c"), I("n") }, false); Ok(p.Create.Single().h == "n" && p.Erase.Single() == "b" && p.Kept == 1 && p.Gone.Single() == "c", "new, removed, kept, and erased by the user");
 p = Plan.Make(d, new[] { I("a"), I("b"), I("c") }, true); Ok(p.Create.Single().h == "c" && p.Kept == 2 && p.Gone.Count == 0, "bring back what was erased");
+p = Plan.Make(d, new[] { I("n") }, false, new[] { "b", "c" }); Ok(p.Create.Single().h == "n" && p.Erase.Single() == "a", "what an earlier session drew is left alone");
 var e = Ledger.Parse(Ledger.Row("Lx1", new[] { "2A", "2B" })); Ok(e.Key == "Lx1" && string.Join(",", e.Value) == "2A,2B" && Ledger.Parse("q").Value.Length == 0, "list kept in the drawing reads back");
 Ok(Ledger.Key("a b|c*.las") == "CSTPSCAN_a_b_c__las" && Ledger.Key(null) == "CSTPSCAN_" && Ledger.Key(new string('x', 400)).Length == 200, "dictionary names");
 Ok(Json.Write(new Reply { m = "drew", added = 2, warn = "a \"b\"" }).Contains("\"added\":2"), "reply");
+// what a command asks, as the engine reads it
+var rq = Json.Write(new Req { id = 7, act = "topo", cat = "", o = new Opts() }); Ok(rq.Contains("\"do\":\"topo\"") && rq.Contains("\"m\":\"cad\"") && rq.Contains("\"feature\":true") && rq.Contains("\"quality\":\"best\"") && rq.Contains("\"cat\":\"\"") && !rq.Contains("null") && !rq.Contains("\"z\""), "request: " + rq);
+// curves and measuring
+var t = new List<string> { "", "" }; Shots.Curve(t); var o1 = Shots.Open(t); t.Add(""); t.Add(""); Shots.Curve(t); var o2 = Shots.Open(t); Shots.Curve(t); Shots.End(t); Ok(o1 && !o2 && string.Join(",", t) == ",BC,,EC", "a curve starts, ends, and one with nothing after it is dropped: " + string.Join(",", t));
+t = new List<string> { "", "" }; Shots.Curve(t); t.Add(""); t.Add(""); Shots.End(t); Ok(string.Join(",", t) == ",BC,,EC", "a curve still open ends with the line");
+var inv = Shots.Inverse(new double[] { 0, 0, 10 }, new double[] { 30, -40, 11 }, 50); Ok(inv.StartsWith("50.00 ft, S 36d52'12\" E, rise +1.00 ft, grade 2.00%"), "measure: " + inv);
 // the ribbon: a command, a tip and four pictures for every button
 var root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "cad", "icons"))) root = Path.GetDirectoryName(root);
 var cs = File.ReadAllText(Path.Combine(root, "cad", "plugin", "Commands.cs")); var pg = File.ReadAllText(Path.Combine(root, "src", "cad.js"));
@@ -23,7 +30,11 @@ if (args.Length > 0)
     foreach (var line in File.ReadAllLines(args[0]))
     {
         var q = Json.Read<Msg>(line);
-        if (q.m == "draw")
+        if (q.m == "cad")
+        {
+            var a = Json.Read<Answer>(line); Ok(a.error != null || a.what == "work" && a.work.rows.Length > 0 || a.what == "cloud" && a.box.Length == 4 && a.f2 != null && a.set != "" || a.items != null && a.items.All(c => c.id > 0 && c.hs.Length > 0 && c.alt.Length > 0 && c.r > 0) || a.what == "trace" && a.lines.All(l => l.Length >= 6) || a.end, "answer: " + (a.what ?? "") + " " + (a.error ?? a.text ?? (a.items != null ? a.items.Length + " to check" : "")).Split('\n')[0]);
+        }
+        else if (q.m == "draw")
         {
             Ok(q.items.Length > 0 && q.items.All(i => !string.IsNullOrEmpty(i.h) && !string.IsNullOrEmpty(i.l)) && q.items.Select(i => i.h).Distinct().Count() == q.items.Length, $"draw: {q.items.Length} items, each with its own name and a layer");
             Ok(q.items.All(i => i.k == "P" ? i.x != 0 && i.y != 0 : i.k == "L" ? i.p.Length >= 6 && i.p.Length % 3 == 0 : i.k == "C" && i.p.Length >= 4 && i.p.Length % 2 == 0), "draw: every item has its coordinates");

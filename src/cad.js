@@ -3,36 +3,18 @@
 function cadLink(){
 const W=window.chrome&&window.chrome.webview;if(!W)return{on:false,touch(){},pick(){},tool(){},begin(){},work(){},data(){}};
 const C={on:true,civil:false,dwg:null,home:null,map:new Map(),of:new Map(),wait:false,again:false,n:0,gone:0,shown:0,quiet:false,picking:'',force:false};
-const r4=v=>Math.round(v*1e4)/1e4,post=m=>W.postMessage(m),say=(t,bad)=>{const s=$('cadS');s.textContent=t;s.className=bad?'late':'mut';};
-// two 32-bit hashes of the content side by side: the same thing drawn twice is seen as already there
-const hash=s=>{let a=0x811c9dc5,b=0x1b873593;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995);b^=b>>>13;}return(a>>>0).toString(36)+(b>>>0).toString(36);};
+const post=m=>W.postMessage(m),say=(t,bad)=>{const s=$('cadS');s.textContent=t;s.className=bad?'late':'mut';};
 const opt=()=>({cogo:C.civil&&$('cadP').checked,feature:C.civil&&$('cadF').checked,verts:$('cadV').checked,scale:num('scale',20)});
 
-/* everything that is on, as the objects it becomes in the drawing */
-function items(){const o=opt(),E=org.ox,N=org.oy,L=live(),I=[],used=new Set(),blk=new Set(),seen=new Map(),fin=v=>v.every(isFinite);C.map=new Map();C.of=new Map();
-  const put=(i,f,extra)=>{const s=JSON.stringify(i)+extra,c=seen.get(s)||0;seen.set(s,c+1);i.h=i.k+hash(s)+(c?'.'+c:'');used.add(i.l);if(i.ll)used.add(i.ll);I.push(i);if(f){C.map.set(i.h,f.id);const a=C.of.get(f.id);a?a.push(i.h):C.of.set(f.id,[i.h]);}};
-  for(const f of L){if(f.kind!=='line'||f.v.length<2)continue;const P=X.path(f);if(f.closed)P.pop();const p=P.flatMap(q=>[r4(q[0]+E),r4(q[1]+N),r4(q[2])]);if(fin(p))put({k:'L',l:X.layerOf(f),c:!!f.closed,p},f,o.feature?'F':'');}
-  for(const p of X.points(L,{start:1})){const pt=p.f.kind==='point';if(!pt&&!o.verts)continue;const c=STD.codes[p.f.code]||{},i={k:'P',l:c.nl||'V-NODE-TOPO-MRKR',x:r4(p.x+E),y:r4(p.y+N),z:r4(p.z),d:p.d};if(!fin([i.x,i.y,i.z]))continue;
-    if(!o.cogo){i.ll=c.ll||i.l;i.t=[p.f.grp==='tree'?'':p.z.toFixed(2),p.f.code==='TGS'?'':X.label(p,p.f)].filter(Boolean).join(' ');if(pt&&c.b&&STD.blocks[c.b]){i.b=c.b;blk.add(c.b);}}
-    put(i,p.f,o.cogo?'G':'s'+o.scale);}
-  if(!hidden.has('contour'))for(const k of K){const c=k.p.length>3&&hyp(k.p[0][0]-k.p.at(-1)[0],k.p[0][1]-k.p.at(-1)[1])<1e-6,p=(c?k.p.slice(0,-1):k.p).flatMap(q=>[r4(q[0]+E),r4(q[1]+N)]);if(p.length>3&&fin(p))put({k:'C',l:k.major?'C-SURF-EG-MAJR':'C-SURF-EG-MINR',c,z:r4(k.z),p},null,'');}
-  return{items:I,layers:[...used].map(n=>{const l=STD.layers[n]||[7,'Continuous',1];return{n,c:l[0],lt:l[1],plot:!!l[2]};}),blocks:[...blk].map(n=>({n,e:STD.blocks[n].map(e=>e[0]==='t'?{t:'t',p:e.slice(1,4).map(Number),s:String(e[4])}:{t:e[0],p:e.slice(1).map(Number)})})),cogo:o.cogo,feature:o.feature,scale:o.scale};}
+const items=()=>{const r=drawing({L:live(),K:hidden.has('contour')?[]:K,org,...opt()});C.map=r.map;C.of=r.of;return r.msg;};
 
 function draw2(again){if(C.dwg==null){say('Open a drawing first.',true);return;}if(C.wait){C.again=true;return;}const m=items();if(!m.items.length){say('Nothing to draw yet. Open a scan and run Make topo.',true);return;}
   C.wait=true;C.set=base();C.home=C.dwg;$('cadD').disabled=true;say(`Drawing ${m.items.length} objects`);post({m:'draw',set:C.set,again:!!again,...m});}
 
-/* ground shots for a surface: a coarse grid everywhere, and finer shots only where the ground is not flat between them */
-function shots(tol){const g=DEM,z=(i,j)=>g.v[j*g.nx+i],far=6/g.cs,ok=(i,j)=>i>=0&&j>=0&&i<g.nx&&j<g.ny&&(!away||away[j*g.nx+i]<=far)&&isFinite(z(i,j)),o=[],put=(i,j)=>o.push(r4(g.x0+(i+.5)*g.cs+org.ox),r4(g.y0+(j+.5)*g.cs+org.oy),r4(z(i,j)));
-  let S=1;while(S*2*g.cs<=26)S*=2;const step=Math.max(1,Math.round(1.5/g.cs));
-  for(let j=0;j<g.ny;j+=S)for(let i=0;i<g.nx;i+=S)if(ok(i,j))put(i,j);
-  for(let s=S/2;s>=step;s/=2)for(let j=0;j<g.ny;j+=s)for(let i=0;i<g.nx;i+=s){const a=(i/s)%2,b=(j/s)%2;if(!a&&!b||!ok(i,j))continue;
-    const C4=a&&b?[[i-s,j-s],[i+s,j-s],[i-s,j+s],[i+s,j+s]]:a?[[i-s,j],[i+s,j]]:[[i,j-s],[i,j+s]];let t=0,n=0;for(const c of C4)if(ok(...c)){t+=z(...c);n++;}if(n<C4.length||Math.abs(t/n-z(i,j))>tol)put(i,j);}
-  return o;}
-const BREAK=new Set(['curb','wall','surface','slope','water']);
 function surface(){if(!DEM){say('Run Make topo first. The surface is made from the ground it finds.',true);return;}
-  const lines=live().filter(f=>f.kind==='line'&&f.v.length>1&&(BREAK.has(f.grp)||f.manual&&BREAK.has(grpOf(f.code)))).map(f=>X.path(f).flatMap(q=>[r4(q[0]+org.ox),r4(q[1]+org.oy),r4(q[2])])),pts=shots(.08);
+  const lines=breaks(live(),org),pts=shots(DEM,away,org,.08);
   $('cadT').disabled=true;say(`Making a surface from ${(pts.length/3).toLocaleString()} ground shots and ${lines.length} breaklines`);post({m:'surface',name:base()+' EG',pts,lines});}
-const grpOf=c=>{const s=ENG.stepOf(c);return s==='curbs'?'curb':s==='surface'?'surface':s==='slopes'?'slope':'';};
+
 
 /* the progress window: a job is one thing the user asked for. All there is to show goes along each time, so the plugin only has to show it */
 const J={id:0,on:false,title:'',step:'',part:-1,t0:0,ts:0,done:[],d:{},sent:0,k:''},secs=s=>s<9.95?s.toFixed(1)+' s':s<60?Math.floor(s)+' s':Math.floor(s/60)+' min '+Math.floor(s%60)+' s',big=v=>Math.round(v).toLocaleString('en-US');
@@ -88,4 +70,4 @@ W.addEventListener('message',e=>{const m=e.data;
 $('cad').hidden=false;document.body.classList.add('incad');
 $('cadD').onclick=()=>draw2();$('cadB').onclick=()=>draw2(true);$('cadT').onclick=surface;$('cadL').onchange=live2;for(const i of['cadP','cadF','cadV'])$(i).onchange=()=>{if($('cadL').checked)draw2();};$('cadK').onchange=()=>tool2(tool);
 post({m:'ready'});
-return Object.assign(C,{touch,pick,tool:tool2,begin:begin2,work,data,items,shots,ground:()=>({...DEM,away})});}
+return Object.assign(C,{touch,pick,tool:tool2,begin:begin2,work,data,items,shots:t=>shots(DEM,away,org,t),ground:()=>({...DEM,away})});}

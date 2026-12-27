@@ -40,7 +40,7 @@ if(!isMainThread&&workerData.kind==='block'){
 /* ---------- the thread that holds the scan ---------- */
 else if(!isMainThread){
   const{dir,g,lim}=workerData;let n=0;
-  const post=m=>{const p=pack(m);if(!p.B.length&&p.s.length<16000){parentPort.postMessage({s:`{"g":${g},"d":${p.s}}`});return;}const f=`${process.pid}-${g}-${++n}.bin`;file(path.join(dir,f),p);parentPort.postMessage({s:JSON.stringify({g,f})});};
+  const post=workerData.raw?(m,t)=>parentPort.postMessage({r:m},t||[]):m=>{const p=pack(m);if(!p.B.length&&p.s.length<16000){parentPort.postMessage({s:`{"g":${g},"d":${p.s}}`});return;}const f=`${process.pid}-${g}-${++n}.bin`;file(path.join(dir,f),p);parentPort.postMessage({s:JSON.stringify({g,f})});};
   /* blocks at the same time, as many as there are cores and memory for; the answers come back in the order of the blocks */
   const pool=async(L,make,src,said)=>{let bytes=0;for(const f of src.files)if(/\.(las|ply)$/i.test(f.name)===false)bytes+=f.size;      // these are held whole while they are read
     const per=Math.max(...L.map(q=>q.n/q.every))*PT+bytes+3e8,T=Math.max(1,Math.min(L.length,lim.threads,Math.floor(Math.max(lim.ram*GB*.2,os.freemem()*.8)/per))),out=new Array(L.length),W=[];let next=0,done=0;said(0,L.length,T);
@@ -53,7 +53,7 @@ else if(!isMainThread){
 /* ---------- the thread that talks ---------- */
 else{
   const dir=path.resolve(process.argv[2]||'.');fs.mkdirSync(dir,{recursive:true});const lim=limits(),mine=f=>f.startsWith(process.pid+'-');let W=null,G=0,nb=0;
-  const line=s=>process.stdout.write(s+'\n'),drop=t=>{let L=[];try{L=fs.readdirSync(dir);}catch(_){}for(const f of L)if(/^\d+-.*\.bin$/.test(f)&&t(f))try{fs.unlinkSync(path.join(dir,f));}catch(_){}};
+  const line=s=>process.stdout.write(s+'\n'),drop=t=>{let L=[];try{L=fs.readdirSync(dir);}catch(_){}for(const f of L)if(/^\d+-.*\.(bin|json)$/.test(f)&&t(f))try{fs.unlinkSync(path.join(dir,f));}catch(_){}};
   const lives=p=>{try{process.kill(p,0);return true;}catch(e){return e.code==='EPERM';}};drop(f=>mine(f)||!lives(parseInt(f,10)));      // left by an engine that was cut off
   try{os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);}catch(_){}      // Civil 3D stays quick while this works
   const start=g=>{const w=W=new Worker(__filename,{workerData:{kind:'scan',dir,g,lim},resourceLimits:{maxOldGenerationSizeMb:Math.max(2048,Math.floor(lim.room/1048576))}});G=g;w.on('message',m=>{if(w===W)line(m.s);});
@@ -61,7 +61,10 @@ else{
   const quit=()=>{drop(mine);process.exit(0);};
   // the panel sends one line for each request; when AutoCAD goes away, so does this
   let rest='';process.stdin.setEncoding('utf8');process.stdin.on('data',s=>{const L=(rest+s).split('\n');rest=L.pop();for(const l of L)if(l.trim())take(l);});process.stdin.on('end',quit);process.stdin.on('error',quit);process.stdout.on('error',quit);
+  // AutoCAD's own commands: a job kept on this thread, with a thread of its own for the scan
+  let job=null;const cad=d=>{if(!job)job=require('./session.js')({q:f=>require(path.join(SRC,'src',f)),STD:JSON.parse(fs.readFileSync(path.join(SRC,'data/standard.json'),'utf8')),dir,lim,line,spawn:(got,lost)=>{const w=new Worker(__filename,{workerData:{kind:'scan',raw:true,dir,g:0,lim},resourceLimits:{maxOldGenerationSizeMb:Math.max(2048,Math.floor(lim.room/1048576))}});let on=true;w.on('message',m=>{if(on)got(m.r);});w.on('error',e=>{if(on){on=false;lost(e.code==='ERR_WORKER_OUT_OF_MEMORY'?'Out of memory':e.message);}});return{postMessage:d=>w.postMessage(d),terminate(){on=false;w.terminate();}};}});job(d);};
   function take(l){let q;try{q=JSON.parse(l.replace(/^\uFEFF/,''));}catch(_){return;}
+    if(q.m==='cad'){cad(q);return;}
     if(q.m==='reset'){const w=W;W=null;G=q.g;if(w)w.terminate().then(()=>{drop(f=>mine(f)&&parseInt(f.split('-')[1],10)<q.g);});}
     else if(q.m==='got'){if(/^\d+-[\w-]+\.bin$/.test(q.f)&&mine(q.f))try{fs.unlinkSync(path.join(dir,q.f));}catch(_){}}
     // a photo the page wants to show

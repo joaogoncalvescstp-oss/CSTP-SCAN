@@ -72,6 +72,12 @@ namespace CstpScan
         // a line from the engine, on a thread of its own
         static void Said(string line) { try { web.BeginInvoke(new Action(() => { if (ready && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(Json.Write(new Reply { m = "engine", text = line })); })); } catch (InvalidOperationException) { } }
 
+        // the scan that is open in the drawing opens in the panel too, for its photos
+        static string[] shown;
+        static bool Bring() { var f = Commands.Files; if (!ready || engine == null || !engine.Here || f == null || f == shown) return false; shown = f; Post(new Reply { m = "files", hs = f.Select(n => new FileInfo(n).Length + "|" + n).ToArray() }); return true; }
+        /// <summary>The photo nearest to a spot. The first time, the panel has to read the scan before it knows the photos.</summary>
+        public static bool Photo(double x, double y, double z) { var fresh = web == null || Commands.Files != null && Commands.Files != shown; Show(); if (fresh) { Bring(); return false; } Post(new Reply { m = "cmd", name = "photo", x = x, y = y, z = z }); return true; }
+
         // the engine reads scans by their path, which a page cannot see, so the file window is the plugin's
         static void Browse()
         {
@@ -103,10 +109,10 @@ namespace CstpScan
             try
             {
                 var q = Json.Read<Msg>(json); m = q.m;
-                if (m == "ready") { Work.Off(); ready = true; if (engine.Here) engine.Hello(); Hello(); var L = later.ToArray(); later.Clear(); foreach (var r in L) Post(r); return; }
+                if (m == "ready") { Work.Off(); ready = true; if (engine.Here) engine.Hello(); Hello(); Bring(); var L = later.ToArray(); later.Clear(); foreach (var r in L) Post(r); return; }
                 if (m == "engine") { engine.Send(q.text); return; }
                 if (m == "browse") { web.BeginInvoke(new Action(() => { try { Browse(); } catch (Exception x) { doc?.Editor.WriteMessage("\nCSTP Scan: " + x.Message + "\n"); } })); return; }      // not from inside the page's own call
-                if (m == "live") { Plugin.Live(q.on); return; }
+                if (m == "live") return;
                 if (m == "work") { Near(); Work.Page(q, () => Post(new Reply { m = "cmd", name = "stop" })); return; }
                 if (doc == null) { Post(new Reply { m = "drew", error = "Open a drawing first." }); return; }
                 if (m == "draw") { Near(); Work.Begin("Drawing in CAD"); var r = Draw.Apply(doc, q); Work.Over(r.added + " drawn, " + r.removed + " taken out, " + r.kept + " already there."); Post(r); }
@@ -132,13 +138,7 @@ namespace CstpScan
         static void Look(Document doc, Msg q)
         {
             var ids = Draw.Named(doc, q.set, q.hs);
-            using (doc.LockDocument())
-            using (var v = doc.Editor.GetCurrentView())
-            {
-                var m = Matrix3d.PlaneToWorld(v.ViewDirection); m = Matrix3d.Displacement(v.Target - Point3d.Origin) * m; m = Matrix3d.Rotation(-v.ViewTwist, v.ViewDirection, v.Target) * m;
-                var c = new Point3d(q.x, q.y, 0).TransformBy(m.Inverse()); var ratio = v.Width / v.Height; var r = Math.Max(5, q.r);
-                v.CenterPoint = new Point2d(c.X, c.Y); v.Height = 2 * r; v.Width = 2 * r * ratio; doc.Editor.SetCurrentView(v);
-            }
+            Draw.Zoom(doc, q.x, q.y, q.r);
             mine = true; try { doc.Editor.SetImpliedSelection(ids); } finally { mine = false; }
             doc.Editor.UpdateScreen();
         }

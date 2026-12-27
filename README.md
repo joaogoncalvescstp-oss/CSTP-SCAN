@@ -4,7 +4,7 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 
 ## Inside Civil 3D
 
-A docked panel does the same work in Civil 3D and draws straight into the open drawing. An engine beside Civil 3D does the processing there, with more points at once and all cores for Ultra fine. See [cad/README.md](cad/README.md).
+A plugin does the same work inside Civil 3D, with commands and a ribbon and no web page: the scan shows in the drawing window, and the topo is drawn there as feature lines and COGO points. An engine beside Civil 3D does the processing, with more points at once and all cores for Ultra fine. See [cad/README.md](cad/README.md).
 
 ## On a phone or tablet
 

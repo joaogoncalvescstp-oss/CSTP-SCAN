@@ -1,13 +1,10 @@
 /* Review: one item at a time, with a small piece of the scan round it drawn in elevation, and the codes it could be. */
 function reviewTool(){
 const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
-const PICK={tree:'TDTR TCTR TSHRB TSTP UPP ULP TSGN TPST UTSL',pole:'UPP ULP UTPP UTSL UTS TSGN TFLG TPST UGP TDTR',ground:'TGS CHK STCB STMH SNMH WHYD WTNH WGV TSGN'};
-const LINE=[['curbs','RCFL RBCB RTOC TTW TBW'],['surface','RBIT RCED RWLK RDRC RDRA RMONO TGDN RBCL RWCL'],['buildings','BLD BGCR BDEC BCAN RSTP TPLTR'],['trees','UOHE UOHT'],['fences','TFNC RGR BHR THDG TBSH TRL'],['slopes','TOP TOE TMS TGB']];
 const R={on:false,q:[],i:0,az:0,snip:null,id:0,done:0,at:0};
 const get=()=>F.find(f=>f.id===R.q[R.i]);
 const spot=f=>f.kind==='line'?f.v[Math.min(f.v.length-1,R.at)]:f;
 const sort={pts:f=>f.kind==='point'&&f.code!=='TGS',lines:f=>f.kind==='line'&&f.grp!=='wire',tgs:f=>f.code==='TGS',all:f=>f.grp!=='wire'};
-const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find(q=>q[0]===s)||LINE[0])[1]:PICK[f.grp]||PICK.pole;return[...new Set([f.code,...(f.was&&f.was!==f.code?[f.was]:[]),...(f.alt||[]),...l.split(' ')])].filter(c=>STD.codes[c]).slice(0,9);};
 function queue(first){const w=$('rvw').value,out=$('rvo').checked,again=$('rva').checked;const L=F.filter(f=>sort[w](f)&&(!f.manual||f===first)&&(f.on||out)&&(!f.ok||again)&&!hidden.has(f.code));
   // least certain first; the curb lines that share one face are reviewed once each
   L.sort((a,b)=>(a===first?-1:b===first?1:0)||!!b.check-!!a.check||a.q-b.q);R.q=L.map(f=>f.id);R.i=0;R.done=0;show();}

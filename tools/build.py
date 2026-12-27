@@ -5,7 +5,7 @@ rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 safe = lambda s: s.replace('</script', '<\\/script').replace('<!--', '<\\!--')
 wasm = base64.b64encode(open(os.path.join(R, 'vendor/laz-perf.wasm'), 'rb').read()).decode()
 js = '\n'.join(['const CSTP_STD=' + rd('data/standard.json') + ';', 'const LAZ_WASM="' + wasm + '";', 'const LAZ_JS=' + json.dumps(rd('vendor/laz-perf.js')) + ';']
-               + [rd('src/' + f) for f in ('crs.js', 'formats.js', 'load.js', 'lines.js', 'stand.js', 'engine.js', 'fine.js', 'tiles.js', 'pano.js', 'worker.js', 'export.js', 'app.js')])
+               + [rd('src/' + f) for f in ('crs.js', 'formats.js', 'load.js', 'lines.js', 'stand.js', 'engine.js', 'fine.js', 'tiles.js', 'pano.js', 'worker.js', 'export.js', 'shared.js', 'app.js')])
 # the review tool shares the page's own names, so it goes inside the page code
 js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@CAD@@*/', rd('src/cad.js')).replace('/*@@DEVICE@@*/', rd('src/device.js')).replace('/*@@NATIVE@@*/', rd('src/native.js'))
 # version N carries the name of the Nth US president; raise it by one for each release

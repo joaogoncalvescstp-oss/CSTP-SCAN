@@ -49,6 +49,58 @@ namespace CstpScan
         [DataMember] public int added, removed, kept;
         [DataMember(EmitDefaultValue = false)] public string[] hs;
         [DataMember] public double x, y, z;
+        // lines that could not become feature lines, and why the first of them could not
+        [DataMember(EmitDefaultValue = false)] public int plain;
+        [DataMember(EmitDefaultValue = false)] public string why;
+    }
+
+    /// <summary>What the engine is to look for and how it is drawn, from CSTPSETTINGS.</summary>
+    [DataContract]
+    public class Opts
+    {
+        [DataMember] public string quality = "best", xf = "auto", ground = "auto";
+        [DataMember] public double max, view = 1, minQ = .3, contour = 1, shots = 25, dE, dN, dZ, scale = 20;
+        [DataMember] public bool cogo = true, feature = true, verts;
+        [DataMember] public int start = 1000;
+    }
+
+    /// <summary>One request of an AutoCAD command to the engine (cad/engine/session.js).</summary>
+    [DataContract]
+    public class Req
+    {
+        [DataMember] public string m = "cad";
+        [DataMember] public int id;
+        [DataMember(Name = "do")] public string act;
+        [DataMember] public Opts o;
+        [DataMember(EmitDefaultValue = false)] public string[] files, have, gone, tags;
+        [DataMember(EmitDefaultValue = false)] public string dwg, cat, q, code, kind, path, k;
+        [DataMember(EmitDefaultValue = false)] public double x, y, z, r;
+        [DataMember(EmitDefaultValue = false)] public double[] v;
+        [DataMember(EmitDefaultValue = false)] public double[][] pts, clip;
+        [DataMember(EmitDefaultValue = false)] public bool line, closed, again;
+        [DataMember(EmitDefaultValue = false)] public int item;
+    }
+
+    [DataContract]
+    public class Check
+    {
+        [DataMember] public int id, q;
+        [DataMember] public string code, name, why;
+        [DataMember] public string[] alt, hs;
+        [DataMember] public double x, y, r;
+    }
+
+    [DataContract]
+    public class Answer
+    {
+        [DataMember] public string m, what, error, text, warn, name, set, f, f2, t;
+        [DataMember] public int id;
+        [DataMember] public bool end, cut;
+        [DataMember] public double z;
+        [DataMember] public double[] box;
+        [DataMember] public double[][] lines;
+        [DataMember] public Msg draw, work;
+        [DataMember] public Check[] items;
     }
 
     public static class Json
@@ -70,8 +122,9 @@ namespace CstpScan
         public readonly List<string> Erase = new List<string>(), Gone = new List<string>();
         public int Kept;
 
+        /// <param name="stay">what is not in the list but is left alone: an earlier session's</param>
         /// <param name="drawn">what earlier updates drew, and whether it is still in the drawing</param>
-        public static Plan Make(IDictionary<string, bool> drawn, IEnumerable<Item> want, bool again)
+        public static Plan Make(IDictionary<string, bool> drawn, IEnumerable<Item> want, bool again, IEnumerable<string> stay = null)
         {
             var p = new Plan(); var seen = new HashSet<string>();
             foreach (var i in want)
@@ -83,7 +136,7 @@ namespace CstpScan
                 else if (again) p.Create.Add(i);
                 else p.Gone.Add(i.h);
             }
-            foreach (var k in drawn) if (!seen.Contains(k.Key)) p.Erase.Add(k.Key);
+            if (stay != null) seen.UnionWith(stay); foreach (var k in drawn) if (!seen.Contains(k.Key)) p.Erase.Add(k.Key);
             return p;
         }
     }

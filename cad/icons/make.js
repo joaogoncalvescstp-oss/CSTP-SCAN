@@ -2,12 +2,14 @@
 const{chromium}=require('playwright'),fs=require('fs'),path=require('path');
 // drawn on a 32 grid: i = ink lines, a = accent lines, F = accent fill, G = ink fill
 const P={
-panel:'<rect class="i" x="4" y="5" width="24" height="22" rx="2"/><path class="F" d="M5 6h8v20H5z"/><path class="i" d="M13 5v22"/><path class="i" d="M17 20l3-5 3 3 3-6"/>',
+area:'<path class="i" stroke-dasharray="3.500 3" d="M5 5h22v22H5z"/><g class="F"><rect x="2.500" y="2.500" width="5" height="5"/><rect x="24.500" y="24.500" width="5" height="5"/><circle cx="12" cy="18" r="1.500"/><circle cx="17" cy="13" r="1.500"/><circle cx="20" cy="19" r="1.500"/></g>',
+cloud:'<path class="i" d="M2 16c4-6 8.500-9 14-9s10 3 14 9c-4 6-8.500 9-14 9S6 22 2 16z"/><g class="F"><circle cx="16" cy="12" r="2"/><circle cx="11.500" cy="17" r="2"/><circle cx="20.500" cy="17" r="2"/><circle cx="16" cy="20.500" r="2"/></g>',
+settings:'<path class="i" d="M3 8h26M3 16h26M3 24h26"/><g class="F"><circle cx="21" cy="8" r="3.500"/><circle cx="10" cy="16" r="3.500"/><circle cx="18" cy="24" r="3.500"/></g>',
+find:'<circle class="i" cx="13" cy="13" r="9"/><path class="i" d="M20 20l8 8"/><path class="a" d="M9 13l3 3 5-6"/>',
 open:'<path class="i" d="M3 26V7h9l3 4h12v4M3 26l5-11h22l-5 11z"/><g class="F"><circle cx="13" cy="22" r="1.5"/><circle cx="17" cy="19" r="1.5"/><circle cx="21" cy="22" r="1.5"/></g>',
 topo:'<path class="i" d="M3 25c5-1 6-8 11-9s9 3 15-3"/><path class="i" d="M3 18c4-1 5-7 10-8s9 2 16-4"/><path class="a" d="M4 30c6 0 8-6 13-7s7 1 12-2"/><g class="F"><circle cx="14" cy="16" r="2.3"/><circle cx="25" cy="8" r="2.3"/></g>',
 fine:'<circle class="i" cx="13" cy="13" r="9"/><path class="a" d="M20 20l8 8"/><g class="F"><circle cx="9.500" cy="11" r="1.500"/><circle cx="13.500" cy="9" r="1.500"/><circle cx="17" cy="12" r="1.500"/><circle cx="12" cy="14.500" r="1.500"/><circle cx="16" cy="16.500" r="1.500"/></g>',
 draw:'<path class="i" d="M19 4H6v24h20V11z"/><path class="i" d="M19 4v7h7"/><path class="a" d="M16 13v10M11.5 18.5L16 23l4.500-4.500"/>',
-live:'<path class="a" d="M26 13A11 11 0 0 0 6.500 10M6 19a11 11 0 0 0 19.500 3"/><path class="F" d="M5 4v8h8zM27 28v-8h-8z"/><circle class="G" cx="16" cy="16" r="2.500"/>',
 surface:'<path class="i" d="M3 22L12 8l9 5 8-4-4 15-12 3zM12 8l1 19M21 13l-8 14M21 13l4 11"/><g class="F"><circle cx="12" cy="8" r="2.300"/><circle cx="21" cy="13" r="2.300"/><circle cx="13" cy="27" r="2.300"/></g>',
 restore:'<path class="a" d="M8 12h12a7 7 0 0 1 0 14h-7"/><path class="F" d="M3 12l8-7v14z"/><path class="i" stroke-dasharray="2.500 3" d="M4 26h7"/>',
 curb:'<path class="i" d="M3 13h9c3 0 3 2 3 4v5h14"/><path class="i" d="M3 28h26"/><path class="a" d="M21 4v9M16.500 8.500h9"/><circle class="F" cx="21" cy="8.500" r="2"/>',

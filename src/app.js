@@ -14,10 +14,9 @@ let pendingMsg=null;
 const busy=(t,p,part)=>{cad.work(t,p);busyOn(!!t,part||t&&$('busy').classList.contains('part')&&!$('busy').hidden);if(t){$('btxt').textContent=t+(p>0?' '+Math.round(p*100)+'%':'');if(p>0)$('bar').value=p;else $('bar').removeAttribute('value');}};
 const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" role="status">${esc(t)}</div>`:'';};
 const fail=t=>{cad.bad=t;busy();note(t,true);tab('R');};
-const ENG=CSTPEngine();let steps={};
+const ENG=CSTPEngine(),{STEP,CAT,beside,isEdge,covered,dropCovered,zOf,choices,drawing,shots,breaks}=CSTPShared(STD,X,ENG);let steps={};
 // points the user has reviewed stay as they are; what a new run finds at the same place is dropped
 const kept=()=>F.filter(f=>f.ok&&f.kind==='point'&&!f.manual);
-const beside=(N,K)=>K.length?N.filter(f=>f.kind!=='point'||!K.some(k=>ENG.stepOf(k.was||k.code)===ENG.stepOf(f.code)&&hyp(k.x-f.x,k.y-f.y)<4)):N;
 const lost=s=>F.some(f=>(f.edited||f.ok)&&!f.manual&&!(f.ok&&f.kind==='point')&&(!s||ENG.stepOf(f.was||f.code)===s));
 function ground(m){if(m.dem){DEM=m.dem;away=m.away;shade=null;if(D){D.gen=m.gen;tilesReset();}}}
 // one step came back: it takes the place of what that step found before, and nothing else changes
@@ -53,18 +52,9 @@ function on(m){
 
 /* ---------- settings ---------- */
 const WHAT=[['curbs','Curbs and walls','RBCB, RCFL, RTOC, RBTC, RAMP, TTW, TBW'],['surface','Pavement, drives and walks','RBIT, RCED, RBRK, RGED, RDRA, RDRC, RDRB, RDRG, RWLK, RWBK, RMONO, TGDN, center lines'],['marks','Paint marks','UEL, UGAS, UTEL, WML, SANL, WIRL, RTW'],['fences','Fences, rails and plants','TFNC, RGR, BHR, THDG, TBSH, TRL'],['structures','Steps, decks, bridges, track, water','RSTP, BDEC, BCAN, BGCR, OBDK, OABT, OPRP, OPIR, OCOL, RR, TWE, TPLTR'],['breaks','Slope breaks','TOP, TMS, TOE, TGB'],['buildings','Buildings','BLD'],['trees','Trees','TDTR, TCTR'],['poles','Poles','UPP, ULP'],['wires','Overhead lines','UOHE, UOHT'],['posts','Signs, signals, hydrants, posts','TSGN, UTS, UTSL, USLPD, WHYD, TPST, MAIL, UPD, TFLG']];
-const STEP={buildings:'Buildings and structures',curbs:'Curbs and walls',trees:'Trees, poles and wires',surface:'Pavement, walks and paint',fences:'Fences and plants',slopes:'Slopes, shots and contours'},IN={buildings:['buildings','structures'],curbs:['curbs'],trees:['trees','poles','wires','posts'],surface:['surface','marks'],fences:['fences'],slopes:['breaks']};
+const IN={buildings:['buildings','structures'],curbs:['curbs'],trees:['trees','poles','wires','posts'],surface:['surface','marks'],fences:['fences'],slopes:['breaks']};
 $('what').innerHTML=ENG.STEPS.map(s=>`<section class="step" id="s_${s}"><h3>${STEP[s]}</h3><p class="mut" id="n_${s}"></p>${IN[s].map(k=>WHAT.find(w=>w[0]===k)).map(w=>`<label class="chk"><input type="checkbox" id="w_${w[0]}" checked><span>${w[1]} <span class="mut">${w[2]}</span></span></label>`).join('')}${s==='slopes'?'<div class="row"><label for="t_shotGrid">Ground shots every, ft <span class="mut">TGS</span></label><input id="t_shotGrid" type="number" min="0" value="25"></div><div class="row"><label for="t_contour">Contour interval, ft</label><input id="t_contour" type="number" min="0" step=".5" value="1"></div>':''}<div class="g2 g3"><button data-run="${s}" data-q="quick" disabled aria-label="${STEP[s]}: run quick">Quick</button><button data-run="${s}" data-q="best" disabled aria-label="${STEP[s]}: run best quality">Best quality</button><button data-run="${s}" data-q="fine" disabled aria-label="${STEP[s]}: run ultra fine">Ultra fine</button></div></section>`).join('');
 document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>runCat(b.dataset.run,b.dataset.q));
-/* one category at a time: a whole step, or one kind of item in it. A part runs its step, and takes over only its own codes */
-const CAT={'':{name:'Everything'}};{const all=s=>ENG.CODES[s].split(' '),less=(s,...o)=>all(s).filter(c=>!o.flat().includes(c)),add=(s,...P)=>{CAT[s]={name:STEP[s],step:s,has:c=>ENG.stepOf(c)===s};for(const[key,name,codes,on]of P){const k=new Set(codes);CAT[s+':'+key]={name,step:s,sub:true,key,on:on||key,has:c=>k.has(c)};}},sp=t=>t.split(' ');
-  const paint=sp('UEL UGAS UTEL WML SANL WIRL RTW'),posts=less('trees',sp('TDTR TCTR UPP ULP UOHE UOHT'));
-  add('buildings',['buildings','Buildings and their walls',['BLD']],['structures','Steps, decks, bridges, track, water',less('buildings',['BLD'])]);
-  add('curbs',['curbs','Curbs, gutters and ramps',less('curbs',['TTW','TBW'])],['walls','Retaining walls',['TTW','TBW'],'curbs']);
-  add('trees',['trees','Trees',['TDTR','TCTR']],['poles','Power and light poles',['UPP','ULP']],['posts','Signs, signals, hydrants, posts',posts],['wires','Overhead lines',['UOHE','UOHT']]);
-  add('surface',['surface','Pavement, drives and walks',less('surface',paint)],['marks','Paint marks',paint]);
-  add('fences',['fences','Fences and rails',less('fences',sp('THDG TBSH TRL'))],['plants','Hedges, brush and tree lines',sp('THDG TBSH TRL'),'fences']);
-  add('slopes',['breaks','Slope and grade breaks',sp('TOP TMS TOE TGB')],['shots','Ground shots',['TGS']],['contours','Contours',[]]);}
 $('cat').innerHTML='<option value="">Everything</option>'+ENG.STEPS.map(s=>`<optgroup label="${STEP[s]}">`+Object.keys(CAT).filter(k=>CAT[k].step===s).map(k=>`<option value="${k}">${CAT[k].sub?CAT[k].name:'All: '+STEP[s].toLowerCase()}</option>`).join('')+'</optgroup>').join('');
 const catUp=()=>{const k=$('cat').value;$('run').textContent=k?'Process':'Make topo';$('run').title=k?`Finds only this: ${CAT[k].name.toLowerCase()}. Everything else stays as it is`:'Finds everything';};$('cat').onchange=catUp;
 function runCat(k,q){const c=CAT[k]||CAT[''],has=c.has,fine=q==='fine';
@@ -160,7 +150,7 @@ function paint(){raf=0;const W=cv.width/dpr,H=cv.height/dpr;cx.setTransform(1,0,
   pho.map();if(pho.state.on)pho.redraw2();
   if(B&&D&&!O.on){const t=[1,2,5,10,20,50,100,200,500,1000].find(v=>v*V.s>60)||1000;cx.fillStyle='#e9eef5';cx.fillRect(12,H-10,t*V.s,2);cx.font='12px sans-serif';cx.fillText(t+' ft',12,H-15);}}
 $('color').onchange=()=>{planKey='';cloudKey='';tilesPlan();draw();};$('gonly').onchange=draw;$('scale').onchange=draw;
-const zAt=(x,y)=>{if(!DEM)return null;const u=(x-DEM.x0)/DEM.cs-.5,v=(y-DEM.y0)/DEM.cs-.5;if(!(u>=0&&v>=0&&u<DEM.nx-1&&v<DEM.ny-1))return null;const i=u|0,j=v|0,a=u-i,b=v-j,o=j*DEM.nx+i,z=DEM.v;return z[o]*(1-a)*(1-b)+z[o+1]*a*(1-b)+z[o+DEM.nx]*(1-a)*b+z[o+DEM.nx+1]*a*b;};
+const zAt=(x,y)=>zOf(DEM,x,y);
 
 /* ---------- pointer ---------- */
 let hover=null,ptr=new Map(),drag=null;
@@ -220,12 +210,6 @@ const cancel=()=>setTool('sel');
 function codeIn(k){const v=($('hc')||{value:lastCode[k]}).value.trim().toUpperCase(),c=STD.codes[v];if(!c||(k==='L')!==!!c.l){note(`${v||'That'} is not a St Paul ${k==='L'?'line':'point'} code.`,true);tab('R');return null;}lastCode[k]=v;note('');return v;}
 
 /* ---------- curbs from the user's clicks ---------- */
-const isEdge=f=>f.kind==='line'&&(f.grp==='curb'||f.grp==='wall')&&f.code!=='RAMP';
-// share of line f that runs within d ft of any of the lines in L
-function covered(f,L,d){const b=[1e9,1e9,-1e9,-1e9];for(const v of f.v){b[0]=Math.min(b[0],v.x);b[1]=Math.min(b[1],v.y);b[2]=Math.max(b[2],v.x);b[3]=Math.max(b[3],v.y);}const S=[];for(const o of L){if(o===f)continue;const P=X.path(o);for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];if(Math.max(p[0],q[0])<b[0]-d||Math.min(p[0],q[0])>b[2]+d||Math.max(p[1],q[1])<b[1]-d||Math.min(p[1],q[1])>b[3]+d)continue;S.push([p[0],p[1],q[0]-p[0],q[1]-p[1]]);}}if(!S.length)return 0;
-  let n=0,m=0;const P=X.path(f);for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i],h=hyp(q[0]-p[0],q[1]-p[1]),k=Math.max(1,Math.round(h/2));for(let j=0;j<k;j++){const x=p[0]+(q[0]-p[0])*(j+.5)/k,y=p[1]+(q[1]-p[1])*(j+.5)/k;m+=h/k;if(S.some(s=>{const t=Math.max(0,Math.min(1,((x-s[0])*s[2]+(y-s[1])*s[3])/(s[2]*s[2]+s[3]*s[3]||1)));return hyp(x-s[0]-t*s[2],y-s[1]-t*s[3])<d;}))n+=h/k;}}return m?n/m:0;}
-// the user's own curb takes the place of what the search had along it
-function dropCovered(list,mine){const L=mine.filter(isEdge),gone=new Set();for(const f of list)if(!f.manual&&!f.traced&&isEdge(f)&&covered(f,L,1.3)>.5)gone.add(f.pair||f);return list.filter(f=>!(isEdge(f)&&!f.manual&&!f.traced&&(gone.has(f)||f.pair&&gone.has(f.pair))));}
 let tr={id:0,past:true,res:null,err:'',swap:null};
 function traceGo(){if(!draft||!draft.v.length){tr.res=null;tr.err='';tr.wait=false;tr.id++;hintUp();draw();return;}tr.wait=true;tr.id++;send({m:'trace',id:tr.id,pts:draft.v.map(v=>[v.x,v.y]),r:Math.max(1.2,Math.min(5,16/sc())),past:tr.past});hintUp();draw();}
 // a click goes in where it lengthens the row of clicks least, so a miss in the middle can be put right

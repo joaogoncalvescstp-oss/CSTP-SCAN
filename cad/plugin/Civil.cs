@@ -31,9 +31,18 @@ namespace CstpScan
         public static void Remove(Database db, ObjectId id) { CivilDocument.GetCivilDocument(db).CogoPoints.Remove(id); }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static ObjectId FeatureLine(Transaction tr, ObjectId pl, string layer)
+        public static ObjectId FeatureLine(Transaction tr, ObjectId pl, string layer, string code, out string why)
         {
-            try { var id = CDb.FeatureLine.Create("", pl); ((Entity)tr.GetObject(id, OpenMode.ForWrite)).Layer = layer; return id; } catch (Exception) { return ObjectId.Null; }
+            why = null;
+            try
+            {
+                var id = CDb.FeatureLine.Create("", pl); var f = (CDb.FeatureLine)tr.GetObject(id, OpenMode.ForWrite); f.Layer = layer;
+                try { if (!string.IsNullOrEmpty(code)) f.Description = code; } catch (Exception) { }
+                // in a site, lines that cross would change each other's elevations
+                try { if (!f.SiteId.IsNull) CDb.FeatureLine.MoveToNoneSite(id); } catch (Exception) { }
+                return id;
+            }
+            catch (Exception x) { why = x.Message; return ObjectId.Null; }
         }
 
         /// <summary>A TIN surface from the ground shots and the lines the ground breaks along. One of the same name is replaced.</summary>

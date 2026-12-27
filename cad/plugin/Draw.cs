@@ -23,7 +23,7 @@ namespace CstpScan
                 Register(db, tr);
                 var key = Ledger.Key(q.set); var rows = ReadLedger(db, tr, key);
                 var live = rows.ToDictionary(e => e.Key, e => e.Value.Any(h => Find(db, h) != ObjectId.Null));
-                var plan = Plan.Make(live, q.items ?? new Item[0], q.again);
+                var plan = Plan.Make(live, q.items ?? new Item[0], q.again, q.hs);
 
                 var total = plan.Erase.Count + plan.Create.Count; var at = 0; var layer = "";
                 Func<string[]> data = () => new[] { "Drawn|" + r.added.ToString("N0") + " of " + plan.Create.Count.ToString("N0"), "Taken out|" + r.removed.ToString("N0"), "Already there|" + plan.Kept.ToString("N0"), "Layer|" + layer };
@@ -45,7 +45,7 @@ namespace CstpScan
                 foreach (var i in plan.Create)
                 {
                     layer = i.l; Work.Say(i.k == "C" ? "Drawing contours" : i.k == "P" ? "Placing points" : "Drawing lines", at++, total, data);
-                    var made = Make(db, tr, space, i, q, civil);
+                    var made = Make(db, tr, space, i, q, civil, r);
                     var hs = new List<string>();
                     foreach (var id in made) { Tag(tr, id, q.set, i); hs.Add(id.Handle.ToString()); }
                     if (hs.Count > 0) { rows[i.h] = hs.ToArray(); r.added++; }
@@ -59,7 +59,7 @@ namespace CstpScan
             return r;
         }
 
-        static IEnumerable<ObjectId> Make(Database db, Transaction tr, BlockTableRecord space, Item i, Msg q, bool civil)
+        static IEnumerable<ObjectId> Make(Database db, Transaction tr, BlockTableRecord space, Item i, Msg q, bool civil, Reply r)
         {
             var made = new List<ObjectId>();
             Func<Entity, string, ObjectId> add = (e, l) =>
@@ -74,8 +74,9 @@ namespace CstpScan
                 var pl = new Polyline3d(Poly3dType.SimplePoly, pts, i.c); var id = add(pl, i.l); pl.DowngradeOpen();
                 if (q.feature && Civil.Here(db))
                 {
-                    var f = Civil.FeatureLine(tr, id, i.l);
+                    string why; var f = Civil.FeatureLine(tr, id, i.l, i.d, out why);
                     if (f != ObjectId.Null) { pl.UpgradeOpen(); pl.Erase(); made.Clear(); made.Add(f); }
+                    else { r.plain++; if (r.why == null) r.why = why; }
                 }
             }
             else if (i.k == "C")
@@ -178,6 +179,28 @@ namespace CstpScan
         {
             var u = db.Insunits.ToString();
             return u == "Feet" || u == "Undefined" || u.IndexOf("Survey", StringComparison.OrdinalIgnoreCase) >= 0 ? null : "This drawing is set to " + u + ". The scan is in US survey feet, so check the drawing units.";
+        }
+
+        /// <summary>What was drawn into this drawing for a scan, and which of it the user has erased since.</summary>
+        public static void Known(Document doc, string set, out string[] have, out string[] gone)
+        {
+            using (var tr = doc.TransactionManager.StartOpenCloseTransaction())
+            {
+                var rows = ReadLedger(doc.Database, tr, Ledger.Key(set)); have = rows.Keys.ToArray();
+                gone = rows.Where(e => e.Value.All(h => Find(doc.Database, h) == ObjectId.Null)).Select(e => e.Key).ToArray();
+            }
+        }
+
+        /// <summary>Moves the view to a place, r ft from the middle to the top.</summary>
+        public static void Zoom(Document doc, double x, double y, double r)
+        {
+            using (doc.LockDocument())
+            using (var v = doc.Editor.GetCurrentView())
+            {
+                var m = Matrix3d.PlaneToWorld(v.ViewDirection); m = Matrix3d.Displacement(v.Target - Point3d.Origin) * m; m = Matrix3d.Rotation(-v.ViewTwist, v.ViewDirection, v.Target) * m;
+                var c = new Point3d(x, y, 0).TransformBy(m.Inverse()); var ratio = v.Width / v.Height; r = Math.Max(5, r);
+                v.CenterPoint = new Point2d(c.X, c.Y); v.Height = 2 * r; v.Width = 2 * r * ratio; doc.Editor.SetCurrentView(v);
+            }
         }
 
         /// <summary>The objects in the drawing with these content names.</summary>
