@@ -33,6 +33,26 @@ Turn on **CORNER** (K), **EDGE** (E) or both next to POINT. They work with DRAW,
 
 It uses the points that are loaded. If the scan was thinned, set an AREA first.
 
+## Building outline
+
+**BLDG** (B) draws a building from its walls, in plan, 3D or the photo view. Make topo does not have to run first.
+
+1. Click two spots on a wall, then two on the next wall round the corner, and so on. The spots only say which wall: each wall is fitted to all the scan points between them, so put them well apart. In 3D and the photo view click on the face of the wall.
+2. Neighbouring walls are extended until they meet, which gives sharp corners. A wall that steps back needs its short return wall picked as well.
+3. **Finish** (Enter) leaves the outline open. **Close and finish** takes the last wall round to the first. **Undo click** is Backspace.
+
+It makes two BLD lines on V-BLDG-OTLN:
+
+| Line | Elevation | Shots |
+|---|---|---|
+| Flat | 0 | The corners |
+| Ground | The lowest scan point beside the wall at each shot | The corners, and every 5 ft along each wall. The distance can be changed |
+
+- If a wall has too few scan points, as in most aerial scans, it runs straight through your two clicks and the bar says so.
+- Where the foot of the wall is hidden, the elevation comes from the ground surface or the shots beside it, and the bar says at how many shots.
+- BLD lines the search had in the same place are replaced, and do not come back with the next Make topo.
+- Both lines are exported. The shots at elevation 0 also go into the CSV and LandXML, so leave them out of a surface. To leave that line out of the export, select it and untick **Include in the export**.
+
 ## Photo view
 
 **PHOTO** (H) puts you where the scanner stood and shows its panorama. It is made for bridges and other structures that a plan view hides. Your drawing is laid over the photo, and faint where something stands in front of it.
@@ -103,6 +123,7 @@ The tool column and keys match FBK Checker.
 | H | Photo view |
 | T, D, N, Y | Trace curb, draw line, add point, set area |
 | K, E | Snap to corners, snap to edges |
+| B | Building outline |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 
@@ -169,7 +190,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 - Signs, signals, light poles, flag poles, hydrants, mailboxes and posts are told apart by shape, which needs a dense scan: about 4 ground points per square foot or more. In a thinner scan only trees and poles are found, and a pole without wires is coded ULP at low confidence.
 - A file over the point limit is thinned when it opens. **Best quality** reads it again and uses every point round each upright thing; Quick does not, and says so.
 - A sign seen edge on, a signal hidden in a tree, or a hydrant behind a car can still get the wrong code or be missed. Use **Review codes**: it says why each code was picked and offers the likely others.
-- Corner and edge snapping needs flat surfaces with enough points. On made-up scans of 20 to 300 points per sq ft the typical error was 0.02 ft or less for walls and curbs and up to 0.06 ft for roof corners. Below about 15 per sq ft curbs and roof corners are often missed or up to a quarter foot off. An edge can also be the rim of a scan shadow, so look before you trust "a surface ends here".
+- Corner and edge snapping needs flat surfaces with enough points. On made-up scans of 20 to 300 points per sq ft the typical error was 0.02 ft or less for walls and curbs and up to 0.08 ft for roof corners. A few clicks in a hundred on a bush still find an edge that is not there. Below about 15 per sq ft curbs and roof corners are often missed or up to a quarter foot off. An edge can also be the rim of a scan shadow, so look before you trust "a surface ends here".
 - It does **not** find manholes or valves. Add those.
 - Walk, driveway and pavement edges need intensity or colour. Brick, gravel, garden beds and locate paint need colour.
 - Buried lines are found only where locate paint shows in a dense colour scan. Their elevation is the ground.
@@ -197,6 +218,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/snap.js 60 .02                     # corner and edge snapping: points per sq ft, noise in ft
     node test/snap.js 40 .02 scene.xyz           # writes that scene, for the next one
     node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
+    node test/outline.js scene.xyz outdir        # building outline in the page, on the same scene
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
     node test/restore.js cloud.laz outdir        # refresh, restore, reset
     node test/fine.js scan.ply|curbs [step]      # Ultra fine in blocks gives what the whole scan gives

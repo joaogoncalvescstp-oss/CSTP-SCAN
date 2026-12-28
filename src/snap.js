@@ -30,9 +30,9 @@ function planes(P,R,rnd){const n=P.length/3,at=i=>[P[i*3],P[i*3+1],P[i*3+2]],d2=
     if(!best)break;let L=null,g=null;for(let k=0;k<5;k++){L=left.filter(i=>Math.abs(dot(best.n,at(i))-best.h)<tol);if(L.length<need)break;g=flat(P,L);best={n:g.n,h:dot(g.n,g.m)};}if(!L||L.length<need)break;
     // leaves and grass fill a slab evenly; a real surface is much denser on the plane than beside it
     const by=left.reduce((s,i)=>{const e=Math.abs(dot(best.n,at(i))-best.h);return s+(e>=tol*1.5&&e<tol*3.5?1:0);},0),gone=new Set(L),was=left.length;left=left.filter(i=>!gone.has(i));if(g.mid<tol||by>.55*L.length||L.length<3*tol/R*was)continue;
-    if(out.some(o=>Math.abs(dot(o.n,best.n))>.985&&Math.abs(dot(o.n,g.m)-o.h)<tol*2.5))continue;out.push({n:best.n,h:best.h,rms:g.rms});}
+    if(out.some(o=>Math.abs(dot(o.n,best.n))>.985&&Math.abs(dot(o.n,g.m)-o.h)<tol*2.5))continue;out.push({n:best.n,h:best.h,rms:g.rms,k:L.length});}
   // a bush or a crown gives a few slabs by chance, but most of it lies on none of them
-  if(left.length>.5*n)out.length=0;
+  if(left.length>.5*n)out.length=0;else for(let i=out.length-1;i>=0;i--)if(out[i].k<.4*left.length)out.splice(i,1);
   for(const o of out){o.L=[];for(let i=0;i<n;i++)if(Math.abs(dot(o.n,at(i))-o.h)<tol*1.4)o.L.push(i);
     const s=[];for(let k=0;k<50;k++){const i=o.L[rnd()*o.L.length|0],q=nearest(o.L,i);s.push(Math.sqrt(q[Math.min(24,q.length-1)]));}o.gap=Math.max(.015,med(s)/2.76);}
   return{out,tol};}
@@ -71,16 +71,16 @@ function corners(E){const out=[];for(let i=0;i<E.length;i++)for(let j=i+1;j<E.le
 /* what the click takes in one piece of scan. low: we look at the foot of things from straight above, so walls are followed down to the ground */
 function piece(S,L,seed,R,tol,want,plan,low){const m=go(L.o,L.d,seed),{P,raw}=round(S,m,R);if(P.length<450)return[];let s=(Math.round(m[0]*100)*73856093^Math.round(m[1]*100)*19349663)>>>0||1;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const{out:F,tol:w}=planes(P,R,rnd),E=edges(P,raw,F,w,R),l={o:sub(L.o,m),d:L.d},C=[],back=p=>[p[0]+m[0],p[1]+m[1],p[2]+m[2]],up=E=>Math.abs(dot(E.u,L.d))>.985,floor=F.filter(f=>Math.abs(f.n[2])>.93).sort((a,b)=>b.L.length-a.L.length);
-  // nothing may stand in front of it, except in plan, where a roof hides the wall below
-  const seen=p=>{if(plan)return true;const r=Math.max(.06,1.5*(F.length?Math.max(...F.map(f=>f.gap)):.05)),a=off(p,l).t;let n=0;for(let i=0;i<P.length;i+=3){const e=[P[i]-p[0],P[i+1]-p[1],P[i+2]-p[2]],t=dot(e,L.d);if(t<-Math.max(.3,4*r,4*w)&&dot(e,e)-t*t<r*r)if(++n>2)return false;}return a>0;};
+  // nothing may stand in front of it, except in plan, where a roof hides the wall below. A surface seen nearly edge on does not hide its own corner
+  const seen=p=>{if(plan)return true;const r=Math.max(.06,1.5*(F.length?Math.max(...F.map(f=>f.gap)):.05)),a=off(p,l).t,own=F.filter(f=>Math.abs(dot(f.n,p)-f.h)<w);let n=0;for(let i=0;i<P.length;i+=3){const e=[P[i]-p[0],P[i+1]-p[1],P[i+2]-p[2]],t=dot(e,L.d);if(t<-Math.max(.3,4*r,4*w)&&dot(e,e)-t*t<r*r&&!own.some(f=>Math.abs(dot(f.n,e))<1.5*w))if(++n>2)return false;}return a>0;};
   const foot=(o,u)=>{for(const f of floor){const k=dot(f.n,u);if(Math.abs(k)<.8)continue;return go(o,u,(f.h-dot(f.n,o))/k);}return null;};
   // in plan: does the level surface of this edge lie on the side that was clicked?
   const beside=(e,p,on)=>{const f=on||e.on.filter(f=>Math.abs(f.n[2])>.7);if(f.length!==1||Math.hypot(e.u[0],e.u[1])<.7)return undefined;const l1=Math.hypot(e.u[0],e.u[1]),v=[-e.u[1]/l1,e.u[0]/l1],g=(x,y)=>(x-p[0])*v[0]+(y-p[1])*v[1];let a=0;for(const i of f[0].L)a+=g(P[i*3],P[i*3+1])>0?1:-1;return a*g(l.o[0],l.o[1])>0;};
-  // the end of a surface in a thin scan needs a long stretch to be placed well
-  const slack=e=>e.kind==='end'&&e.on[0].gap>.07;
+  // the end of a surface in a thin scan needs a long stretch to be placed well, and so does a surface with few points
+  const slack=e=>e.kind==='end'&&e.on[0].gap>.07||e.on.some(f=>f.L.length<60);
   const add=(kind,p,dist,cost,why,rms,seg,z,thin,mine)=>{if(dist<=tol&&seen(p))C.push({thin:!!thin,mine,kind,p:back(p),q:dist+cost*tol,dist,why,rms,seg:seg&&seg.map(back),noz:!!z,low});},ends=(E,p)=>{const s=dot(sub(p,E.o),E.u),r=E.r.reduce((a,b)=>Math.max(b[0]-s,s-b[1])<Math.max(a[0]-s,s-a[1])?b:a);return[go(E.o,E.u,r[0]),go(E.o,E.u,r[1])];};
   // two walls seen from above are a corner, whether or not the ground beside them was scanned
-  if(plan)for(const e of E)if(e.kind==='two'&&up(e)){const g=low&&foot(e.o,e.u),p=g||go(e.o,e.u,Math.min(...e.r.map(([a,b])=>e.u[2]>0?a:-b))*(e.u[2]>0?1:-1));if(want!=='edge')add('corner',p,off(p,l).r,0,'Two walls meet here',e.rms,null,!g);}
+  if(plan)for(const e of E)if(e.kind==='two'&&up(e)){const g=low&&foot(e.o,e.u),p=g||go(e.o,e.u,Math.min(...e.r.map(([a,b])=>e.u[2]>0?a:-b))*(e.u[2]>0?1:-1));if(want!=='edge')add('corner',p,off(p,l).r,0,'Two walls meet here',e.rms,null,!g,slack(e));}
   if(want!=='edge')for(const c of corners(E))add('corner',c.p,off(c.p,l).r,c.n>=3?0:.3,c.n>=3?'Three surfaces meet here':'Two edges meet here',c.rms,null,false,c.E.some(slack));
   if(want!=='corner'){for(const e of E){if(up(e))continue;const k=dot(e.u,l.d),v=sub(e.o,l.o),s=(k*dot(l.d,v)-dot(e.u,v))/(1-k*k);let b=null;for(const[x,y]of e.r){const t=Math.max(x,Math.min(y,s)),p=go(e.o,e.u,t),d=off(p,l).r;if(!b||d<b[1])b=[p,d];}add('edge',b[0],b[1],e.kind==='two'?0:.3,e.kind==='two'?'Two surfaces meet here':'A surface ends here',e.rms,ends(e,b[0]),false,slack(e),plan?beside(e,b[0]):undefined);}
     // from above a wall is an edge in itself
@@ -101,6 +101,21 @@ function find(S,d){const L={o:d.o,d:unit(d.d)},tol=Math.max(.08,Math.min(4,d.r))
         if(e(c)<.25)return out(c);const Z=piece(S,L,H.low,R*1.8,tol,d.want,true,true).concat(piece(S,L,H.low,R*3.2,tol,d.want,true,true)).filter(z=>!z.noz&&z.kind===c.kind&&near(z,c)<.3&&e(z)<Math.min(.25,e(c)-.2)).sort((x,y)=>x.q-y.q)[0];return Z?out(Z):{...out(c),other:c.mine===false};}}
     const f=C.filter(c=>c.low&&!c.noz&&c.q<got.q+Math.max(.12,.12*tol)&&near(c,got)<.15)[0];if(f)return out(longer(f,R));got=longer(got,R);}
   return out(got);}
-return{find};
+/* one wall of a building from two looks at it: {pa,pb} the spots, {p,u} its line in plan, {a,b} the spots moved onto it, z the ground beside it.
+   Only what stands upright counts: a line scores by how many different heights it has points at, so a roof edge or the ground above and below it does not pull it. */
+function wall(S,A,B){const spot=L=>{const l={o:L.o,d:unit(L.d)};if(L.plan)return[L.o[0],L.o[1],null];const t=L.at||(hit(S,l,Math.max(.08,Math.min(1,L.r*.4)))||{}).top;return t?go(l.o,l.d,t):null;},low=p=>{if(!p||p[2]!==null)return p;const z=foot(S,[p],false).z[0];return z===null?null:[p[0],p[1],z];};
+  const pa=low(spot(A));if(!pa)return null;if(!B)return{pa};const pb=low(spot(B));if(!pb)return null;const len2=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]);if(len2<.5)return{error:'near'};
+  const u=[(pb[0]-pa[0])/len2,(pb[1]-pa[1])/len2],w=A.plan?Math.max(.3,Math.min(2,A.r)):.4,Q=[];each(S,(x,y,z,r)=>{const a=x-pa[0],b=y-pa[1],t=a*u[0]+b*u[1];return t>-r&&t<len2+r&&Math.abs(b*u[0]-a*u[1])<r+w;},i=>{const a=S.c.x[i]-pa[0],b=S.c.y[i]-pa[1],t=a*u[0]+b*u[1],v=b*u[0]-a*u[1];if(t>=0&&t<=len2&&Math.abs(v)<=w&&S.cls(i)!==2)Q.push([t,v,S.c.z[i]]);});
+  const zs=Q.map(q=>q[2]).sort((a,b)=>a-b),z0=zs.length?zs[zs.length*.02|0]:Math.min(pa[2],pb[2]),lo=A.plan?z0+.3:Math.min(pa[2],pb[2])-3,hi=A.plan?z0+12:Math.max(pa[2],pb[2])+3,all=Q.filter(q=>q[2]>lo&&q[2]<hi),st=Math.max(1,Math.ceil(all.length/6000)),P=all.filter((_,i)=>i%st===0);
+  const out=(c,k,more)=>{const l=Math.hypot(1,k),d=[(u[0]-u[1]*k)/l,(u[1]+u[0]*k)/l],p=[pa[0]-u[1]*c,pa[1]+u[0]*c],on=q=>{const t=(q[0]-p[0])*d[0]+(q[1]-p[1])*d[1];return[p[0]+d[0]*t,p[1]+d[1]*t];};return{pa,pb,p,u:d,a:on(pa),b:on(pb),z:z0,...more};};
+  const nt=Math.max(4,Math.min(40,Math.ceil(len2/.5))),nz=Math.max(1,Math.ceil((hi-lo)/.5)),cell=P.map(q=>Math.min(nt-1,q[0]/len2*nt|0)*nz+Math.min(nz-1,(q[2]-lo)/.5|0)),stamp=new Int32Array(nt*nz);let s=7,run=0,best=null,bn=0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  if(P.length>20)for(let t=0;t<400;t++){const a=P[rnd()*P.length|0],b=P[rnd()*P.length|0];if(Math.abs(a[0]-b[0])<len2*.3)continue;const k=(b[1]-a[1])/(b[0]-a[0]),c=a[1]-k*a[0];if(Math.abs(c)>w||Math.abs(c+k*len2)>w)continue;run++;let n=0;for(let i=0;i<P.length;i++){if(Math.abs(P[i][1]-c-k*P[i][0])<.07&&stamp[cell[i]]!==run){stamp[cell[i]]=run;n++;}}if(n>bn){bn=n;best=[c,k];}}
+  if(!best)return out(0,0,{fit:false,rms:0});let[c,k]=best,L=[],e=.07,rms=0;for(let r=0;r<6;r++){L=all.filter(q=>Math.abs(q[1]-c-k*q[0])<e);if(L.length<12)break;const n=L.length,mt=L.reduce((s,q)=>s+q[0],0)/n,mv=L.reduce((s,q)=>s+q[1],0)/n;let x=0,y=0;for(const q of L){x+=(q[0]-mt)**2;y+=(q[0]-mt)*(q[1]-mv);}k=x?y/x:0;c=mv-k*mt;rms=Math.sqrt(L.reduce((s,q)=>s+(q[1]-c-k*q[0])**2,0)/n);e=Math.max(.04,Math.min(.2,2.8*rms));}
+  // a wall has points at several heights along a good part of it
+  const col=Array.from({length:nt},()=>new Set());for(const q of L)col[Math.min(nt-1,q[0]/len2*nt|0)].add((q[2]-lo)/.5|0);if(L.length<12||col.filter(s=>s.size>=3).length<Math.max(2,.25*nt))return out(0,0,{fit:false,rms:0});return out(c,k,{fit:true,rms});}
+/* the lowest scan point beside each spot. One stray point far below the rest does not count. raised: how many stood well above both neighbours and took their height */
+function foot(S,pts,closed){const z=pts.map(p=>{for(const r of[.75,1.5,3]){const H=[];each(S,(x,y,_,R)=>Math.hypot(x-p[0],y-p[1])<S.T*.7072+r,i=>{if(Math.hypot(S.c.x[i]-p[0],S.c.y[i]-p[1])<=r&&S.cls(i)!==2)H.push(S.c.z[i]);});if(H.length<3)continue;H.sort((a,b)=>a-b);for(let i=0;i+2<H.length;i++)if(H[i+2]-H[i]<.3)return H[i];}return null;}),n=z.length;let raised=0;
+  const o=z.map((v,i)=>{const a=z[closed?(i+n-1)%n:i-1],b=z[closed?(i+1)%n:i+1];if(v==null||a==null||b==null||v<Math.max(a,b)+1.5)return v;raised++;return(a+b)/2;});return{z:o,raised};}
+return{find,wall,foot};
 }
 if(typeof module!=='undefined')module.exports=CSTPSnap;
