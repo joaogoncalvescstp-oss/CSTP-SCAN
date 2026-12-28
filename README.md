@@ -85,7 +85,7 @@ A separate panorama has to be the full 360 degrees and level. If it is not twice
 | Left, Right | Back, skip |
 | Ctrl+Z | Undo, and go back to that item |
 
-Pick trees, poles and other points, lines, ground shots, or everything. Reviewed points stay as they are when a step or Make topo runs again. Reviewed lines are replaced, after a warning.
+Pick trees, poles and other points, lines, ground shots, or everything. What you review stays as it is when a step or Make topo runs again.
 
 ## Steps and quality
 
@@ -127,9 +127,20 @@ The tool column and keys match FBK Checker.
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 
+## Your changes stay
+
+What you do by hand is kept: items you draw or trace, items you move, recode, note, review, include or leave out, and items you delete.
+
+- **Make topo and single steps** work round them. A changed item is not found a second time, neither where you put it nor where it was. If you changed one line of a curb or wall, the other line stays with it. A longer line found over a changed or deleted piece is cut there. Undo takes back a whole Make topo.
+- **Reload, AREA and a shift** under Position and size clear the other items until Make topo runs again. Your changes stay and move with the scan.
+- **Opening another scan** puts them away with this one. They come back when the same files are opened again in this browser with the same choice under **Coordinates in the file**. A renamed or newly exported file counts as another scan: use **Save work** and **Open work** for that.
+- **Your changes**, under Layers, shows how many there are. **Let deleted items come back** and **Let Make topo redo changed items** let go of them; Undo works on both.
+
+A changed item keeps the shape it had, so it does not get better when you go from Quick to Best quality.
+
 ## If the page is refreshed
 
-The scan, topo, edits, settings and view are kept in the browser on this computer. After a refresh choose **Restore my work** or **Start fresh**. **Reset and start fresh** (bottom left) clears everything. Undo steps are not kept, only the latest job is, and scans over 1.5 GB must be opened again. Use **Save work** for a copy you can keep or move.
+The scan, topo, edits, settings and view are kept in the browser on this computer. After a refresh choose **Restore my work** or **Start fresh**. **Reset and start fresh** (bottom left) clears everything, the changes kept for other scans too. **Start fresh** clears only this job. Undo steps are not kept, of other scans only your own changes are, and scans over 1.5 GB must be opened again. Use **Save work** for a copy you can keep or move.
 
 ## File formats
 
@@ -220,6 +231,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
     node test/outline.js scene.xyz outdir        # building outline in the page, on the same scene
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
+    node test/keep.js street.ply outdir run      # hand changes stay through Make topo and steps; open: reload, area, other scans, refresh
     node test/restore.js cloud.laz outdir        # refresh, restore, reset
     node test/fine.js scan.ply|curbs [step]      # Ultra fine in blocks gives what the whole scan gives
     node test/category.js street.ply outdir      # the page: one category at a time changes only its codes
