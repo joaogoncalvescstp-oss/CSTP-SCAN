@@ -1,6 +1,6 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),QUICK=1500001;let stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),QUICK=1500001;let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 let lead='';const say=(t,p)=>{if(t)t=lead+t;const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
@@ -76,6 +76,8 @@ const cmd={
   async photo({s,i,key}){const q=stand[s];try{const b=await Load.blob(q.slice,q.imgs[i]);post({m:'photo',key,i,b,type:q.imgs[i].type},[b.buffer]);}catch(e){post({m:'photo',key,bad:true});}},
   around(d){if(!C)return;const r=Pan.around(C,R?cls:null,d);post({m:'around',id:d.id,...r},[r.depth.buffer,r.rgba.buffer]);},
   ray(d){if(C)post({m:'ray',id:d.id,p:Pan.ray(C,R?cls:null,d)});},
+  // the corner or edge of flat surfaces nearest to a line of sight. An answer always goes back, so no click is left waiting
+  snap(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();p=Sn.find({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d);}}finally{post({m:'snap',id:d.id,p});}},
   spot({x,y,id}){if(!C)return;const z=[];for(let r=3;r<40&&z.length<8;r*=2){z.length=0;for(let i=0;i<C.n;i++)if(Math.abs(C.x[i]-x)<r&&Math.abs(C.y[i]-y)<r)z.push(C.z[i]);}z.sort((a,b)=>a-b);post({m:'spot',id,x,y,z:z.length?z[z.length*.05|0]:null});},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
   section({a,b,w,id}){if(!C)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,o=[];for(let i=0;i<C.n;i++){const dx=C.x[i]-a[0],dy=C.y[i]-a[1],s=dx*ux+dy*uy;if(s<0||s>L||Math.abs(dx*uy-dy*ux)>w)continue;o.push(s,C.z[i],cls(i));if(o.length>90000)break;}post({m:'section',id,L,p:new Float32Array(o)});}

@@ -22,6 +22,17 @@ The page finds out what it runs on. A phone works on 1.5 million points at a tim
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
 
+## Snap to corners and edges
+
+Turn on **CORNER** (K), **EDGE** (E) or both next to POINT. They work with DRAW, POINT and INV, and when you drag a shot of the selected item, in plan, 3D and the photo view. Make topo does not have to run first.
+
+- The app fits flat surfaces to the scan points round the pointer. A corner is where three of them meet, or two walls seen from above. An edge is where two meet, or where one ends, such as a roof line. With both on, a corner in reach wins.
+- Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge. After a click the bar says what was found, its elevation, and how flat the points are.
+- In plan, a wall gives the ground at its foot. At a curb or low wall, click on the side whose elevation you want: the road for the foot, the lawn for the top.
+- When nothing is in reach (16 pixels, at most 4 ft), nothing is placed. **Shift**-click, or Shift while you let go of a dragged shot, places without snapping.
+
+It uses the points that are loaded. If the scan was thinned, set an AREA first.
+
 ## Photo view
 
 **PHOTO** (H) puts you where the scanner stood and shows its panorama. It is made for bridges and other structures that a plan view hides. Your drawing is laid over the photo, and faint where something stands in front of it.
@@ -91,6 +102,7 @@ The tool column and keys match FBK Checker.
 | R | Review codes one at a time |
 | H | Photo view |
 | T, D, N, Y | Trace curb, draw line, add point, set area |
+| K, E | Snap to corners, snap to edges |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 
@@ -157,6 +169,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 - Signs, signals, light poles, flag poles, hydrants, mailboxes and posts are told apart by shape, which needs a dense scan: about 4 ground points per square foot or more. In a thinner scan only trees and poles are found, and a pole without wires is coded ULP at low confidence.
 - A file over the point limit is thinned when it opens. **Best quality** reads it again and uses every point round each upright thing; Quick does not, and says so.
 - A sign seen edge on, a signal hidden in a tree, or a hydrant behind a car can still get the wrong code or be missed. Use **Review codes**: it says why each code was picked and offers the likely others.
+- Corner and edge snapping needs flat surfaces with enough points. On made-up scans of 20 to 300 points per sq ft the typical error was 0.02 ft or less for walls and curbs and up to 0.06 ft for roof corners. Below about 15 per sq ft curbs and roof corners are often missed or up to a quarter foot off. An edge can also be the rim of a scan shadow, so look before you trust "a surface ends here".
 - It does **not** find manholes or valves. Add those.
 - Walk, driveway and pavement edges need intensity or colour. Brick, gravel, garden beds and locate paint need colour.
 - Buried lines are found only where locate paint shows in a dense colour scan. Their elevation is the ground.
@@ -181,6 +194,9 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 test/make_formats.py dir             # needs numpy, laspy, pye57, plyfile
     node test/formats.js dir                     # every open format gives the same points back
     node test/trace.js                           # curb tool on a known street; DENS=3 for a thin scan
+    node test/snap.js 60 .02                     # corner and edge snapping: points per sq ft, noise in ft
+    node test/snap.js 40 .02 scene.xyz           # writes that scene, for the next one
+    node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
     node test/restore.js cloud.laz outdir        # refresh, restore, reset
     node test/fine.js scan.ply|curbs [step]      # Ultra fine in blocks gives what the whole scan gives
