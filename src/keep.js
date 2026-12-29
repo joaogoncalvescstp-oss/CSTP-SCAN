@@ -47,8 +47,8 @@ function merge(N){const H=held(),G=gone;let back=0;if(!H.length&&!G.length)retur
 let runs=0;const fresh=L=>{const k='r'+Date.now().toString(36)+(runs++)+'_';for(const f of L)if(f.pair)f.pair=k+f.pair;return L;};
 const plural=(n,a)=>`${n.toLocaleString()} ${a}`,count=()=>{const one=L=>new Set(L.map((f,i)=>f.pair||'i'+i)).size;return{drawn:one(F.filter(f=>f.manual)),changed:one(F.filter(hand)),gone:one(gone)};};
 function box(){const c=count(),b=$('keepB');b.hidden=!(c.drawn||c.changed||c.gone);if(b.hidden)return;$('keepT').textContent=`${plural(c.drawn,'drawn')}, ${plural(c.changed,'changed or reviewed')}, ${plural(c.gone,'deleted')}. They stay as you left them when Make topo runs again, and come back when you open this scan again in this browser.`;$('keepD').hidden=!c.gone;$('keepC').hidden=!c.changed;}
-$('keepD').onclick=()=>{snap();const n=count().gone;gone=[];changed();note(`The next Make topo may find the ${n===1?'deleted item':n+' deleted items'} again. Undo takes this back.`);};
-$('keepC').onclick=()=>{snap();for(const f of F)if(hand(f))for(const k of['edited','ok','forced','from'])delete f[k];changed();inspect();note('The next Make topo will replace the items you changed or reviewed. What you drew stays. Undo takes this back.');};
+$('keepD').onclick=()=>{snap('Let deleted items come back');const n=count().gone;gone=[];changed();note(`The next Make topo may find the ${n===1?'deleted item':n+' deleted items'} again. Undo takes this back.`);};
+$('keepC').onclick=()=>{snap('Let changed items be redone');for(const f of F)if(hand(f))for(const k of['edited','ok','forced','from'])delete f[k];changed();inspect();note('The next Make topo will replace the items you changed or reviewed. What you drew stays. Undo takes this back.');};
 /* ---- one memory for each scan: the files by name and size, and the coordinate setting */
 const keyOf=()=>files.map(f=>f.name+':'+f.size).sort().join('|')+'|'+$('xf').value;
 const source=()=>({key:keyOf(),dE:num('dE',0),dN:num('dN',0),dZ:num('dZ',0)});

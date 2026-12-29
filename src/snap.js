@@ -152,7 +152,7 @@ function wall(S,A,B){const pa=spot(S,A);if(!pa)return null;if(!B)return{pa,face:
     const top=Array(nb).fill(null);for(const q of H){const k=Math.min(nb-1,q[0]/bw|0),v=q[1]*side;if(!top[k]||v>top[k][1])top[k]=[q[0],v];}const T=top.filter(Boolean);if(T.length<.7*nb)return null;const tol=Math.max(.12,1.2/(rho*bw));let best=null,bn=0;for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){if(T[j][0]-T[i][0]<len2*.3)continue;const k=(T[j][1]-T[i][1])/(T[j][0]-T[i][0]),c=T[i][1]-k*T[i][0],n=T.filter(q=>Math.abs(q[1]-c-k*q[0])<tol).length;if(n>bn){bn=n;best=[c,k];}}
     if(!best||bn<.6*nb)return null;const L=T.filter(q=>Math.abs(q[1]-best[0]-best[1]*q[0])<tol);let[c,k]=line(L);const rms=Math.sqrt(L.reduce((s,q)=>s+(q[1]-c-k*q[0])**2,0)/L.length);c-=outer(rho*bw,.02);if(Math.max(Math.abs(c),Math.abs(c+k*len2))>FAR)return null;return out(c*side,k*side,{fit:true,roof:true,rms});}}
 /* the lowest scan point beside each spot. One stray point far below the rest does not count. raised: how many stood well above both neighbours and took their height */
-function foot(S,pts,closed){const z=pts.map(p=>{for(const r of[.75,1.5,3]){const H=[];each(S,(x,y,_,R)=>Math.hypot(x-p[0],y-p[1])<S.T*.7072+r,i=>{if(Math.hypot(S.c.x[i]-p[0],S.c.y[i]-p[1])<=r&&S.cls(i)!==2)H.push(S.c.z[i]);});if(H.length<3)continue;H.sort((a,b)=>a-b);for(let i=0;i+2<H.length;i++)if(H[i+2]-H[i]<.3)return H[i];}return null;}),n=z.length;let raised=0;
+function foot(S,pts,closed){const cls=S.all||S.cls,z=pts.map(p=>{for(const r of[.75,1.5,3]){const H=[];each(S,(x,y,_,R)=>Math.hypot(x-p[0],y-p[1])<S.T*.7072+r,i=>{if(Math.hypot(S.c.x[i]-p[0],S.c.y[i]-p[1])<=r&&cls(i)!==2)H.push(S.c.z[i]);});if(H.length<3)continue;H.sort((a,b)=>a-b);for(let i=0;i+2<H.length;i++)if(H[i+2]-H[i]<.3)return H[i];}return null;}),n=z.length;let raised=0;
   const o=z.map((v,i)=>{const a=z[closed?(i+n-1)%n:i-1],b=z[closed?(i+1)%n:i+1];if(v==null||a==null||b==null||v<Math.max(a,b)+1.5)return v;raised++;return(a+b)/2;});return{z:o,raised};}
 /* ---------- round things: a ball, or a cylinder such as a pole, a column, a trunk or a pipe ---------- */
 /* small least squares: the numbers in x that make every f(x)[i] smallest */
@@ -205,6 +205,19 @@ function solid(S,d){const L={o:d.o,d:unit(d.d)},tol=Math.max(.08,Math.min(1.5,d.
   const C0=w(best.c),U=best.u,K=new Map();each(S,(x,y,z,r)=>off([x,y,z],{o:C0,d:U}).r<r+best.r+.1,i=>{const q=off([S.c.x[i],S.c.y[i],S.c.z[i]],{o:C0,d:U});if(Math.abs(q.r-best.r)<.08&&S.cls(i)!==2){const k=Math.floor(q.t*2);K.set(k,(K.get(k)||0)+1);}});
   const mean=med([...K].filter(([k])=>k/2>best.t0&&k/2<best.t1).map(q=>q[1])),walk=(t,d)=>{let k=Math.floor(t*2),last=t;for(let gap=0;gap<4;k+=d){if((K.get(k)||0)>Math.max(2,.35*mean)){last=d>0?Math.max(last,(k+1)/2):Math.min(last,k/2);gap=0;}else gap++;}return last;};
   let a=w(go(best.c,best.u,walk(best.t0,-1))),b=w(go(best.c,best.u,walk(best.t1,1)));if(a[2]>b[2])[a,b]=[b,a];const u=unit(sub(b,a)),up=u[2]>.94;let q=p,ground=false;if(up){const g=foot(S,[a],false).z[0];if(g!=null&&a[2]-g<4){q=go(a,u,(g-a[2])/u[2]);a=q;ground=true;}else q=a;}return{x:q[0],y:q[1],z:q[2],kind:'cylinder',up,ground,r:best.r,rms:best.rms,tube:{a,b,r:best.r}};}
-return{find,wall,foot,face,solid};
+/* ---------- measuring ---------- */
+const look3=(S,L)=>{const l={o:L.o,d:unit(L.d)},t=L.at||(hit(S,l,Math.max(.12,Math.min(1.5,L.r*.6)))||{}).top;return t?go(l.o,l.d,t):null;};
+/* the highest thing at a look, and the lowest points round it. Under a roof there may be none close by, so it looks further */
+function high(S,L){const p=look3(S,L);if(!p)return null;const cls=S.all||S.cls,low=r=>{const H=[];each(S,(x,y,_,R)=>Math.hypot(x-p[0],y-p[1])<S.T*.7072+r,i=>{if(Math.hypot(S.c.x[i]-p[0],S.c.y[i]-p[1])<=r&&cls(i)!==2)H.push(S.c.z[i]);});if(H.length<3)return null;H.sort((a,b)=>a-b);for(let i=0;i+2<H.length;i++)if(H[i+2]-H[i]<.3)return H[i];return null;};
+  const near=low(1),far=low(8),wide=low(25);let g=near??far??wide;if(g!=null&&far!=null&&far<g-3)g=far;if(g!=null&&wide!=null&&wide<g-8)g=wide;return{p,g};}
+/* the flat surface at a look: n its normal, cells where it has points */
+function tilt(S,L){const m=look3(S,L);if(!m)return null;for(const R of[1.5,3,6]){const{P}=round(S,m,R);if(P.length<300)continue;let s=9;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;},{out:F,tol}=planes(P,R,rnd),f=F.filter(f=>Math.abs(f.h)<Math.max(.1,tol*1.5)).sort((a,b)=>b.L.length-a.L.length)[0];if(!f)continue;
+    const n=f.n[2]<0?f.n.map(v=>-v):f.n,e1=unit(cross(n,Math.abs(n[2])<.8?[0,0,1]:[1,0,0])),e2=cross(n,e1),g=Math.max(3.2*f.gap,R/9),K=new Map();for(const i of f.L){const q=[P[i*3],P[i*3+1],P[i*3+2]],k=Math.floor(dot(q,e1)/g)+','+Math.floor(dot(q,e2)/g);K.set(k,1);}const h=n===f.n?f.h:-f.h,c=go(m,n,h);
+    return{p:c,n,rms:f.rms,R,cells:[...K.keys()].map(k=>k.split(',').map(Number)).map(([a,b])=>[[a,b],[a+1,b],[a+1,b+1],[a,b+1]].map(([x,y])=>go(go(c,e1,x*g),e2,y*g)))};}return null;}
+/* from one wall to another, square to the first */
+function between(S,A,B){const a=face(S,A);if(!a)return{none:'a'};if(!B)return{a};const b=face(S,B);if(!b)return{none:'b',a};const dirs=f=>f.roof?unit([f.b[0]-f.a[0],f.b[1]-f.a[1],0]):f.u,u=dirs(a),v=dirs(b),c=Math.abs(u[0]*v[1]-u[1]*v[0]),angle=Math.asin(Math.min(1,c))*180/Math.PI,w=[b.p[0]-a.p[0],b.p[1]-a.p[1]];
+  let d,q;if(angle<3){const n=[-u[1],u[0]],k=n[0]*-v[1]+n[1]*v[0],s=(w[0]*-v[1]+w[1]*v[0])/k;q=[a.p[0]+n[0]*s,a.p[1]+n[1]*s];d=Math.abs(s);}else{const s=w[0]*v[0]+w[1]*v[1];q=[b.p[0]-v[0]*s,b.p[1]-v[1]*s];d=Math.hypot(q[0]-a.p[0],q[1]-a.p[1]);}
+  return angle<3&&d<.12?{same:true,a}:{a,b,angle,d,p:a.p.slice(0,2),q};}
+return{find,wall,foot,face,solid,high,tilt,between};
 }
 if(typeof module!=='undefined')module.exports=CSTPSnap;

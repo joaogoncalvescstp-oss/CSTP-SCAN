@@ -109,6 +109,27 @@ Pick trees, poles and other points, lines, ground shots, or everything. What you
 
 On a scan over 1.5 million points, Best quality shows the quick result first and then replaces it. Apart from curbs, the steps gain only the extra points and the cross-check.
 
+## Measure
+
+**INV** (I) has four ways to measure, picked in its bar. They work in plan, 3D and the photo view.
+
+- **Between two points:** distance, bearing, rise, slope in percent and degrees.
+- **Height above ground:** click a wire, a branch or a roof edge. The ground is the one Make topo found; before that it is the lowest points nearby, and the answer says so.
+- **Wall to wall:** click one wall, then the other. The distance is square to the first wall. Walls that are not parallel also give the angle between them.
+- **Slope of a surface:** click a ramp, a roof or a road for its slope and which way it falls. On a wall it says how far off plumb it is.
+
+## Slice
+
+**Slice**, over the drawing, shows only part of the scan: a range of elevations (one floor), a strip along a line (one wall), or both. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point.
+
+## Undo history
+
+**History** lists what was done, newest first, up to 40 steps. Click a step to go back to how things were right after it, or forward again.
+
+## Snapped items only
+
+**Other formats** can export just what was snapped to the scan, as DXF or LandXML: points, lines with at least one snapped shot, and building outlines. A point snapped to a round object keeps its diameter; a tree gets its trunk size from it.
+
 ## Viewing range
 
 The page holds only the points the view needs: all of them near the middle of the view, fewer with distance. **Viewing range** sets how far full detail reaches and the most points to hold. It changes the picture only, never the topo.
@@ -123,18 +144,20 @@ The tool column and keys match FBK Checker.
 | P | Pan. Also hold Space, or drag the middle button |
 | Z | Zoom window |
 | O | 3D orbit on and off. Drag orbits about the spot under the pointer, Shift-drag pans, **Height** exaggerates |
-| I | Inverse: distance, bearing, rise and slope between two clicks |
+| I | Measure: two points, height above ground, wall to wall, slope of a surface |
 | R | Review codes one at a time |
 | H | Photo view |
 | T, D, N, Y | Trace curb, draw line, add point, set area |
 | K, E, U | Snap to corners, to edges, to round objects |
 | B | Building outline |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
-| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+Z, Ctrl+Y | Undo, redo. **History** lists the steps |
 
 ## Colours
 
 The screen uses blue, red, yellow and orange on black, and no green, so that nothing depends on telling red from green. Elevation runs from blue (low) through pale and yellow to red (high). Layers the city's standard draws in green, cyan or purple are shown in one of these colours instead. DXF and KML files keep the city's own layer colours. **Photo colour** and photos show the real colours.
+
+**Colours**, under Settings, has two more sets: one with no red or green, and one in greys with yellow for your own work. **Legend**, over the drawing, keeps the meaning of each colour in view. This browser remembers both.
 
 ## Your changes stay
 
@@ -256,6 +279,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/photo.js dir outdir                # photo view on it
     node test/big.js outdir                      # writes and loads a 14 million point scan
     node test/facade.js                          # street-level building walls
+    node test/extras.js shapes.xyz outdir        # measuring, slice, history, legend, snapped exports
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv
     python3 test/check_dxf.py topo.dxf           # needs ezdxf

@@ -46,10 +46,15 @@ async function fine(opt,quick){const c=C,by=c.info.stride,lim=src.opt.near||8e6,
       if(w.kind==='line'){for(const v of w.v){const f=at(v);if(f){v.x=f.x;v.y=f.y;v.z=f.z;}}F.push(w);}else if(opt.poles!==false){const f=at(w);if(!f){F.push(w);pole.push(w);}else if(f.code==='ULP')Object.assign(f,{code:'UPP',why:w.why,alt:w.alt,q:Math.max(f.q,w.q)});}}}
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});if(thinned>1)notes.add(`The densest blocks were too full to hold, so 1 of every ${thinned*skip} points was used there.`);else if(skip>1)notes.add(`This scan has more points than help, so 1 of every ${skip} was used. That still leaves about 60 per sq ft or more.`);
   R=keep;post({m:'done',step:opt.step||'all',tag:opt.tag,best:true,fine:true,blocks:B.length,skip:thinned*skip,features:F,contours:g.K,note:[...notes],stats:{...R.stats,used,gdens:dens,ms:Date.now()-t0}});}
+// what shows of the scan: points outside the slice count as noise for snapping and measuring, but not for the ground below. A photo shows it all
+let slice=null;const outside=i=>{const s=slice,q=s.line,z=C.z[i];if(s.z0!=null&&z<s.z0||s.z1!=null&&z>s.z1)return true;if(!q)return false;const x=C.x[i]-q.x,y=C.y[i]-q.y,a=x*q.ux+y*q.uy;return a<0||a>q.l||Math.abs(y*q.ux-x*q.uy)>s.w/2;};
+const part=d=>{const all=R?cls:()=>0,L=d.a&&d.a.o?d.a:d;return{c:C,all,cls:slice&&L.at==null?i=>outside(i)?2:all(i):all,tiles:view.tiles,T:view.T};};
 const cmd={
+  slice(d){slice=d.s;},
+  measure(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);r=d.mode==='high'?Sn.high(S,d.a):d.mode==='tilt'?Sn.tilt(S,d.a):Sn.between(S,d.a,d.b);}}finally{post({m:'measure',id:d.id,r});}},
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);if(C.info.scheme!==undefined)src.opt={...opt,scheme:C.info.scheme};
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
-    const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};post({m:'cloud',d,b,stations:stand.map(({slice,...s})=>s),info:{...C.info,stations:undefined},n:C.n,dens});},
+    const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};slice=null;post({m:'cloud',d,b,stations:stand.map(({slice,...s})=>s),info:{...C.info,stations:undefined},n:C.n,dens});},
   /* Quick runs once over a thin copy of a big scan. Best uses every loaded point and the extra passes; on a full run of a big scan it shows the quick result first. */
   async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK)));
     if(opt.fine&&!opt.groundOnly&&C.info.stride>1&&src){await fine(opt,big?quick():null);return;}
@@ -77,12 +82,12 @@ const cmd={
   around(d){if(!C)return;const r=Pan.around(C,R?cls:null,d);post({m:'around',id:d.id,...r},[r.depth.buffer,r.rgba.buffer]);},
   ray(d){if(C)post({m:'ray',id:d.id,p:Pan.ray(C,R?cls:null,d)});},
   // the corner or edge of flat surfaces nearest to a line of sight. An answer always goes back, so no click is left waiting
-  snap(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S={c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T};p=d.round&&Sn.solid(S,d)||(d.want?Sn.find(S,d):null);}}finally{post({m:'snap',id:d.id,p});}},
+  snap(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);p=d.round&&Sn.solid(S,d)||(d.want?Sn.find(S,d):null);}}finally{post({m:'snap',id:d.id,p});}},
   // building outline: one wall from two clicks on it, and the ground at spots along the walls
-  wall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.wall({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d.a,d.b);}}finally{post({m:'wall',id:d.id,two:!!d.b,r});}},
+  wall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.wall(part(d),d.a,d.b);}}finally{post({m:'wall',id:d.id,two:!!d.b,r});}},
   // the whole wall under the pointer, shown before a click
-  face(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.face({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d.a);}}finally{post({m:'face',id:d.id,r});}},
-  foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
+  face(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.face(part(d),d.a);}}finally{post({m:'face',id:d.id,r});}},
+  foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot(part(d),d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
   spot({x,y,id}){if(!C)return;const z=[];for(let r=3;r<40&&z.length<8;r*=2){z.length=0;for(let i=0;i<C.n;i++)if(Math.abs(C.x[i]-x)<r&&Math.abs(C.y[i]-y)<r)z.push(C.z[i]);}z.sort((a,b)=>a-b);post({m:'spot',id,x,y,z:z.length?z[z.length*.05|0]:null});},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
   section({a,b,w,id}){if(!C)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,o=[];for(let i=0;i<C.n;i++){const dx=C.x[i]-a[0],dy=C.y[i]-a[1],s=dx*ux+dy*uy;if(s<0||s>L||Math.abs(dx*uy-dy*ux)>w)continue;o.push(s,C.z[i],cls(i));if(o.length>90000)break;}post({m:'section',id,L,p:new Float32Array(o)});}

@@ -1,0 +1,65 @@
+/* Panels over the drawing: what the colours mean, the undo history, and the slice that shows only part of the scan. Also the measuring that INV does beyond two points. */
+function extraTool(){
+const E_={legend:false,history:false,panel:false,slice:null},mem=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v);}catch(_){return null;}};
+/* the panels sit under the button bar, however many rows it has */
+const place_=()=>{$('panels').style.top=($('bar_').offsetTop+$('bar_').offsetHeight+8)+'px';};new ResizeObserver(place_).observe($('bar_'));
+const flip=(k,b,f)=>{E_[k]=!E_[k];show(k,b);if(f)f();},show=(k,b)=>{$('p_'+k).hidden=!E_[k];$(b).setAttribute('aria-pressed',E_[k]);place_();};
+/* ---------- colours ---------- */
+function legend(){const a=PAL.axis,L=[[a[0],'Foot of a wall. First level direction at a corner'],[a[1],'Wall that turns at a corner. Second level direction'],[a[2],'Straight up: corner lines, middle of a pole'],[PAL.spot,'Where a click will go. Face of a wall, rings on round things'],['#f2b632','What you are drawing, or have selected']];
+  const s=E_.slice||{},r=D?ranges():[0,0],g=PAL.ramp.map((c,i)=>`rgb(${c}) ${i*100/(PAL.ramp.length-1)}%`).join(',');$('p_legend').innerHTML=`<h2>What the colours mean</h2><ul>${L.map(([c,t])=>`<li><i style="background:${c}"></i>${t}</li>`).join('')}</ul><p class="mut">Elevation</p><div class="ramp" style="background:linear-gradient(90deg,${g})"></div><div class="rampT"><span>${D?Math.max(r[0],s.z0??-1e9).toFixed(1):'low'}</span><span>${D?Math.min(r[1],s.z1??1e9).toFixed(1):'high'}</span></div>`;}
+$('legendB').onclick=()=>flip('legend','legendB',()=>{mem('cstp-legend',E_.legend?1:'');if(E_.legend)legend();});
+function palette(k){PAL=PALS[k]||PALS.std;$('pal').value=PALS[k]?k:'std';mem('cstp-pal',$('pal').value);ramp=rampOf(PAL.ramp);cloudKey='';if(E_.legend)legend();lists();draw();if(pho.state.on)pho.redraw();if(sel)inspect();}
+$('pal').innerHTML=Object.entries(PALS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');$('pal').onchange=e=>palette(e.target.value);
+/* ---------- undo history ---------- */
+function history(){if(!E_.history)return;const U=undo.map(u=>u.label),R=redo.map(u=>u.label).reverse(),all=['Start',...U,...R],now=U.length,b=$('p_history');b.innerHTML=`<h2>Undo history</h2><p class="mut">${all.length>1?'Click a step to go back to how things were right after it.':'Nothing to undo yet. Your changes are listed here.'}</p><ol>${all.length>1?all.map((t,i)=>`<li><button data-i="${i}" ${i===now?'aria-current="step"':''} class="${i>now?'later':''}">${esc(t)}${i===now?' <b>now</b>':i>now?' <span>undone</span>':''}</button></li>`).reverse().join(''):''}</ol>`;
+  b.querySelectorAll('button').forEach(q=>q.onclick=()=>jump(+q.dataset.i-undo.length));}
+$('historyB').onclick=()=>flip('history','historyB',history);
+/* ---------- slice: a range of heights, a strip along a line, or both ---------- */
+const S0=()=>{const r=D.zr0||(D.zr0=[Math.min(...D.tiles.map(t=>t.z0)),Math.max(...D.tiles.map(t=>t.z1))]);return r;};
+function sliceBox(){const b=$('p_panel');if(!D){b.innerHTML='<h2>Slice</h2><p class="mut">Open a scan first.</p>';return;}const s=E_.slice||{},[lo,hi]=S0(),st=Math.max(.1,Math.round((hi-lo)/200*10)/10);
+  b.innerHTML=`<h2>Slice</h2><p class="mut">Shows only part of the scan, such as one floor or one wall. Snapping and measuring use only what shows. Make topo still uses every point.</p>
+<div class="row"><label for="sl0">From elevation</label><input id="sl0" type="number" step="${st}" value="${(s.z0??lo).toFixed(1)}"></div><input id="sr0" type="range" min="${lo.toFixed(2)}" max="${hi.toFixed(2)}" step="${st}" value="${s.z0??lo}" aria-label="From elevation">
+<div class="row"><label for="sl1">To elevation</label><input id="sl1" type="number" step="${st}" value="${(s.z1??hi).toFixed(1)}"></div><input id="sr1" type="range" min="${lo.toFixed(2)}" max="${hi.toFixed(2)}" step="${st}" value="${s.z1??hi}" aria-label="To elevation">
+<div class="row"><label for="slw">Strip width, ft</label><input id="slw" type="number" min=".2" step=".5" value="${E_.w||4}"></div><div class="g2"><button id="slc">${s.line?'Pick another line':'Cut along a line'}</button><button id="slx" ${s.line?'':'disabled'}>Remove line</button></div><button id="sla" ${E_.slice?'':'disabled'} style="margin-top:8px">Show everything</button><p class="mut" id="slT" role="status">${about()}</p>`;
+  const set=(k,v)=>{if(!isFinite(v))return;let a=E_.slice&&E_.slice.z0!=null?E_.slice.z0:lo,c=E_.slice&&E_.slice.z1!=null?E_.slice.z1:hi;if(k)c=Math.max(v,a+st);else a=Math.min(v,c-st);apply({...E_.slice,z0:a<=lo+.01?null:a,z1:c>=hi-.01?null:c});$('sl0').value=a.toFixed(1);$('sl1').value=c.toFixed(1);$('sr0').value=a;$('sr1').value=c;};
+  for(const k of[0,1]){$('sl'+k).onchange=e=>set(k,+e.target.value);$('sr'+k).oninput=e=>set(k,+e.target.value);}
+  $('slw').onchange=e=>{E_.w=Math.max(.2,+e.target.value||4);e.target.value=E_.w;if(E_.slice&&E_.slice.line)apply({...E_.slice,w:E_.w});};$('slc').onclick=()=>{setTool('cut');cv.focus();};$('slx').onclick=()=>{apply({...E_.slice,line:null});sliceBox();};$('sla').onclick=()=>{apply(null);sliceBox();};}
+const about=()=>{const s=E_.slice;if(!s)return'Showing everything.';const[lo,hi]=S0(),T=[];if(s.z0!=null||s.z1!=null)T.push(`elevation ${(s.z0??lo).toFixed(1)} to ${(s.z1??hi).toFixed(1)}`);if(s.line)T.push(`a strip ${s.w} ft wide and ${s.line.l.toFixed(1)} ft long`);return'Showing '+T.join(', ')+'.';};
+let sent=0;function apply(s){if(s&&s.z0==null&&s.z1==null&&!s.line)s=null;E_.slice=s&&{...s,w:s.w||E_.w||4};cloudKey='';planKey='';$('panelB').classList.toggle('on_',!!E_.slice);if(s&&$('color').value==='shade'){$('color').value=D&&D.rgb?'rgb':'z';}
+  // the background thread snaps and measures on the same part
+  clearTimeout(sent);sent=setTimeout(()=>send({m:'slice',s:E_.slice}),40);if($('slT'))$('slT').textContent=about();if($('sla'))$('sla').disabled=!E_.slice;sn.clear();ol.clear();if(E_.legend)legend();draw();}
+$('panelB').onclick=()=>flip('panel','panelB',()=>{if(E_.panel)sliceBox();});
+function cut(w){if(!draft)draft={v:[]};draft.v.push({x:w[0],y:w[1],z:zAt(...w)??ranges()[0],t:[]});if(draft.v.length<2){hintUp();draw();return;}const[a,b]=draft.v,l=hyp(b.x-a.x,b.y-a.y);if(l<.5){draft.v.pop();return;}setTool('sel');apply({...E_.slice,w:E_.w||4,line:{x:a.x,y:a.y,ux:(b.x-a.x)/l,uy:(b.y-a.y)/l,l}});if(!E_.panel)flip('panel','panelB');sliceBox();}
+/* a new scan starts whole */
+function whole(){clearTimeout(sent);E_.slice=null;$('panelB').classList.remove('on_');if(E_.panel)sliceBox();if(E_.legend)legend();}
+/* does a tile hold any of the slice */
+function hits(t){const s=E_.slice;if(!s)return true;if(s.z0!=null&&t.z1<s.z0||s.z1!=null&&t.z0>s.z1)return false;if(!s.line)return true;const q=s.line,r=D.T*.7072,x=t.x0+D.T/2-q.x,y=t.y0+D.T/2-q.y,a=x*q.ux+y*q.uy,b=y*q.ux-x*q.uy;return a>-r&&a<q.l+r&&Math.abs(b)<s.w/2+r;}
+/* the strip on the map */
+function strip(g,to){const s=E_.slice;if(!s||!s.line)return;const q=s.line,h=s.w/2,P=[[0,-h],[q.l,-h],[q.l,h],[0,h]].map(([a,b])=>to(q.x+q.ux*a-q.uy*b,q.y+q.uy*a+q.ux*b,O.on?(s.z0??ranges()[0]):undefined));g.save();g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.setLineDash([7,5]);g.lineWidth=3.5;g.strokeStyle='#000b';g.stroke();g.lineWidth=1.6;g.strokeStyle='#e9eef5';g.stroke();g.restore();}
+/* ---------- measuring ---------- */
+const M={mode:'pts',id:0,a:null,r:null,text:'',bad:false,wait:false},MODES={pts:'Between two points',high:'Height above ground',walls:'Wall to wall',tilt:'Slope of a surface'},ASK={high:'Click anything in the scan: a wire, a branch, a roof edge.',walls:'Click the first wall.',tilt:'Click a flat surface: a ramp, a roof, a road.'};
+const other=()=>tool==='inv'&&M.mode!=='pts',clearM=()=>{M.id++;M.a=null;M.r=null;M.text='';M.bad=false;M.wait=false;};
+const said=(t,bad)=>{M.text=t;M.bad=!!bad;M.wait=false;if(tool==='inv')hintUp();draw();if(pho.state.on){pho.say(t,bad);pho.redraw();}};
+function modeBar(){return`<label>Measure <select id="msM" style="width:auto">${Object.entries(MODES).map(([k,t])=>`<option value="${k}" ${k===M.mode?'selected':''}>${t}</option>`).join('')}</select></label>`;}
+function modeOn(){$('msM').onchange=e=>{M.mode=e.target.value;clearM();draft=null;sn.reset();hintUp();draw();cv.focus();};}
+const words=()=>M.wait?'Measuring':M.text?esc(M.text):ASK[M.mode];
+function measure(L){if(M.wait)return;if(!D){said('Open the scan first. This reads the points.',true);return;}if(job){said('The scan is being worked on. Try again when that is done.',true);return;}if(!L){said('No scan points there.',true);return;}
+  if(M.mode==='walls'&&(!M.a||M.r&&M.r.d!=null)){M.a=null;M.r=null;}M.wait=true;M.id++;send({m:'measure',id:M.id,mode:M.mode,a:M.mode==='walls'&&M.a?M.a:L,b:M.mode==='walls'&&M.a?L:null});M.last=L;hintUp();}
+function gotM(m){if(m.id!==M.id)return;const r=m.r,f=(v,n=2)=>v.toFixed(n);M.wait=false;
+  if(M.mode==='high'){if(!r){M.r=null;said('No scan points there.',true);return;}const g=zAt(r.p[0],r.p[1]),z=g??r.g;if(z==null){M.r=null;said('No ground was found near that spot.',true);return;}M.r={...r,g:z};said(`${f(r.p[2]-z)} ft above ground. Z ${f(r.p[2])}, ground ${f(z)}${g==null?', from the lowest points nearby. Make topo gives a better ground':''}.`);}
+  else if(M.mode==='tilt'){if(!r){M.r=null;said('No flat surface there.',true);return;}M.r=r;const s=Math.hypot(r.n[0],r.n[1]),c=Math.abs(r.n[2]);if(c<.17)said(`An upright surface, ${f(Math.asin(Math.min(1,c))*180/Math.PI,1)}° off plumb. The points lie within ${f(Math.max(.01,r.rms))} ft of flat.`);else{const p=100*s/c,k=(Math.atan2(r.n[0]*Math.sign(r.n[2]),r.n[1]*Math.sign(r.n[2]))*180/Math.PI+360)%360;said(`Slope ${f(p)}%, ${f(Math.atan2(s,c)*180/Math.PI,1)}°${p>.5?`, 1 to ${f(100/p,1)}, falling ${['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(k/45)%8]}`:', level'}. The points lie within ${f(Math.max(.01,r.rms))} ft of flat.`);}}
+  else if(!r||r.none){const first=!M.a||r&&r.none==='a';if(first){M.a=null;M.r=null;}said(first?'No wall was found there. Click on the first wall itself.':'No wall was found there. Click on the second wall itself.',true);}
+  else if(r.d==null&&!r.same){M.a=M.last;M.r=r;said('First wall found. Click the second wall.');}
+  else if(r.same){said('That is the same wall. Click another one.',true);}
+  else{M.r=r;said(r.angle<3?`${f(r.d)} ft between the walls, square to the first one${r.angle>.2?`. They are ${f(r.angle,1)}° from parallel, so it changes along them`:''}.`:`These walls are at ${f(r.angle,1)}° to each other. It is ${f(r.d)} ft from your first spot to the line of the second wall.`);}}
+/* where the measure was taken */
+function mark(g,to){if(!other()||!M.r)return;const r=M.r,dot=p=>{const q=to(...p);if(!q)return;g.beginPath();g.arc(q[0],q[1],4.5,0,7);g.fillStyle='#fff';g.strokeStyle='#0b1422';g.lineWidth=2;g.fill();g.stroke();return q;},word=(q,t)=>{if(!q)return;g.font='600 13px sans-serif';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#000d';g.strokeText(t,q[0]+12,q[1]-10);g.fillStyle='#fff';g.fillText(t,q[0]+12,q[1]-10);};g.save();g.lineCap='round';
+  if(M.mode==='high'){const b=[r.p[0],r.p[1],r.g];seg3(g,to,b,r.p,PAL.axis[2],3);dot(b);word(dot(r.p),(r.p[2]-r.g).toFixed(2)+' ft');}
+  else if(M.mode==='tilt'){g.beginPath();for(const c of r.cells)quad(g,to,c);g.fillStyle=PAL.spot+'55';g.fill('nonzero');const s=Math.hypot(r.n[0],r.n[1]),u=Math.sign(r.n[2])||1;if(s>.005&&Math.abs(r.n[2])>.17){const l=r.R*.9,d=[r.n[0]*u/s*l,r.n[1]*u/s*l,-l*s/Math.abs(r.n[2])],e=r.p.map((v,i)=>v+d[i]);seg3(g,to,r.p,e,PAL.axis[0],3);const a=to(...r.p),b=to(...e);if(a&&b){const t=Math.atan2(b[1]-a[1],b[0]-a[0]);for(const w of[2.6,-2.6]){g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]+10*Math.cos(t+w),b[1]+10*Math.sin(t+w));g.lineWidth=3;g.strokeStyle=PAL.axis[0];g.stroke();}}word(dot(r.p),(100*s/Math.abs(r.n[2])).toFixed(1)+'%');}else dot(r.p);}
+  else{for(const f of[r.a,r.b])if(f)wallFace(g,to,f,'');if(r.d!=null){const z=Math.max(r.a.z,r.b.z),p=[...r.p,z],q=[...r.q,z];seg3(g,to,p,q,PAL.spot,3);dot(p);dot(q);word(to((p[0]+q[0])/2,(p[1]+q[1])/2,z),r.d.toFixed(2)+' ft');}}
+  g.restore();}
+/* ---------- only what was snapped, straight to a file ---------- */
+const snapped=()=>F.filter(f=>f.snapped&&f.on&&!hidden.has(f.code));
+function send_(kind){const L=snapped();if(!L.length){note('Nothing was snapped to the scan yet. Draw with CORNER, EDGE or ROUND on, or make a building with BLDG.',true);tab('R');return;}const o={...eo(),contours:false};if(kind==='sdxf')out(X.dxf(L,[],org,o),base()+'_snapped.dxf','application/dxf');else out(X.landxml(L,org,o),base()+'_snapped_landxml.xml','application/xml');note(`${L.length} snapped item${L.length>1?'s':''} exported.`);}
+return{state:E_,measuring:M,start(){palette(mem('cstp-pal')||'std');if(mem('cstp-legend'))flip('legend','legendB',legend);},history,cut,whole,hits,strip,other,clearM,modeBar,modeOn,words,measure,got:gotM,mark,snapped,exportOnly:send_,legend};
+}
