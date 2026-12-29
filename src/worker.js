@@ -87,6 +87,11 @@ const cmd={
   wall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.walls(part(d),d.a,d.b);}}finally{post({m:'wall',id:d.id,two:!!d.b,r});}},
   // the whole wall under the pointer, shown before a click
   face(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.facing(part(d),d.a);}}finally{post({m:'face',id:d.id,r});}},
+  // a beam or column from a click, others like it, and how high things stand inside an outline
+  member(d){let r={error:'none'};try{if(C&&view){Sn=Sn||CSTPSnap();const M=CSTPMember(Sn),S=part(d);r=M.find(S,d);if(d.like&&!r.error)r={list:M.similar(S,r,d)};}}finally{post({m:'member',id:d.id,like:!!d.like,r});}},
+  // scan points in a thin slab, laid flat, beside a section of a part
+  slab(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();p=CSTPMember(Sn).slab(part(d),d);}}finally{post({m:'slab',id:d.id,key:d.key,p});}},
+  tall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=CSTPMember(Sn).tall(part(d),d.P);}}finally{post({m:'tall',id:d.id,r});}},
   foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot(part(d),d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
   // the trunk of a tree at breast height, on every point there is near it
   trunk(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S={c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},g=R?R.S.dem.bil(d.x,d.y):Sn.foot(S,[[d.x,d.y]],false).z[0]??d.z;let P=Sn.around(S,d.x,d.y,g);const N=ses&&ses.nearP;if(N){const Q=[];for(let i=0;i<N.n;i++){const h=N.z[i]-g;if(h>3&&h<6.2&&Math.hypot(N.x[i]-d.x,N.y[i]-d.y)<7)Q.push([N.x[i],N.y[i],h]);}if(Q.length>P.length)P=Q;}r=CSTPTrunk().measure(P,d.x,d.y);}}finally{post({m:'trunk',id:d.id,f:d.f,r});}},

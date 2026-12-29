@@ -145,6 +145,32 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 
 A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
+## Model beams, columns and masses
+
+**Model**, over the drawing, opens the panel; **L** picks a part right away. It works in 3D and in the photo view, on what **Isolate** shows. From above (2D) you mostly hit the deck.
+
+1. Click a beam, girder, column or cap. The app finds which way it runs and how far, and fits a section to the scan every 5 ft (set **Section every**) and at both ends. Click a second spot on the same part to stop it there.
+2. Check it. The panel shows each section with the scan points beside it. Drag a corner or a side to change one section, or all of them the same way. **Shape** can be set to rectangle, I-beam, round, or as scanned (32 shots round the outside, for shapes none of the others fit).
+3. **Keep** (Enter), or **Find others like it** first. That looks beside the part for the same section, such as the other girders of the span. Each one is fitted to its own points, not copied.
+
+A part is made of ordinary lines on the city's bridge layers: the sections, the edge lines along it, and a centerline. The edges follow when a section is changed. **Put in group** names the set a part goes in, such as *Bent 1*; a whole group is selected, lofted or renamed at once.
+
+- **Loft** puts a surface through the sections, shows it shaded, and gives the volume in cubic feet and cubic yards.
+- **Pull it up to a mass**: select a closed line, such as a building outline, and give a bottom and top elevation, or read both from the scan.
+- **Loft through these lines**: select two or more closed lines at different places.
+- **Colour by distance to model** paints the scan by how far it lies from the model: pale is on it, yellow to red outside, blue inside, grey not near any part.
+
+In the DXF, sections are flat closed polylines, and circles when round, in their own planes, so AutoCAD's LOFT takes them as cross-sections. The edge lines are 3D polylines. Parts that are lofted here also go out as polyface meshes; untick **DXF surfaces of modelled parts** in Settings to leave those out. **OBJ**, under Other formats, holds the surface of every part, in survey feet. Model lines are left out of the CSV, GeoJSON and KML.
+
+Sizes are in feet, with feet and inches to 1/16 in beside them. **Show feet and inches too**, under Units in Settings, turns the second one off.
+
+What to know before relying on it:
+
+- A side the scan does not show is named under **Not in the scan, so assumed**. Its size is a guess until you set it.
+- The ends are cut square to the part. Skewed ends need their corners dragged.
+- I-beams get one flange width, top and bottom. For other shapes, such as prestressed girders with a wider bottom flange, use **As scanned** and check it; it follows the outside only and does not go in between the flanges.
+- Two flat faces in one plane, such as a barrier above a deck edge, are taken as one. Show only the part with **Box** or **Isolate** first.
+
 ## Undo history
 
 **History** lists what was done, newest first, up to 40 steps. Click a step to go back to how things were right after it, or forward again.
@@ -173,6 +199,7 @@ The tool column and keys match FBK Checker.
 | T, D, N, Y | Trace curb, draw line, add point, set area |
 | K, E, U | Snap to corners, to edges, to round objects |
 | B | Building outline |
+| L | Pick a beam or column to model |
 | G | Google Street View at a spot |
 | M | Aerial map on and off |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
@@ -244,6 +271,7 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | DXF | Line work, symbols, labels and contours on city layers |
 | LandXML | COGO points and 3D lines. Curves are short straight pieces |
 | GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs a scan whose place is known |
+| OBJ | Surfaces of modelled parts, for 3D programs |
 | Report CSV | Confidence, height, trunk size and so on for each item |
 
 ## What it makes
@@ -336,6 +364,9 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/street.js outdir                   # Street View links: the right spot and direction, with Google played by the test
     node test/toronto.js outdir [scan.ply]       # a scan in Toronto lands in Toronto: Street View, aerial map, KML
     node test/extras.js shapes.xyz outdir        # measuring, boxes and slices, history, legend, snapped exports
+    node test/member.js 60 .02                   # beams and columns of known size: points per sq ft, noise in ft
+    python3 test/make_mock_bridge.py mock.laz sizes.txt  # a made-up three-span bridge of known size; needs numpy, trimesh, embreex, laspy, lazrs, mapbox_earcut, shapely
+    node test/model.js mock.laz outdir           # the Model tools on it: picks, loft, groups, masses, exports, units
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv
     python3 test/check_dxf.py topo.dxf           # needs ezdxf

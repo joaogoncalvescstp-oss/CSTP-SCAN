@@ -24,6 +24,8 @@ function path(f,step){const V=f.closed?f.v.concat([f.v[0]]):f.v,B=bulges(f),o=[]
 function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.round(f.info.dbh));if(f.note)d+=' '+f.note.trim();return d;}
 function points(feats,o){let no=o.start||1;const out=[],num={};
   for(const f of feats){if(!f.on)continue;
+    // model lines are for CAD: they get no survey points of their own
+    if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'?' edge '+(f.mem.i+1):' centerline');continue;}
     if(f.kind==='point'){out.push({no:no++,x:f.x,y:f.y,z:f.z,d:ptDesc(f),f});continue;}
     const n=num[f.code]=(num[f.code]||0)+1,name=f.code+n,L=f.v.length-1;f.name=name;
     f.v.forEach((v,i)=>{const t=v.t||[],w=[name];if(i===0)w.push('B');for(const k of['EC','PCC','PRC','OC','BC'])if(t.includes(k))w.push(k);if(i===L)w.push(f.closed?'CLS':'E');if(i===0&&f.note)w.push(f.note.trim());out.push({no:no++,x:v.x,y:v.y,z:v.z,d:w.join(' '),f,i});});}
@@ -36,6 +38,11 @@ function report(feats,org,o){const by=new Map();for(const p of points(feats,o)){
     R.push([e[0]===e[1]?e[0]:e[0]+'-'+e[1],f.name||f.code,layerOf(f),f.manual?'':Math.round(f.q*100)+'%',n(p.y+org.oy,3),n(p.x+org.ox,3),n(p.z,3),['curb','wall'].includes(f.grp)?'':n(i.h,1),n(i.crown,0),n(i.dbh,1),n(i.len,1),['curb','wall'].includes(f.grp)?n(i.h,2):'',i.gap>5?n(i.gap,0):'',n(i.area,0),f.traced?'traced':f.manual?'drawn':f.edited?'edited':'extracted'].join(','));}
   return R.join('\r\n')+'\r\n';}
 
+/* the plane of a model section, as AutoCAD wants it (arbitrary axis rule), and its circle when it is one. null when it is not flat */
+const n6=v=>v.toFixed(6);
+function flatIn(f){const V=f.v,m=['x','y','z'].map(k=>V.reduce((a,v)=>a+v[k],0)/V.length);let N=[0,0,0];for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],p=[a.x-m[0],a.y-m[1],a.z-m[2]],q=[b.x-m[0],b.y-m[1],b.z-m[2]];N=[N[0]+p[1]*q[2]-p[2]*q[1],N[1]+p[2]*q[0]-p[0]*q[2],N[2]+p[0]*q[1]-p[1]*q[0]];}const l=hyp(...N);if(l<1e-6)return null;N=N.map(v=>v/l);if(V.some(v=>Math.abs((v.x-m[0])*N[0]+(v.y-m[1])*N[1]+(v.z-m[2])*N[2])>.004))return null;
+  const u=a=>{const k=hyp(...a);return a.map(v=>v/k);},x=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],ax=u(x(Math.abs(N[0])<1/64&&Math.abs(N[1])<1/64?[0,1,0]:[0,0,1],N)),R=V.map(v=>hyp(v.x-m[0],v.y-m[1],v.z-m[2])),r=R.reduce((a,b)=>a+b,0)/R.length;return{n:N,ax,ay:u(x(N,ax)),c:m,r:V.length>=20&&R.every(q=>Math.abs(q-r)<.002)?r:0};}
+
 /* ---------- DXF (AutoCAD 2000, opens in every version since) ---------- */
 const LT={HIDDEN:[.25,-.125],HIDDEN2:[.125,-.0625],DASHED:[.5,-.25],DASHED2:[.25,-.125],DASHED3:[.375,-.125],CENTER:[1.25,-.25,.25,-.25]};
 function label(p,f){const c=codes[f.code]||{f:'$*'},raw=p.d.split(/\s+/),rest=raw.slice(1).join(' ');let s=c.f||'$*';if(/\$[1-9]/.test(s)&&!rest)return s.split('$')[0].trim();
@@ -46,14 +53,19 @@ function dxf(feats,contours,org,o){
   if(o.symbols!==false)for(const p of pts)if(p.f.kind==='point'||o.verts){const c=codes[p.f.code]||{};used.add(c.nl||'V-NODE-TOPO-MRKR');used.add(c.ll||'V-NODE-TOPO-LABL');if(p.f.kind==='point'&&c.b)blk.add(c.b);}
   const K=o.contours===false?[]:contours||[];if(K.length)for(const l of['C-SURF-EG-MAJR','C-SURF-EG-MINR','C-SURF-EG-MAJR-TEXT'])used.add(l);
   const bn=[...blk].filter(b=>STD.blocks[b]),T={vp:h(),lt:h(),la:h(),st:h(),vi:h(),uc:h(),ap:h(),di:h(),br:h()},ms=h(),psp=h(),brh={},dict=h(),grp=h();for(const b of bn)brh[b]=h();
-  let e0=Infinity,n0=Infinity,e1=-Infinity,n1=-Infinity;for(const p of pts){if(p.x<e0)e0=p.x;if(p.x>e1)e1=p.x;if(p.y<n0)n0=p.y;if(p.y>n1)n1=p.y;}if(!pts.length){e0=n0=0;e1=n1=100;}
+  let e0=Infinity,n0=Infinity,e1=-Infinity,n1=-Infinity;for(const p of pts){if(p.x<e0)e0=p.x;if(p.x>e1)e1=p.x;if(p.y<n0)n0=p.y;if(p.y>n1)n1=p.y;}for(const f of feats)if(f.mem&&f.on)for(const p of f.v){e0=Math.min(e0,p.x);e1=Math.max(e1,p.x);n0=Math.min(n0,p.y);n1=Math.max(n1,p.y);}if(!isFinite(e0)){e0=n0=0;e1=n1=100;}
   const body=[];{const keep=out.length;
     const ent=(t,l,own,sub)=>w(0,t,5,h(),330,own||ms,100,'AcDbEntity',8,l,...(sub?[100,sub]:[]));
     // linework
     for(const f of feats){if(!f.on||f.kind!=='line'||f.v.length<2)continue;const l=layerOf(f);
-      if(o.flat){const B=bulges(f);ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,f.v.length,70,(f.closed?1:0)+128,38,n(0));f.v.forEach((v,i)=>{w(10,X(v.x),20,Y(v.y));if(B[i])w(42,B[i].toFixed(8));});}
+      const own=f.mem&&f.mem.role==='sec'&&flatIn(f);if(own){// LOFT takes flat polylines and circles as cross-sections, but not 3D polylines
+        const N=[210,own.n[0].toFixed(12),220,own.n[1].toFixed(12),230,own.n[2].toFixed(12)],T=(x,y,z)=>[own.ax,own.ay,own.n].map(a=>a[0]*(x+org.ox)+a[1]*(y+org.oy)+a[2]*z);if(own.r){const c=T(...own.c);ent('CIRCLE',l,0,'AcDbCircle');w(10,n6(c[0]),20,n6(c[1]),30,n6(c[2]),40,n6(own.r),...N);}
+        else{const Q=f.v.map(v=>T(v.x,v.y,v.z));ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,Q.length,70,1,38,n6(Q.reduce((a,q)=>a+q[2],0)/Q.length));for(const q of Q)w(10,n6(q[0]),20,n6(q[1]));w(...N);}}
+      else if(o.flat&&!f.mem){const B=bulges(f);ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,f.v.length,70,(f.closed?1:0)+128,38,n(0));f.v.forEach((v,i)=>{w(10,X(v.x),20,Y(v.y));if(B[i])w(42,B[i].toFixed(8));});}
       else{const P=path(f);if(f.closed)P.pop();const ph=h();w(0,'POLYLINE',5,ph,330,ms,100,'AcDbEntity',8,l,100,'AcDb3dPolyline',66,1,10,0,20,0,30,0,70,f.closed?9:8);
         for(const p of P)w(0,'VERTEX',5,h(),330,ph,100,'AcDbEntity',8,l,100,'AcDbVertex',100,'AcDb3dPolylineVertex',10,X(p[0]),20,Y(p[1]),30,n(p[2]),70,32);w(0,'SEQEND',5,h(),330,ph,100,'AcDbEntity',8,l);}}
+    // surfaces of modelled parts, one mesh each
+    for(const m of o.meshes||[]){used.add(m.layer);const ph=h();w(0,'POLYLINE',5,ph,330,ms,100,'AcDbEntity',8,m.layer,100,'AcDbPolyFaceMesh',66,1,10,0,20,0,30,0,70,64,71,m.v.length,72,m.f.length);for(const p of m.v)w(0,'VERTEX',5,h(),330,ph,100,'AcDbEntity',8,m.layer,100,'AcDbVertex',100,'AcDbPolyFaceMeshVertex',10,X(p[0]),20,Y(p[1]),30,n(p[2]),70,192);for(const f of m.f)w(0,'VERTEX',5,h(),330,ph,100,'AcDbEntity',8,m.layer,100,'AcDbFaceRecord',10,0,20,0,30,0,70,128,71,f[0]+1,72,f[1]+1,73,f[2]+1);w(0,'SEQEND',5,h(),330,ph,100,'AcDbEntity',8,m.layer);}
     const text=(l,x,y,z,s,ht,rot,mid)=>{ent('TEXT',l,0,'AcDbText');w(10,X(x),20,Y(y),30,n(z),40,n(ht),1,s,50,n(rot||0));if(mid)w(72,1,11,X(x),21,Y(y),31,n(z));w(100,'AcDbText');if(mid)w(73,2);};
     // symbols, node points, labels
     if(o.symbols!==false)for(const p of pts){const pt=p.f.kind==='point';if(!pt&&!o.verts)continue;const c=codes[p.f.code]||{},nl=c.nl||'V-NODE-TOPO-MRKR',ll=c.ll||nl;
@@ -94,14 +106,14 @@ function landxml(feats,org,o){const P=points(feats,o),d=o.now||new Date(),iso=d.
   R.push('</LandXML>');return R.join('\r\n')+'\r\n';}
 
 /* ---------- GeoJSON and KML in latitude / longitude; o.ll(E,N) -> [lon,lat] ---------- */
-function geojson(feats,org,o){const no=new Map();for(const p of points(feats,o)){const e=no.get(p.f);if(e)e[1]=p.no;else no.set(p.f,[p.no,p.no]);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>+v.toFixed(8)),F=[];
+function geojson(feats,org,o){feats=feats.filter(f=>!f.mem);const no=new Map();for(const p of points(feats,o)){const e=no.get(p.f);if(e)e[1]=p.no;else no.set(p.f,[p.no,p.no]);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>+v.toFixed(8)),F=[];
   for(const f of feats){if(!f.on)continue;const n=no.get(f),i=f.info||{},c=codes[f.code]||{},pr={code:f.code,name:c.n||'',layer:layerOf(f),point_from:n[0],point_to:n[1]};if(f.note)pr.note=f.note;if(!f.manual)pr.confidence=Math.round(f.q*100);if(i.h)pr.height_ft=+i.h.toFixed(2);if(i.dbh)pr.trunk_in=+i.dbh.toFixed(1);
     let ge;if(f.kind==='point'){pr.elevation_ft=+f.z.toFixed(3);ge={type:'Point',coordinates:g(f.x,f.y)};}else{let P=path(f).map(p=>g(p[0],p[1]));pr.figure=f.name;pr.elevations_ft=f.v.map(v=>+v.z.toFixed(2)).join(' ');
       if(f.closed){let a=0;for(let k=1;k<P.length;k++)a+=P[k-1][0]*P[k][1]-P[k][0]*P[k-1][1];if(a<0)P.reverse();ge={type:'Polygon',coordinates:[P]};}else ge={type:'LineString',coordinates:P};}
     F.push({type:'Feature',properties:pr,geometry:ge});}
   return JSON.stringify({type:'FeatureCollection',features:F});}
 const ACI={1:'ff4b4b',2:'ffe94d',3:'4be36b',4:'4fe3e3',5:'6a8cff',6:'f066f0',7:'ffffff',8:'8f98a3',9:'c6ccd4'};
-function kml(feats,org,o){const by=new Map(),N=points(feats,o),no=new Map();for(const p of N)if(!no.has(p.f))no.set(p.f,p);for(const f of feats)if(f.on){const l=layerOf(f);if(!by.has(l))by.set(l,[]);by.get(l).push(f);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>v.toFixed(8)).join(',')+',0',R=['<?xml version="1.0" encoding="UTF-8"?>','<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>CSTP Scan</name>'],ls=[...by.keys()].sort();
+function kml(feats,org,o){feats=feats.filter(f=>!f.mem);const by=new Map(),N=points(feats,o),no=new Map();for(const p of N)if(!no.has(p.f))no.set(p.f,p);for(const f of feats)if(f.on){const l=layerOf(f);if(!by.has(l))by.set(l,[]);by.get(l).push(f);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>v.toFixed(8)).join(',')+',0',R=['<?xml version="1.0" encoding="UTF-8"?>','<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>CSTP Scan</name>'],ls=[...by.keys()].sort();
   for(const l of ls){const k=ACI[(layers[l]||[7])[0]]||'dddddd',c='ff'+k.slice(4)+k.slice(2,4)+k.slice(0,2);R.push(`<Style id="${x(l)}"><LineStyle><color>${c}</color><width>2</width></LineStyle><IconStyle><color>${c}</color><scale>.5</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>${l==='V-NODE-TOPO-MRKR'?0:.7}</scale></LabelStyle></Style>`);}
   for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?ptDesc(f):f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
   R.push('</Document></kml>');return R.join('\n')+'\n';}

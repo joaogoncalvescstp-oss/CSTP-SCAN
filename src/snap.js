@@ -263,6 +263,6 @@ function tilt(S,L){const m=look3(S,L);if(!m)return null;for(const R of[1.5,3,6])
 function between(S,A,B){const a=face(S,A);if(!a)return{none:'a'};if(!B)return{a};const b=face(S,B);if(!b)return{none:'b',a};const dirs=f=>f.roof?unit([f.b[0]-f.a[0],f.b[1]-f.a[1],0]):f.u,u=dirs(a),v=dirs(b),c=Math.abs(u[0]*v[1]-u[1]*v[0]),angle=Math.asin(Math.min(1,c))*180/Math.PI,w=[b.p[0]-a.p[0],b.p[1]-a.p[1]];
   let d,q;if(angle<3){const n=[-u[1],u[0]],k=n[0]*-v[1]+n[1]*v[0],s=(w[0]*-v[1]+w[1]*v[0])/k;q=[a.p[0]+n[0]*s,a.p[1]+n[1]*s];d=Math.abs(s);}else{const s=w[0]*v[0]+w[1]*v[1];q=[b.p[0]-v[0]*s,b.p[1]-v[1]*s];d=Math.hypot(q[0]-a.p[0],q[1]-a.p[1]);}
   return angle<3&&d<.12?{same:true,a}:{a,b,angle,d,p:a.p.slice(0,2),q};}
-return{find,wall,walls,foot,face,facing,ring,panel,clear,around,solid,high,tilt,between};
+return{kit:{dot,sub,go,len,cross,unit,med,flat,each,hit,round,planes},find,wall,walls,foot,face,facing,ring,panel,clear,around,solid,high,tilt,between};
 }
 if(typeof module!=='undefined')module.exports=CSTPSnap;
