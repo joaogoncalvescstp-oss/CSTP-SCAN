@@ -14,7 +14,7 @@ The page finds out what it runs on. A phone works on 1.5 million points at a tim
 ## Use it
 
 1. **Open point cloud**: LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, plain or inside a zip or gz. Pick several tiles at once if you have them.
-2. Check the coordinates under **Cloud**. Files with a coordinate system in the header go to Ramsey County, US survey feet. Use **Position and size** to override or shift.
+2. Check the coordinates under **Cloud**. Files with a coordinate system in the header go to Ramsey County, US survey feet. Use **Position and size** to override or shift. UTM numbers without a zone are taken as zone 15 (Minnesota). The [Toronto-3D](https://github.com/WeikaiTan/Toronto-3D) street scan is recognised and put in Toronto (zone 17), with distances about 1 ft in 2,000 longer than in the file and north about 10° off.
 3. **Make topo**. Leave it on **Best quality**, or pick **Quick** for a fast first look or **Ultra fine** for the most detail. The list next to it picks one category, such as only trees or only curbs. See [Steps and quality](#steps-and-quality).
 4. Check it. **Check items that disagree** walks through what the cross-check flagged, such as a curb that runs through a building. **Go to the least certain** walks through the weakest items; the small view shows the scan points behind each one. Recode, drag, delete, draw lines and add points as needed.
 5. Fix the curbs. **CURB** (T): click a curb the app missed and the line follows it both ways, past driveways and parked cars. Click again to steer it, then **Keep** (Enter). It replaces what the search had there and stays through the next Make topo. **Find more like it** looks for other curbs with that face height and lowers the curb settings to match.
@@ -182,7 +182,7 @@ Under Settings, pick a map and press **Load the map** to lay it under the points
 
 - Ramsey County's own photos, 2024 back to 1940, are in county feet already, at 3 inches to a pixel. A site over 1,000 ft across gets larger pixels.
 - Esri World Imagery covers places outside the county. It can be a few feet off.
-- The scan has to be in Ramsey County coordinates.
+- The app has to know where the scan is: Ramsey County coordinates, a coordinate system in the file, or one you pick under Position and size. Outside the county it uses the Esri map.
 - It needs the internet. The map server is told the corners of the area and which map, and nothing else is sent.
 - A point takes the colour of what is seen from above, so a wall takes the colour of its roof edge, and the ground under a tree that of the tree.
 
@@ -194,7 +194,7 @@ Under Settings, pick a map and press **Load the map** to lay it under the points
 - **3D:** one click. Street View faces the way the 3D view does.
 - **Photo view:** the **Street View** button opens it from the same spot, facing the same way, with the same zoom. With G on, click in the picture to face that spot.
 - Google shows its nearest picture, which can be some way off, years older or newer than the scan, or missing. The two views are not linked after that: click again to move.
-- The scan has to be in Ramsey County coordinates. Google is told the spot and the direction, and nothing from the scan is sent.
+- The app has to know where the scan is, as for the aerial map. Google is told the spot and the direction, and nothing from the scan is sent.
 - For looking only. Google's terms do not allow tracing or measuring from its pictures: take the lines from the scan.
 
 ## Your changes stay
@@ -233,7 +233,7 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | CSV | PNEZD with FBK Checker codes |
 | DXF | Line work, symbols, labels and contours on city layers |
 | LandXML | COGO points and 3D lines. Curves are short straight pieces |
-| GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs Ramsey County coordinates |
+| GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs a scan whose place is known |
 | Report CSV | Confidence, height, trunk size and so on for each item |
 
 ## What it makes
@@ -324,6 +324,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/look.js dir outdir                 # the photo beside the review, sign types, trunks measured again
     node test/aerial.js outdir [live]            # the aerial map; live asks the real map servers
     node test/street.js outdir                   # Street View links: the right spot and direction, with Google played by the test
+    node test/toronto.js outdir [scan.ply]       # a scan in Toronto lands in Toronto: Street View, aerial map, KML
     node test/extras.js shapes.xyz outdir        # measuring, slice, history, legend, snapped exports
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv

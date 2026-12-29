@@ -2,15 +2,18 @@
 function CSTPLoad(Crs,getLazPerf){
 'use strict';
 const Fmt=(typeof CSTPFormats!=='undefined'?CSTPFormats:require('./formats.js'))(Crs);
-const NAMES={file:"file's own coordinate system → Ramsey County ft",utm15:'UTM zone 15N metres → Ramsey County ft',asis:'used as is (already in feet)',m2us:'metres → US survey ft (scale only)'};
+const NAMES={file:"file's own coordinate system → Ramsey County ft",utm15:'UTM zone 15N metres → Ramsey County ft',utm17:'UTM zone 17N metres (Toronto) → Ramsey County ft',asis:'used as is (already in feet)',m2us:'metres → US survey ft (scale only)'};
 // where the numbers belong when the file does not say
 function guess(crs,m,metric){if(crs&&crs.proj)return'file';
+  // the Toronto-3D street scan: UTM numbers do not say their zone, and this one is not in Minnesota
+  if(m.minX>626000&&m.maxX<629000&&m.minY>4840000&&m.maxY<4844000)return'utm17';
   if(m.minX>100000&&m.maxX<900000&&m.minY>4700000&&m.maxY<5500000)return'utm15';
   // some programs write survey feet into formats that are metres by definition
   if(metric&&!(m.minX>380000&&m.maxX<720000&&m.minY>60000&&m.maxY<300000))return'm2us';return'asis';}
 function transform(crs,xf){const F=Crs.US_FT,via=(proj,u)=>(x,y)=>{const[a,b]=proj.inv(x*u,y*u);return Crs.llToSurvey(a,b);};
   if(xf==='file'&&crs&&crs.proj)return{f:via(crs.proj,crs.hU),z:crs.vU/F};
   if(xf==='utm15')return{f:via(Crs.utmProj(15),1),z:1/F};
+  if(xf==='utm17')return{f:via(Crs.utmProj(17),1),z:1/F};
   const k=xf==='m2us'?1/F:1;return{f:(x,y)=>[x*k,y*k],z:k};}
 /* Projections are smooth, so points are placed by interpolating between exactly converted grid
    nodes 100 units apart (error well under 0.001 ft) instead of running the full formula on each one. */

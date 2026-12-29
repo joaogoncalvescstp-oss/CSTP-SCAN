@@ -5,12 +5,12 @@ const CO='https://maps.co.ramsey.mn.us/arcgis/rest/services/OrthoPhotos/',A_={px
 const SRC=[...[2024,2022,2020,2018].map(y=>[String(y),`Ramsey County ${y}`,'ImageServer/exportImage']),...[2017,2015,2011,2009,2008,2006,2003,1991,1985,1974,1953,1940].map(y=>[String(y),`Ramsey County ${y}`,'MapServer/export']),['esri','Esri World Imagery','']];
 $('airY').innerHTML=SRC.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 const say=(t,bad)=>{$('airT').textContent=t;$('airT').classList.toggle('late',!!bad);},where=()=>B&&D?{x0:B.x0-15,y0:B.y0-15,x1:B.x1+15,y1:B.y1+15}:null;
-const known=b=>{const E=(b.x0+b.x1)/2+org.ox,N=(b.y0+b.y1)/2+org.oy;return E>380000&&E<720000&&N>60000&&N<300000;};
+const at=(b,f)=>f((b.x0+b.x1)/2+org.ox,(b.y0+b.y1)/2+org.oy);
 const buttons=()=>{const c=$('color').value==='air';$('airL').disabled=!D||A_.busy>0;$('airC').disabled=!D||A_.busy>0;$('airC').setAttribute('aria-pressed',c);$('airR').disabled=!c;};
 const picture=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('server');const b=await r.blob();if(!/^image/.test(b.type))throw new Error('server');return await createImageBitmap(b);}finally{clearTimeout(t);}};
 /* map metres as web maps use them */
 const merc=(E,N)=>{const[la,lo]=LL.surveyToLL(E,N),R=6378137;return[R*lo*Math.PI/180,R*Math.log(Math.tan(Math.PI/4+la*Math.PI/360))];};
-async function load(){const b=where();if(!b){say('Open a scan first.',true);return false;}if(!known(b)){say('An aerial map needs Ramsey County coordinates, and this scan is somewhere else. Set Position and size first.',true);return false;}
+async function load(){const b=where();if(!b){say('Open a scan first.',true);return false;}if(!at(b,onEarth)){say('An aerial map needs to know where the scan is, and this one does not say. Set Position and size first.',true);return false;}if(!at(b,inCounty))$('airY').value='esri';// the county's photos stop at its edge
   const s=SRC.find(q=>q[0]===$('airY').value)||SRC[0],key=[s[0],b.x0,b.y0,b.x1,b.y1,org.ox,org.oy].join();if(A_.px&&A_.key===key)return true;const my=++A_.busy,d=D;buttons();say('Getting the aerial map');let grain=0;
   try{const W=b.x1-b.x0,H=b.y1-b.y0,res=Math.max(.25,Math.max(W,H)/4000),w=Math.max(2,Math.ceil(W/res)),h=Math.max(2,Math.ceil(H/res)),E0=b.x0+org.ox,N1=b.y1+org.oy,E1=E0+w*res,N0=N1-h*res,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';
     if(s[2])g.drawImage(await picture(`${CO}Aerial${s[0]}/${s[2]}?bbox=${[E0,N0,E1,N1].map(v=>v.toFixed(3)).join()}&size=${w},${h}&format=jpg&f=image`),0,0,w,h);
