@@ -1,6 +1,6 @@
 # CSTP Scan
 
-Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer. The only thing that uses the internet is the aerial map, and only when you ask for one: see **Aerial map**.
+Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer. Only two things use the internet, and only when you ask for them: the **Aerial map** and **Street View**.
 
 ## On a phone or tablet
 
@@ -166,6 +166,7 @@ The tool column and keys match FBK Checker.
 | T, D, N, Y | Trace curb, draw line, add point, set area |
 | K, E, U | Snap to corners, to edges, to round objects |
 | B | Building outline |
+| G | Google Street View at a spot |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo. **History** lists the steps |
 
@@ -184,6 +185,17 @@ Under Settings, pick a map and press **Load the map** to lay it under the points
 - The scan has to be in Ramsey County coordinates.
 - It needs the internet. The map server is told the corners of the area and which map, and nothing else is sent.
 - A point takes the colour of what is seen from above, so a wall takes the colour of its roof edge, and the ground under a tree that of the tree.
+
+## Street View
+
+**Street View** (G), over the drawing, opens Google Street View in a new browser tab, to see what something in the scan is. It needs no key and costs nothing.
+
+- **Plan:** click where to stand, then what to look at. Click the same spot twice to leave the direction to Google.
+- **3D:** one click. Street View faces the way the 3D view does.
+- **Photo view:** the **Street View** button opens it from the same spot, facing the same way, with the same zoom. With G on, click in the picture to face that spot.
+- Google shows its nearest picture, which can be some way off, years older or newer than the scan, or missing. The two views are not linked after that: click again to move.
+- The scan has to be in Ramsey County coordinates. Google is told the spot and the direction, and nothing from the scan is sent.
+- For looking only. Google's terms do not allow tracing or measuring from its pictures: take the lines from the scan.
 
 ## Your changes stay
 
@@ -311,6 +323,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 test/make_signs.py dir               # a street with signs, trees and panoramas; needs numpy, pillow, pye57
     node test/look.js dir outdir                 # the photo beside the review, sign types, trunks measured again
     node test/aerial.js outdir [live]            # the aerial map; live asks the real map servers
+    node test/street.js outdir                   # Street View links: the right spot and direction, with Google played by the test
     node test/extras.js shapes.xyz outdir        # measuring, slice, history, legend, snapped exports
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv

@@ -95,6 +95,7 @@ function nearest(p,L){let best=null,bd=12;const D2=(q,r)=>{const dx=r[0]-q[0],dy
 function sight(p,L){let at=1e9;for(const r of[0,7,14])for(let k=0;k<(r?8:1);k++)at=Math.min(at,seen(dirAt([p[0]+r*Math.cos(k*PI/4),p[1]+r*Math.sin(k*PI/4)],L)));return at<1e8?{o:[P.at.x,P.at.y,P.at.z],d:dirAt(p,L),at,r:16*2*L.tx/L.W*at}:null;}
 function tap(p,free){if(!P.at)return;const L=look();if(tool==='sel'||tool==='pan'||tool==='win'){const f=nearest(p,L);multi.clear();sel=f;inspect();draw();if(f){P.last=null;say(`${f.code} ${(STD.codes[f.code]||{}).n||''}`);redraw();return;}}
   else if(tool==='area'){say('Set the area on the map below.',true);return;}
+  if(tool==='street'){street(dirAt(p,L));return;}
   if(tool==='wall'){const d=dirAt(p,L),r=seen(d);ol.click(r<1e8?{o:[P.at.x,P.at.y,P.at.z],d,at:r,r:.4}:null);return;}
   if(ex.other()){const d=dirAt(p,L),r=seen(d);ex.measure(r<1e8?{o:[P.at.x,P.at.y,P.at.z],d,at:r,r:.4}:null);return;}
   if(sn.click(sight(p,L),free,q=>{P.last={...q,dist:0};seeOnMap(q);redraw();}))return;
@@ -106,6 +107,8 @@ function land(p){if(!p){say('No scan points there. Try closer to the part, or an
 /* true when the key was used here */
 function key(e,k){if(!P.on||e.ctrlKey||e.metaKey||e.altKey)return false;const b=e.target.tagName==='BUTTON'&&(k==='enter'||k===' '),st=P.fov*PI/180*.15;if(b)return true;if(k==='escape'&&P.sit){P.sit=null;say('');}else if(k==='escape'&&tool==='sel'&&!sel||k==='h')close();else if(k==='arrowleft')P.az+=st;else if(k==='arrowright')P.az-=st;else if(k==='arrowup')P.el=clamp(P.el+st,-1.55,1.55);else if(k==='arrowdown')P.el=clamp(P.el-st,-1.55,1.55);else if(k==='+'||k==='=')zoomBy(.8);else if(k==='-')zoomBy(1.25);else return false;redraw();e.preventDefault();return true;}
 /* ---------- controls ---------- */
+// Google's picture from the same spot, the same way round
+const street=d=>{if(!P.at){say('Pick a scan or stand at a spot first.',true);return;}const ok=st.open(P.at.x,P.at.y,d?Math.atan2(d[1],d[0]):P.az,d?Math.asin(clamp(d[2],-1,1)):P.el,P.fov);say(ok?'Street View opened in a new tab, facing the same way.':st.FAR,!ok);};$('phL').onclick=()=>street();
 $('photo').onclick=()=>P.on?close():open();$('phX').onclick=close;$('phS').onchange=e=>go(+e.target.value);$('phI').onchange=redraw;$('phM').oninput=e=>{P.mix=e.target.value/100;redraw();};$('phU').onclick=()=>{line();box.focus({preventScroll:true});};
 const byHand=()=>{const s=cur();if(!s)return;s.yaw=wrap((+$('phY').value||0)*PI/180);s.tip=clamp((+$('phP').value||0)*PI/180,-.5,.5);s.set=true;redraw();keep();};$('phY').oninput=$('phP').oninput=byHand;
 $('phF').onchange=e=>{add(e.target.files);e.target.value='';};$('phZ').onclick=()=>{P.big=!P.big;box.classList.toggle('big',P.big);$('phZ').textContent=P.big?'Show map':'Full size';redraw();};

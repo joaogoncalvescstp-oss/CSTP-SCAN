@@ -7,9 +7,9 @@ wasm = base64.b64encode(open(os.path.join(R, 'vendor/laz-perf.wasm'), 'rb').read
 js = '\n'.join(['const CSTP_STD=' + rd('data/standard.json') + ';', 'const LAZ_WASM="' + wasm + '";', 'const LAZ_JS=' + json.dumps(rd('vendor/laz-perf.js')) + ';']
                + [rd('src/' + f) for f in ('crs.js', 'formats.js', 'load.js', 'lines.js', 'stand.js', 'trunk.js', 'engine.js', 'fine.js', 'tiles.js', 'pano.js', 'signs.js', 'snap.js', 'worker.js', 'export.js', 'app.js')])
 # the review tool shares the page's own names, so it goes inside the page code
-js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@SNAP@@*/', rd('src/snapper.js')).replace('/*@@OUTLINE@@*/', rd('src/outliner.js')).replace('/*@@KEEP@@*/', rd('src/keep.js')).replace('/*@@EXTRAS@@*/', rd('src/extras.js')).replace('/*@@LOOK@@*/', rd('src/look.js')).replace('/*@@AERIAL@@*/', rd('src/aerial.js')).replace('/*@@DEVICE@@*/', rd('src/device.js'))
+js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@SNAP@@*/', rd('src/snapper.js')).replace('/*@@OUTLINE@@*/', rd('src/outliner.js')).replace('/*@@KEEP@@*/', rd('src/keep.js')).replace('/*@@EXTRAS@@*/', rd('src/extras.js')).replace('/*@@LOOK@@*/', rd('src/look.js')).replace('/*@@AERIAL@@*/', rd('src/aerial.js')).replace('/*@@STREET@@*/', rd('src/street.js')).replace('/*@@DEVICE@@*/', rd('src/device.js'))
 # version N carries the name of the Nth US president; raise it by one for each release
-VERSION = 19
+VERSION = 20
 NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland'.split(',')
 html = rd('src/app.html').replace('@@VERSION@@', 'v%d %s' % (VERSION, NAMES[VERSION - 1])).replace('/*@@BUNDLE@@*/', safe(js))
 open(os.path.join(R, 'index.html'), 'w', encoding='utf-8').write(html)
