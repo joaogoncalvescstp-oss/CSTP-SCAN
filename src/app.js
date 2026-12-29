@@ -88,7 +88,8 @@ addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e
 $('run').onclick=()=>runCat($('cat').value,$('qual').value);
 
 /* ---------- view ---------- */
-const aci=(()=>{const base={1:'#ff4b4b',2:'#ffe94d',3:'#4be36b',4:'#4fe3e3',5:'#6a8cff',6:'#f066f0',7:'#ffffff',8:'#8f98a3',9:'#c6ccd4'};return n=>{if(base[n])return base[n];if(n>=250)return'#aab2bd';const h=((n/10|0)-1)*15,l=[62,75,52,62,44,56,40,50,36,44][n%10]||60;return`hsl(${h} 85% ${l+6}%)`;};})();
+// the city's layer colours, for the screen only: greens and purples are moved to yellow, orange, blue and red. The exports keep the city's own
+const aci=(()=>{const base={1:'#ff4b4b',2:'#ffe94d',3:'#ffbe85',4:'#8cc8ff',5:'#6a8cff',6:'#ff9d9d',7:'#ffffff',8:'#8f98a3',9:'#c6ccd4'};return n=>{if(base[n])return base[n];if(n>=250)return'#aab2bd';const h0=((n/10|0)-1)*15,h=h0<=60?h0:h0<135?46:h0<=200?205:h0<=235?h0:h0<270?215:h0<345?8:h0,l=[62,75,52,62,44,56,40,50,36,44][n%10]||60;return`hsl(${h} 85% ${l+6}%)`;};})();
 const colorOf=f=>f.code==='RCFL'?'#5fd4ff':aci((STD.layers[X.layerOf(f)]||[7])[0]);     // flow line drawn blue on screen to tell it from the back of curb
 /* plan view, or a 3D orbit that turns about the spot under the pointer (same behaviour as FBK Checker) */
 const O={on:false,az:.6,el:1,s:1,ox:0,oy:0,ve:3,cx:0,cy:0,cz:0},EL=Math.PI/2-.003;
@@ -105,8 +106,9 @@ function view3(on){if(on===O.on)return;const m=mid();if(on){const w=wx(...m),r=r
 $('v2').onclick=()=>view3(false);$('v3').onclick=()=>view3(true);$('vex').oninput=e=>{O.ve=+e.target.value;$('vexv').textContent=O.ve;draw();};
 function size(){const r=cv.parentElement.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);cloudKey='';draw();}new ResizeObserver(size).observe(cv.parentElement);
 function fit(){if(!B)return;const lx=O.on?0:62,w=cv.width/dpr-lx,H=cv.height/dpr,top=document.querySelector('.bar').offsetHeight+12,h=H-top;if(O.on){O.cx=(B.x0+B.x1)/2;O.cy=(B.y0+B.y1)/2;const r=ranges();O.cz=zAt(O.cx,O.cy)??(r[0]+r[1])/2;O.s=Math.min(w,h)/hyp(B.x1-B.x0,B.y1-B.y0,1);O.ox=0;O.oy=top/2;draw();return;}V.s=Math.min(w/(B.x1-B.x0+1),h/(B.y1-B.y0+1))*.94;V.x=lx+w/2-(B.x0+B.x1)/2*V.s;V.y=top+h/2+(B.y0+B.y1)/2*V.s;draw();}$('fit').onclick=fit;
-const ramp=(()=>{const st=[[40,60,150],[40,150,170],[70,180,90],[220,210,80],[230,130,50],[240,235,230]],o=new Uint32Array(256);for(let i=0;i<256;i++){const t=i/255*5,k=Math.min(4,t|0),f=t-k,c=st[k].map((v,q)=>v+(st[k+1][q]-v)*f);o[i]=255<<24|c[2]<<16|c[1]<<8|c[0];}return o;})();
-const CLS={2:0xff4a7aa8,3:0xff6fd08a,4:0xff4cb850,5:0xff2f8a38,6:0xff5c6ce0,7:0xffd050ff,9:0xffff9a40,11:0xff9a9a9a,14:0xff50e8ff,18:0xffd050ff};
+// low to high: blue, pale, yellow, orange, red
+const ramp=(()=>{const st=[[34,52,122],[70,118,190],[215,225,235],[255,226,95],[250,150,45],[225,55,55]],o=new Uint32Array(256);for(let i=0;i<256;i++){const t=i/255*5,k=Math.min(4,t|0),f=t-k,c=st[k].map((v,q)=>v+(st[k+1][q]-v)*f);o[i]=255<<24|c[2]<<16|c[1]<<8|c[0];}return o;})();
+const CLS={2:0xff4a7aa8,3:0xff8cd6f0,4:0xff3cb4e6,5:0xff1487c8,6:0xff5c6ce0,7:0xffffffff,9:0xffff9a40,11:0xff9a9a9a,14:0xff50e8ff,18:0xffffffff};
 /* ---------- the points on screen ----------
    The scan stays with the background thread. The page holds a thin overview, plus more points for the tiles near the spot
    looked at; what moves out of range is dropped again. */
@@ -286,7 +288,7 @@ function inspect(){const s=$('insp');s.hidden=!sel&&!multi.size;document.querySe
   $('secT').textContent=t;if(D&&D.n)send({m:'section',a,b,w,id:++secReq});}
 function drawSection(m){const c=$('sec');if(!c)return;const W=c.clientWidth,H=c.clientHeight,r=Math.min(2,devicePixelRatio||1);c.width=W*r;c.height=H*r;const g=c.getContext('2d');g.scale(r,r);const P=m.p;g.font='11px sans-serif';g.fillStyle='#9fb0c4';if(!P.length){g.fillText('No points here',10,20);return;}
   let z0=1e9,z1=-1e9;for(let i=0;i<P.length;i+=3){if(P[i+2]===2)continue;z0=Math.min(z0,P[i+1]);z1=Math.max(z1,P[i+1]);}const pad=.06*(z1-z0)+.1;z0-=pad;z1+=pad;let s=(W-44)/m.L,v=H/(z1-z0);if(v<s)s=v;else v=Math.min(v,s*4);const x0=40+((W-44)-m.L*s)/2;
-  for(let i=0;i<P.length;i+=3){if(P[i+2]===2)continue;g.fillStyle=P[i+2]===1?'#d9a066':'#6fd08a';g.fillRect(x0+P[i]*s,H-(P[i+1]-z0)*v,1.6,1.6);}g.strokeStyle='#f2b63266';g.beginPath();g.moveTo(x0+m.L*s/2,0);g.lineTo(x0+m.L*s/2,H);g.stroke();
+  for(let i=0;i<P.length;i+=3){if(P[i+2]===2)continue;g.fillStyle=P[i+2]===1?'#d9a066':'#4a9dff';g.fillRect(x0+P[i]*s,H-(P[i+1]-z0)*v,1.6,1.6);}g.strokeStyle='#f2b63266';g.beginPath();g.moveTo(x0+m.L*s/2,0);g.lineTo(x0+m.L*s/2,H);g.stroke();
   g.fillStyle='#9fb0c4';g.fillText((z0+H/v).toFixed(1),4,12);g.fillText(z0.toFixed(1),4,H-4);g.textAlign='right';g.fillText(m.L.toFixed(0)+' ft wide'+(v>s*1.05?', height ×'+(v/s).toFixed(1):''),W-4,12);}
 
 /* ---------- files out ---------- */

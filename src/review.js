@@ -32,7 +32,7 @@ function elevation(cv,w,deep,z0,name){const W=cv.clientWidth,H=cv.clientHeight,r
   g.lineWidth=1;for(let z=Math.ceil(z0/st)*st;Y(z)>0;z+=st){g.strokeStyle='#1b2a41';g.beginPath();g.moveTo(0,Y(z)+.5);g.lineTo(W,Y(z)+.5);g.stroke();g.fillStyle='#7f92aa';if(Y(z)>30&&Y(z)<H-18)g.fillText(z.toFixed(st<1?1:0),3,Y(z)-2);}
   const{P,c,rgb}=R.snip,o=[],n=c.length;for(let i=0;i<n;i++){if(c[i]===2)continue;const x=P[i*3],y=P[i*3+1],u=x*rx+y*ry,d=x*lx+y*ly;if(Math.abs(u)<=w/2&&Math.abs(d)<=deep)o.push([d,u,P[i*3+2],i]);}
   // far points first, and dimmer, so what stands in front is on top
-  o.sort((a,b)=>b[0]-a[0]);const k=Math.max(1.4,Math.min(4,s*.045));for(const[d,u,z,i]of o){const y=Y(z);if(y<0||y>H)continue;g.globalAlpha=.55+.45*(1-(d+deep)/(2*deep));g.fillStyle=rgb?`rgb(${rgb[i*3]},${rgb[i*3+1]},${rgb[i*3+2]})`:c[i]===1?'#d9a066':'#6fd08a';g.fillRect(X0+u*s-k/2,y-k/2,k,k);}g.globalAlpha=1;
+  o.sort((a,b)=>b[0]-a[0]);const k=Math.max(1.4,Math.min(4,s*.045));for(const[d,u,z,i]of o){const y=Y(z);if(y<0||y>H)continue;g.globalAlpha=.55+.45*(1-(d+deep)/(2*deep));g.fillStyle=rgb?`rgb(${rgb[i*3]},${rgb[i*3+1]},${rgb[i*3+2]})`:c[i]===1?'#d9a066':'#4a9dff';g.fillRect(X0+u*s-k/2,y-k/2,k,k);}g.globalAlpha=1;
   // the item itself
   g.strokeStyle='#f2b632';g.lineWidth=1.5;const y0=Y(p.z),top=f.kind==='point'&&f.info&&f.info.h?Y(p.z+f.info.h):y0-26;g.setLineDash([5,4]);g.beginPath();g.moveTo(X0,y0);g.lineTo(X0,Math.max(0,top));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X0,y0,4.5,0,7);g.stroke();
   const tag=(t,x,y,a)=>{g.textAlign=a||'left';const q=g.measureText(t).width;g.fillStyle='#05090fcc';g.fillRect(a==='right'?x-q-3:x-3,y-11,q+6,15);g.fillStyle='#e9eef5';g.fillText(t,x,y);g.textAlign='left';};

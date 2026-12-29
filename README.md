@@ -28,7 +28,7 @@ Turn on **CORNER** (K), **EDGE** (E), **ROUND** (U) or any of them together, nex
 
 - The app fits flat surfaces to the scan points round the pointer. A corner is where three of them meet, or two walls seen from above. An edge is where two meet, or where one ends, such as a roof line. With both on, a corner in reach wins.
 - **ROUND** finds cylinders (poles, columns, trunks, pipes) and balls, from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found.
-- Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge, rings for a round object. The flat surfaces it used are tinted. Red and green lines run along the two level directions, blue ones up. After a click the bar says what was found, its elevation, and how flat the points are.
+- Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge, rings for a round object. The flat surfaces it used are tinted. Red and yellow lines run along the two level directions, blue ones up. The spot itself is orange. After a click the bar says what was found, its elevation, and how flat the points are.
 - In plan, a wall gives the ground at its foot. At a curb or low wall, click on the side whose elevation you want: the road for the foot, the lawn for the top.
 - When nothing is in reach (16 pixels, at most 4 ft), nothing is placed. **Shift**-click, or Shift while you let go of a dragged shot, places without snapping.
 
@@ -38,7 +38,7 @@ It uses the points that are loaded. If the scan was thinned, set an AREA first.
 
 **BLDG** (B) draws a building from its walls, in plan, 3D or the photo view. Make topo does not have to run first.
 
-Rest the pointer near a wall to see what it snaps to before you click: the face of the wall is tinted green, with its foot in red, the corners in blue, and the walls that turn there in green. Its length is next to the pointer. On a touch screen it shows after the first click.
+Rest the pointer near a wall to see what it snaps to before you click: the face of the wall is tinted orange, with its foot in red, the corners in blue, and the walls that turn there in yellow. Its length is next to the pointer. On a touch screen it shows after the first click.
 
 1. Click two spots on a wall, then two on the next wall round the corner, and so on. The spots only say which wall: each wall is fitted to all the scan points between them, so put them well apart. In 3D and the photo view click on the face of the wall.
 2. Neighbouring walls are extended until they meet, which gives sharp corners. A wall that steps back needs its short return wall picked as well.
@@ -131,6 +131,10 @@ The tool column and keys match FBK Checker.
 | B | Building outline |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
+
+## Colours
+
+The screen uses blue, red, yellow and orange on black, and no green, so that nothing depends on telling red from green. Elevation runs from blue (low) through pale and yellow to red (high). Layers the city's standard draws in green, cyan or purple are shown in one of these colours instead. DXF and KML files keep the city's own layer colours. **Photo colour** and photos show the real colours.
 
 ## Your changes stay
 
@@ -235,6 +239,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/snap.js 40 .02 scene.xyz           # writes that scene, for the next one
     node test/shapes.js 60 .02                   # round objects and whole walls: points per sq ft, noise in ft
     node test/shapes.js 60 .02 shapes.xyz        # writes that scan, for the next one
+    node test/colours.js cloud.laz outdir        # no green on the screen, in the code or in the picture
     node test/walltool.js shapes.xyz outdir      # what BLDG and ROUND show and snap to in the page
     node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
     node test/outline.js scene.xyz outdir        # building outline in the page, on the same scene
