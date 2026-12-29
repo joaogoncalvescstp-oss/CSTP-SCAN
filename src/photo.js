@@ -94,7 +94,7 @@ function nearest(p,L){let best=null,bd=12;const D2=(q,r)=>{const dx=r[0]-q[0],dy
 /* a line of sight for corner and edge snapping: the nearest surface close to the pointer says how far to look */
 function sight(p,L){let at=1e9;for(const r of[0,7,14])for(let k=0;k<(r?8:1);k++)at=Math.min(at,seen(dirAt([p[0]+r*Math.cos(k*PI/4),p[1]+r*Math.sin(k*PI/4)],L)));return at<1e8?{o:[P.at.x,P.at.y,P.at.z],d:dirAt(p,L),at,r:16*2*L.tx/L.W*at}:null;}
 function tap(p,free){if(!P.at)return;const L=look();if(tool==='sel'||tool==='pan'||tool==='win'){const f=nearest(p,L);multi.clear();sel=f;inspect();draw();if(f){P.last=null;say(`${f.code} ${(STD.codes[f.code]||{}).n||''}`);redraw();return;}}
-  else if(tool==='area'){say('Set the area on the map below.',true);return;}
+  else if(tool==='area'||tool==='box'){say(tool==='box'?'Drag the box on the map below.':'Set the area on the map below.',true);return;}
   if(tool==='street'){street(dirAt(p,L));return;}
   if(tool==='wall'){const d=dirAt(p,L),r=seen(d);ol.click(r<1e8?{o:[P.at.x,P.at.y,P.at.z],d,at:r,r:.4}:null);return;}
   if(ex.other()){const d=dirAt(p,L),r=seen(d);ex.measure(r<1e8?{o:[P.at.x,P.at.y,P.at.z],d,at:r,r:.4}:null);return;}

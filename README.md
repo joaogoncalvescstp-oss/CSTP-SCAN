@@ -134,9 +134,16 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 - **Wall to wall:** click one wall, then the other. The distance is square to the first wall. Walls that are not parallel also give the angle between them.
 - **Slope of a surface:** click a ramp, a roof or a road for its slope and which way it falls. On a wall it says how far off plumb it is.
 
-## Slice
+## Isolate part of the scan
 
-**Slice**, over the drawing, shows only part of the scan: a range of elevations (one floor), a strip along a line (one wall), or both. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point.
+**Box** (X), over the drawing, shows only the points inside a box. Drag it round the part you want, in plan or 3D. **Isolate** opens the panel with the rest:
+
+- **Top elevation** and **Bottom elevation** cut off everything above and below. They work with or without a box, and apply to all boxes.
+- **Add another box** shows more than one part at a time. Each box can be removed on its own. In 2D, drag the square on a side to move that side.
+- **Cut along a line** leaves a strip, such as one wall.
+- **Show everything** brings the whole scan back.
+
+A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
 ## Undo history
 
@@ -328,7 +335,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/aerial.js outdir [live]            # the aerial map; live asks the real map servers
     node test/street.js outdir                   # Street View links: the right spot and direction, with Google played by the test
     node test/toronto.js outdir [scan.ply]       # a scan in Toronto lands in Toronto: Street View, aerial map, KML
-    node test/extras.js shapes.xyz outdir        # measuring, slice, history, legend, snapped exports
+    node test/extras.js shapes.xyz outdir        # measuring, boxes and slices, history, legend, snapped exports
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv
     python3 test/check_dxf.py topo.dxf           # needs ezdxf

@@ -47,7 +47,7 @@ async function fine(opt,quick){const c=C,by=c.info.stride,lim=src.opt.near||8e6,
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});if(thinned>1)notes.add(`The densest blocks were too full to hold, so 1 of every ${thinned*skip} points was used there.`);else if(skip>1)notes.add(`This scan has more points than help, so 1 of every ${skip} was used. That still leaves about 60 per sq ft or more.`);
   R=keep;post({m:'done',step:opt.step||'all',tag:opt.tag,best:true,fine:true,blocks:B.length,skip:thinned*skip,features:F,contours:g.K,note:[...notes],stats:{...R.stats,used,gdens:dens,ms:Date.now()-t0}});}
 // what shows of the scan: points outside the slice count as noise for snapping and measuring, but not for the ground below. A photo shows it all
-let slice=null;const outside=i=>{const s=slice,q=s.line,z=C.z[i];if(s.z0!=null&&z<s.z0||s.z1!=null&&z>s.z1)return true;if(!q)return false;const x=C.x[i]-q.x,y=C.y[i]-q.y,a=x*q.ux+y*q.uy;return a<0||a>q.l||Math.abs(y*q.ux-x*q.uy)>s.w/2;};
+let slice=null;const outside=i=>{const s=slice,q=s.line,z=C.z[i];if(s.z0!=null&&z<s.z0||s.z1!=null&&z>s.z1)return true;if(s.boxes&&!s.boxes.some(b=>{const x=C.x[i]-b.x,y=C.y[i]-b.y,a=x*b.ux+y*b.uy,c=y*b.ux-x*b.uy;return a>=0&&a<=b.l&&c>=0&&c<=b.d;}))return true;if(!q)return false;const x=C.x[i]-q.x,y=C.y[i]-q.y,a=x*q.ux+y*q.uy;return a<0||a>q.l||Math.abs(y*q.ux-x*q.uy)>s.w/2;};
 const part=d=>{const all=R?cls:()=>0,L=d.a&&d.a.o?d.a:d;return{c:C,all,cls:slice&&L.at==null?i=>outside(i)?2:all(i):all,tiles:view.tiles,T:view.T};};
 const cmd={
   slice(d){slice=d.s;},
