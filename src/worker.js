@@ -84,10 +84,14 @@ const cmd={
   // the corner or edge of flat surfaces nearest to a line of sight. An answer always goes back, so no click is left waiting
   snap(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);p=d.round&&Sn.solid(S,d)||(d.want?Sn.find(S,d):null);}}finally{post({m:'snap',id:d.id,p});}},
   // building outline: one wall from two clicks on it, and the ground at spots along the walls
-  wall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.wall(part(d),d.a,d.b);}}finally{post({m:'wall',id:d.id,two:!!d.b,r});}},
+  wall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.walls(part(d),d.a,d.b);}}finally{post({m:'wall',id:d.id,two:!!d.b,r});}},
   // the whole wall under the pointer, shown before a click
-  face(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.face(part(d),d.a);}}finally{post({m:'face',id:d.id,r});}},
+  face(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.facing(part(d),d.a);}}finally{post({m:'face',id:d.id,r});}},
   foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot(part(d),d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
+  // the trunk of a tree at breast height, on every point there is near it
+  trunk(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S={c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},g=R?R.S.dem.bil(d.x,d.y):Sn.foot(S,[[d.x,d.y]],false).z[0]??d.z;let P=Sn.around(S,d.x,d.y,g);const N=ses&&ses.nearP;if(N){const Q=[];for(let i=0;i<N.n;i++){const h=N.z[i]-g;if(h>3&&h<6.2&&Math.hypot(N.x[i]-d.x,N.y[i]-d.y)<7)Q.push([N.x[i],N.y[i],h]);}if(Q.length>P.length)P=Q;}r=CSTPTrunk().measure(P,d.x,d.y);}}finally{post({m:'trunk',id:d.id,f:d.f,r});}},
+  // what the photos need to know about one item: which spots see it, and for a sign where its panel is
+  sight(d){let see=null,p=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S={c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T};if(d.sign)p=Sn.panel(S,d.x,d.y,d.z,d.h||8);see=Sn.clear(S,d.eyes,p?p.p[0]:d.x,p?p.p[1]:d.y,p?[p.p[2]-p.h*.3,p.p[2],p.p[2]+p.h*.3]:d.zs);}}finally{post({m:'sight',id:d.id,see,panel:p});}},
   spot({x,y,id}){if(!C)return;const z=[];for(let r=3;r<40&&z.length<8;r*=2){z.length=0;for(let i=0;i<C.n;i++)if(Math.abs(C.x[i]-x)<r&&Math.abs(C.y[i]-y)<r)z.push(C.z[i]);}z.sort((a,b)=>a-b);post({m:'spot',id,x,y,z:z.length?z[z.length*.05|0]:null});},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
   section({a,b,w,id}){if(!C)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,o=[];for(let i=0;i<C.n;i++){const dx=C.x[i]-a[0],dy=C.y[i]-a[1],s=dx*ux+dy*uy;if(s<0||s>L||Math.abs(dx*uy-dy*ux)>w)continue;o.push(s,C.z[i],cls(i));if(o.length>90000)break;}post({m:'section',id,L,p:new Float32Array(o)});}

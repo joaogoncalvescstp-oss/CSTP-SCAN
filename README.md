@@ -1,6 +1,6 @@
 # CSTP Scan
 
-Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer.
+Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer. The only thing that uses the internet is the aerial map, and only when you ask for one: see **Aerial map**.
 
 ## On a phone or tablet
 
@@ -44,11 +44,13 @@ Rest the pointer near a wall to see what it snaps to before you click: the face 
 2. Neighbouring walls are extended until they meet, which gives sharp corners. A wall that steps back needs its short return wall picked as well.
 3. **Finish** (Enter) leaves the outline open. **Close and finish** takes the last wall round to the first. **Undo click** is Backspace.
 
+**Curved walls** work the same way: click two spots on the curve. The whole curve shows before you click, with its radius and length. It is fitted with an arc, and where it runs smoothly into a straight wall the two join without a corner. A round building needs two clicks and **Close and finish**. The curve is exported with BC and EC, so it stays a true arc in the CSV figures and in a 2D DXF. A wall that curves by less than about 0.3 ft is taken as straight, and curves of 3 to 400 ft radius are looked for.
+
 It makes two BLD lines on V-BLDG-OTLN:
 
 | Line | Elevation | Shots |
 |---|---|---|
-| Flat | 0 | The corners |
+| Flat | 0 | The corners, and a few along each curve |
 | Ground | The lowest scan point beside the wall at each shot | The corners, and every 5 ft along each wall. The distance can be changed |
 
 - From above, a roof often hangs over its walls. A click up to 3 ft from a wall still finds it, and the bar says how far it stood from your clicks.
@@ -91,6 +93,20 @@ A separate panorama has to be the full 360 degrees and level. If it is not twice
 | Ctrl+Z | Undo, and go back to that item |
 
 Pick trees, poles and other points, lines, ground shots, or everything. What you review stays as it is when a step or Make topo runs again.
+
+### Photo of the item
+
+When the scan has panoramas, a piece of the photo shows beside the scan, cut out round the item only. It comes from the nearest scanner spot with a clear view. **Other photo** goes to the next spot, and + and - (or the wheel) zoom. A panorama you added yourself has to be opened once with **PHOTO** first, so that it is lined up.
+
+### Sign types
+
+For a TSGN the photo is also read for the type of sign, which goes after the code: `TSGN STOP`. The suggestion stands in **Sign type**; keeping the code keeps it too, and you can type another. **Read sign types from photos** does all signs that have none, and one Undo takes them back. A type you typed is never replaced.
+
+It goes by colour and shape and does not read words or numbers. It can say STOP, YIELD, DO NOT ENTER, WRONG WAY, WARNING, SCHOOL CROSSING, ROAD WORK, STREET NAME, PROHIBITION (a red ring), and in general terms GUIDE, SERVICE or REGULATORY. It cannot tell a speed limit from another black on white sign, or say which warning it is. On about 1,500 street photos it had not seen, it named 97% of warning signs, 80% of do not enter signs and 76% of stop signs. Most of the missed stop signs got no answer, but 1 in 5 do not enter signs was called STOP. So check each one.
+
+### Tree trunks
+
+Trunks are measured at breast height, 4.5 ft above the ground, as foresters do. When a tree has several trunks each one is measured and they are **added together**: trunks less than 1.5 ft apart, bark to bark, count as one tree. Changing a code to TDTR or TCTR measures the trunk again and says what it found, such as `TDTR 27: 3 trunks, 11.0 + 8.6 + 7.1 in`. Changing a tree to something else drops the trunk size. **Measure the trunk again** is also in the item panel. A trunk hidden behind another from every scanner spot cannot be counted.
 
 ## Steps and quality
 
@@ -155,9 +171,19 @@ The tool column and keys match FBK Checker.
 
 ## Colours
 
-The screen uses blue, red, yellow and orange on black, and no green, so that nothing depends on telling red from green. Elevation runs from blue (low) through pale and yellow to red (high). Layers the city's standard draws in green, cyan or purple are shown in one of these colours instead. DXF and KML files keep the city's own layer colours. **Photo colour** and photos show the real colours.
+The screen uses blue, red, yellow and orange on black, and no green, so that nothing depends on telling red from green. Elevation runs from blue (low) through pale and yellow to red (high). Layers the city's standard draws in green, cyan or purple are shown in one of these colours instead. DXF and KML files keep the city's own layer colours. **Photo colour**, photos and the aerial map show the real colours, grass included.
 
 **Colours**, under Settings, has two more sets: one with no red or green, and one in greys with yellow for your own work. **Legend**, over the drawing, keeps the meaning of each colour in view. This browser remembers both.
+
+## Aerial map
+
+Under Settings, pick a map and press **Load the map** to lay it under the points, or **Colour points from it** to give every point the colour of the map at that spot. **Original colours** goes back to what the scan had: the map never changes the colours in the scan, and Make topo always uses the scan's own. **Aerial map** in the colour list does the same.
+
+- Ramsey County's own photos, 2024 back to 1940, are in county feet already, at 3 inches to a pixel. A site over 1,000 ft across gets larger pixels.
+- Esri World Imagery covers places outside the county. It can be a few feet off.
+- The scan has to be in Ramsey County coordinates.
+- It needs the internet. The map server is told the corners of the area and which map, and nothing else is sent.
+- A point takes the colour of what is seen from above, so a wall takes the colour of its roof edge, and the ground under a tree that of the tree.
 
 ## Your changes stay
 
@@ -239,7 +265,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 - Buried lines are found only where locate paint shows in a dense colour scan. Their elevation is the ground.
 - Fences, rails, steps, ramps, track and planters need a dense scan, about 6 points per square foot or more. In a sparse aerial scan, walks, driveways, brush and fences are mostly left out by the confidence setting; they show dashed.
 - An aerial scan shows the roof edge, not the wall. BLD and UOHE elevations are at the ground.
-- Trunk size needs a dense ground-level scan. Species is never known. Deciduous or coniferous is a guess from crown shape.
+- Trunk size needs a dense ground-level scan that sees at least a quarter of the way round each trunk. Species is never known. Deciduous or coniferous is a guess from crown shape.
 - Aerial lidar at a few points per square foot gives approximate curbs, and misses some poles and wires.
 - It is a draft to check against field shots, not a survey.
 
@@ -279,6 +305,12 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/photo.js dir outdir                # photo view on it
     node test/big.js outdir                      # writes and loads a 14 million point scan
     node test/facade.js                          # street-level building walls
+    node test/curves.js 60 .02                   # curved walls, and trunks at breast height, one or several to a tree
+    node test/curves.js 60 .02 curves.xyz        # writes that scan, for the next one
+    node test/bend.js curves.xyz outdir          # BLDG on curved walls in the page
+    python3 test/make_signs.py dir               # a street with signs, trees and panoramas; needs numpy, pillow, pye57
+    node test/look.js dir outdir                 # the photo beside the review, sign types, trunks measured again
+    node test/aerial.js outdir [live]            # the aerial map; live asks the real map servers
     node test/extras.js shapes.xyz outdir        # measuring, slice, history, legend, snapped exports
     node test/ui.js cloud.laz outdir             # drives the page (Playwright)
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv

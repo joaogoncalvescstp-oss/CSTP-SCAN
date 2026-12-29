@@ -205,6 +205,51 @@ function solid(S,d){const L={o:d.o,d:unit(d.d)},tol=Math.max(.08,Math.min(1.5,d.
   const C0=w(best.c),U=best.u,K=new Map();each(S,(x,y,z,r)=>off([x,y,z],{o:C0,d:U}).r<r+best.r+.1,i=>{const q=off([S.c.x[i],S.c.y[i],S.c.z[i]],{o:C0,d:U});if(Math.abs(q.r-best.r)<.08&&S.cls(i)!==2){const k=Math.floor(q.t*2);K.set(k,(K.get(k)||0)+1);}});
   const mean=med([...K].filter(([k])=>k/2>best.t0&&k/2<best.t1).map(q=>q[1])),walk=(t,d)=>{let k=Math.floor(t*2),last=t;for(let gap=0;gap<4;k+=d){if((K.get(k)||0)>Math.max(2,.35*mean)){last=d>0?Math.max(last,(k+1)/2):Math.min(last,k/2);gap=0;}else gap++;}return last;};
   let a=w(go(best.c,best.u,walk(best.t0,-1))),b=w(go(best.c,best.u,walk(best.t1,1)));if(a[2]>b[2])[a,b]=[b,a];const u=unit(sub(b,a)),up=u[2]>.94;let q=p,ground=false;if(up){const g=foot(S,[a],false).z[0];if(g!=null&&a[2]-g<4){q=go(a,u,(g-a[2])/u[2]);a=q;ground=true;}else q=a;}return{x:q[0],y:q[1],z:q[2],kind:'cylinder',up,ground,r:best.r,rms:best.rms,tube:{a,b,r:best.r}};}
+/* ---------- curved walls ---------- */
+/* the best upright arc round m, made of columns of points at several heights. through: spots it has to pass, w how far from them it may.
+   It is only taken where it clearly follows the wall further than a straight line does */
+function ring(S,m,R,lo,hi,through,w){const G=.25,K=new Map();each(S,(x,y,_,r)=>Math.hypot(x-m[0],y-m[1])<r+R,i=>{const x=S.c.x[i]-m[0],y=S.c.y[i]-m[1],z=S.c.z[i];if(z<lo||z>hi||x*x+y*y>R*R||S.cls(i)===2)return;const k=(Math.floor(x/G)+4000)*8000+Math.floor(y/G)+4000;let c=K.get(k);if(!c)K.set(k,c=[0,0,0,0]);c[0]|=1<<Math.min(30,(z-lo)*2|0);c[1]+=x;c[2]+=y;c[3]++;});
+  const bits=v=>{let n=0;for(;v;v&=v-1)n++;return n;},need=Math.min(3,Math.max(2,(hi-lo)*.6|0)),W=[];for(const c of K.values())if(bits(c[0])>=need)W.push([c[1]/c[3],c[2]/c[3]]);if(W.length<16)return null;const T=through.map(p=>[p[0]-m[0],p[1]-m[1]]),near=W.filter(p=>Math.hypot(p[0]-T[0][0],p[1]-T[0][1])<w+.6);if(!near.length)return null;
+  let s=5;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;},pick=L=>L[rnd()*L.length|0],TOL=.13,B=.5,GAP=7;
+  // the stretch of it that has wall, from the first spot both ways, past windows and doors: [from, to] in steps of half a foot
+  const stretch=(on,from,n)=>{const has=k=>on.has(n?((k%n)+n)%n:k),walk=d=>{let last=null;for(let k=from,gap=0,q=0;gap<GAP&&q<(n||4000);k+=d,q++)if(has(k)){last=k;gap=0;}else gap++;return last;},a=walk(-1),b=walk(1);if(a==null&&b==null)return null;const lo=a??b,hi=b??a;let c=0;for(let k=lo;k<=hi;k++)if(has(k))c++;return{lo,hi,c};};
+  const arc=(x,y,r)=>{const n=Math.round(6.28319*r/B),on=new Set();for(const p of W){const d=Math.hypot(p[0]-x,p[1]-y);if(Math.abs(d-r)<TOL)on.add(Math.floor((Math.atan2(p[1]-y,p[0]-x)+Math.PI)/6.28319*n)%n);}const q=stretch(on,Math.floor((Math.atan2(T[0][1]-y,T[0][0]-x)+Math.PI)/6.28319*n)%n,n);if(!q)return null;q.full=q.hi-q.lo>=n-GAP;q.c=Math.min(q.c,n);q.n=n;return q;};
+  let best=null,line=0;for(let t=0;t<500;t++){const a=pick(near),b=pick(W),c=pick(W),ax=b[0]-a[0],ay=b[1]-a[1],bx=c[0]-a[0],by=c[1]-a[1],l=Math.hypot(ax,ay);if(l<1)continue;
+    if(t%3===0){const u=[ax/l,ay/l],on=new Set();if(T.every(p=>Math.abs((p[1]-a[1])*u[0]-(p[0]-a[0])*u[1])<w+.1)){for(const p of W)if(Math.abs((p[1]-a[1])*u[0]-(p[0]-a[0])*u[1])<TOL)on.add(Math.floor(((p[0]-a[0])*u[0]+(p[1]-a[1])*u[1])/B));const q=stretch(on,0);if(q)line=Math.max(line,q.c);}}
+    const d=2*(ax*by-ay*bx);if(Math.abs(d)<1e-4)continue;const x=a[0]+(by*(ax*ax+ay*ay)-ay*(bx*bx+by*by))/d,y=a[1]+(ax*(bx*bx+by*by)-bx*(ax*ax+ay*ay))/d,r=Math.hypot(x-a[0],y-a[1]);if(r<3||r>400||!T.every(p=>Math.abs(Math.hypot(p[0]-x,p[1]-y)-r)<w+.1))continue;const q=arc(x,y,r);if(q&&(!best||q.c>best.q.c))best={x,y,r,q};}
+  if(!best||best.q.c<8)return null;
+  // settle it on the points themselves
+  let c=[best.x,best.y,best.r],q=best.q,rms=0;const P=[];each(S,(x,y,_,r)=>Math.abs(Math.hypot(x-m[0]-c[0],y-m[1]-c[1])-c[2])<r+.4&&Math.hypot(x-m[0],y-m[1])<r+R,i=>{const x=S.c.x[i]-m[0],y=S.c.y[i]-m[1],z=S.c.z[i];if(z>lo&&z<hi&&x*x+y*y<=R*R&&Math.abs(Math.hypot(x-c[0],y-c[1])-c[2])<.35&&S.cls(i)!==2)P.push([x,y,z]);});
+  const inside=p=>{const n=q.n,k=Math.floor((Math.atan2(p[1]-c[1],p[0]-c[0])+Math.PI)/6.28319*n);return q.full||[k-n,k,k+n].some(v=>v>=q.lo-1&&v<=q.hi+1);};
+  for(let t=0;t<4;t++){const e=[.2,.12,.1,.09][t],L=P.filter(p=>Math.abs(Math.hypot(p[0]-c[0],p[1]-c[1])-c[2])<e&&inside(p));if(L.length<25)return null;const k=Math.ceil(L.length/300),Z=L.filter((_,i)=>i%k===0);c=settle(c,x=>Z.map(p=>Math.hypot(p[0]-x[0],p[1]-x[1])-x[2]));if(!(c[2]>2.5&&c[2]<450))return null;const v=arc(...c);if(!v)return null;q=v;rms=Math.sqrt(L.reduce((s,p)=>s+(Math.hypot(p[0]-c[0],p[1]-c[1])-c[2])**2,0)/L.length);}
+  const on=P.filter(p=>Math.abs(Math.hypot(p[0]-c[0],p[1]-c[1])-c[2])<.1&&inside(p)),st=6.28319/q.n;let a0=q.lo*st-Math.PI,a1=(q.hi+1)*st-Math.PI;if(q.full)a1=a0+6.28319;const sag=c[2]*(1-Math.cos(Math.min(Math.PI,(a1-a0)/2)));if(q.c<8||q.c<1.2*line+2||sag<.3)return null;
+  // the ends, on the last points rather than on the half foot
+  if(!q.full){const mid=(a0+a1)/2,A=on.map(p=>{let a=Math.atan2(p[1]-c[1],p[0]-c[0]);while(a<mid-Math.PI)a+=6.28319;while(a>mid+Math.PI)a-=6.28319;return a;}).filter(a=>a>=a0-st&&a<=a1+st).sort((x,y)=>x-y);if(A.length>20){a0=A[A.length*.002|0];a1=A[Math.min(A.length-1,A.length*.998|0)];}}
+  return{c:[c[0]+m[0],c[1]+m[1]],r:c[2],a0,a1,full:q.full,rms,line:line*B,top:on.map(p=>p[2]).sort((x,y)=>x-y)[on.length*.99|0]};}
+const onArc=(A,a)=>[A.c[0]+A.r*Math.cos(a),A.c[1]+A.r*Math.sin(a)],within=(A,a)=>{const m=(A.a0+A.a1)/2;while(a<m-Math.PI)a+=6.28319;while(a>m+Math.PI)a-=6.28319;return a;};
+/* the wall at one look, straight or curved: arc is {c, r, a0, a1 from end to end counterclockwise, full a whole circle} */
+function facing(S,L){const m=spot(S,L);if(!m)return null;const f=face(S,L),g=f?f.g:foot(S,[m],false).z[0]??m[2],lo=L.plan?g+.3:Math.max(g+.3,m[2]-4),hi=L.plan?g+12:Math.max(m[2]+4,g+4);let A=null;for(const w of steps(L.plan?Math.max(.3,Math.min(2,L.r)):.4)){A=ring(S,m,45,lo,hi,[m],w);if(A)break;}
+  if(!A)return f;const flat=f&&!f.roof?Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]):0;if((A.a1-A.a0)*A.r<1.3*flat)return f;const a=Math.max(A.a0,Math.min(A.a1,within(A,Math.atan2(m[1]-A.c[1],m[0]-A.c[0]))));
+  // up close the look says how high the wall goes only near it
+  let top=A.top;const Z=[];each(S,(x,y,_,r)=>Math.abs(Math.hypot(x-A.c[0],y-A.c[1])-A.r)<r+.2,i=>{if(S.c.z[i]>lo&&S.cls(i)!==2&&Math.abs(Math.hypot(S.c.x[i]-A.c[0],S.c.y[i]-A.c[1])-A.r)<.1)Z.push(S.c.z[i]);});if(Z.length>20){Z.sort((x,y)=>x-y);top=Z[Z.length*.99|0];}
+  return{arc:A,p:onArc(A,a),off:Math.abs(Math.hypot(m[0]-A.c[0],m[1]-A.c[1])-A.r),u:[-Math.sin(a),Math.cos(a),0],a:onArc(A,A.a0),b:onArc(A,A.a1),ca:null,cb:null,z0:g,z1:top,z:L.plan?g:m[2],g};}
+/* one wall from two looks at it, straight or curved. For a curved one: arc {c,r,s} with s 1 when it turns counterclockwise from the first spot to the second */
+function walls(S,A,B){if(!B){const pa=spot(S,A);return pa?{pa,face:facing(S,A)}:null;}const r=wall(S,A,B);if(!r||r.error)return r;const{pa,pb}=r,l=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]),g=r.z,lo=A.plan?g+.3:Math.min(pa[2],pb[2])-3,hi=A.plan?g+12:Math.max(pa[2],pb[2])+3,m=[(pa[0]+pb[0])/2,(pa[1]+pb[1])/2];
+  let C=null;for(const w of steps(A.plan?Math.max(.3,Math.min(2,A.r)):.4)){C=ring(S,m,Math.max(45,l+10),lo,hi,[pa,pb],w);if(C)break;}if(!C)return r;const at=p=>within(C,Math.atan2(p[1]-C.c[1],p[0]-C.c[0])),x=at(pa),y=at(pb),off=p=>Math.abs(Math.hypot(p[0]-C.c[0],p[1]-C.c[1])-C.r);
+  // a straight wall that fits between the clicks as well is only given up for an arc that bends away from it there
+  if(r.fit&&!r.roof&&C.r*(1-Math.cos(Math.min(Math.PI,Math.abs(y-x)/2)))<.12)return r;let s=y>x?1:-1;if(C.full&&Math.abs(y-x)>Math.PI)s=-s;
+  return{pa,pb,p:onArc(C,x),u:[-Math.sin(x)*s,Math.cos(x)*s],a:onArc(C,x),b:onArc(C,y),z:g,away:Math.max(off(pa),off(pb)),fit:true,rms:C.rms,arc:{c:C.c,r:C.r,s,full:C.full}};}
+/* the flat panel of a sign near x,y: {p its middle, u along it, n across it, w, h, fill}, or null */
+function panel(S,x,y,g,h){const Q=[];each(S,(a,b,_,r)=>Math.hypot(a-x,b-y)<r+4,i=>{const a=S.c.x[i]-x,b=S.c.y[i]-y,z=S.c.z[i]-g;if(a*a+b*b<16&&z>Math.min(3,h*.4)&&z<h+.6&&(S.all||S.cls)(i)!==2)Q.push([a,b,z]);});if(Q.length<12)return null;let s=3,best=null,bn=0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  for(let t=0;t<250;t++){const a=Q[rnd()*Q.length|0],b=Q[rnd()*Q.length|0],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.4)continue;const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],c=a[1]*u[0]-a[0]*u[1];if(Math.abs(c)>.8)continue;const on=new Set();for(const q of Q)if(Math.abs(q[1]*u[0]-q[0]*u[1]-c)<.09)on.add(Math.floor((q[0]*u[0]+q[1]*u[1])*4)*200+Math.floor(q[2]*4));if(on.size>bn){bn=on.size;best={u,c};}}
+  if(!best||bn<8)return null;const{u,c}=best,L=Q.map(q=>[q[0]*u[0]+q[1]*u[1],q[2],q[1]*u[0]-q[0]*u[1]-c]).filter(q=>Math.abs(q[2])<.12),row=new Map();for(const q of L){const k=Math.floor(q[1]*4);if(!row.has(k))row.set(k,[]);row.get(k).push(q[0]);}
+  // the post is narrow, the panel wide: rows at least a good part as wide as the widest
+  const wide=[...row].map(([k,v])=>{v.sort((a,b)=>a-b);return[k,v[v.length*.04|0],v[Math.min(v.length-1,v.length*.96|0)],v.length];}).filter(r=>r[3]>1),mx=Math.max(...wide.map(r=>r[2]-r[1]));if(!(mx>.6&&mx<9))return null;const top=wide.filter(r=>r[2]-r[1]>Math.max(.45,.3*mx)).map(r=>r[0]).sort((a,b)=>a-b);if(top.length<2)return null;const z0=top[0]/4,z1=(top.at(-1)+1)/4,T=L.filter(q=>q[1]>=z0&&q[1]<=z1).map(q=>q[0]).sort((a,b)=>a-b),t0=T[T.length*.01|0],t1=T[Math.min(T.length-1,T.length*.99|0)],mid=(t0+t1)/2;
+  return{p:[x+u[0]*mid-u[1]*c,y+u[1]*mid+u[0]*c,g+(z0+z1)/2],u:[u[0],u[1]],w:t1-t0,h:z1-z0,n:T.length};}
+/* how clear the way is from each spot to a thing: 1 when nothing stands in between. p: heights of it to look at */
+function clear(S,eyes,x,y,zs){return eyes.map(e=>{let free=0;for(const z of zs){const o=[x-e[0],y-e[1],z-e[2]],l=len(o),L={o:e,d:unit(o)};let n=0;each(S,(a,b,c,r)=>{const q=off([a,b,c],L);return q.r<r+.2&&q.t>-r&&q.t<l+r;},i=>{if(n>3)return;const q=off([S.c.x[i],S.c.y[i],S.c.z[i]],L);if(q.t>1.5&&q.t<l-2.5&&q.r<Math.min(.15,.004*q.t+.02)&&(S.all||S.cls)(i)!==2)n++;});if(n<3)free++;}return free/zs.length;});}
+/* points round a tree for measuring its trunk: [x,y,height above ground] */
+function around(S,x,y,g){const o=[];each(S,(a,b,_,r)=>Math.hypot(a-x,b-y)<r+7,i=>{const h=S.c.z[i]-g;if(h>3&&h<6.2&&Math.hypot(S.c.x[i]-x,S.c.y[i]-y)<7&&(S.all||S.cls)(i)!==2)o.push([S.c.x[i],S.c.y[i],h]);});return o;}
 /* ---------- measuring ---------- */
 const look3=(S,L)=>{const l={o:L.o,d:unit(L.d)},t=L.at||(hit(S,l,Math.max(.12,Math.min(1.5,L.r*.6)))||{}).top;return t?go(l.o,l.d,t):null;};
 /* the highest thing at a look, and the lowest points round it. Under a roof there may be none close by, so it looks further */
@@ -218,6 +263,6 @@ function tilt(S,L){const m=look3(S,L);if(!m)return null;for(const R of[1.5,3,6])
 function between(S,A,B){const a=face(S,A);if(!a)return{none:'a'};if(!B)return{a};const b=face(S,B);if(!b)return{none:'b',a};const dirs=f=>f.roof?unit([f.b[0]-f.a[0],f.b[1]-f.a[1],0]):f.u,u=dirs(a),v=dirs(b),c=Math.abs(u[0]*v[1]-u[1]*v[0]),angle=Math.asin(Math.min(1,c))*180/Math.PI,w=[b.p[0]-a.p[0],b.p[1]-a.p[1]];
   let d,q;if(angle<3){const n=[-u[1],u[0]],k=n[0]*-v[1]+n[1]*v[0],s=(w[0]*-v[1]+w[1]*v[0])/k;q=[a.p[0]+n[0]*s,a.p[1]+n[1]*s];d=Math.abs(s);}else{const s=w[0]*v[0]+w[1]*v[1];q=[b.p[0]-v[0]*s,b.p[1]-v[1]*s];d=Math.hypot(q[0]-a.p[0],q[1]-a.p[1]);}
   return angle<3&&d<.12?{same:true,a}:{a,b,angle,d,p:a.p.slice(0,2),q};}
-return{find,wall,foot,face,solid,high,tilt,between};
+return{find,wall,walls,foot,face,facing,ring,panel,clear,around,solid,high,tilt,between};
 }
 if(typeof module!=='undefined')module.exports=CSTPSnap;

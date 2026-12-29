@@ -47,9 +47,10 @@ function path(g,L,V,c,w,far){for(let i=1;i<V.length;i++){const a=V[i-1],b=V[i],n
 /* ---------- stations and photos ---------- */
 const say=(t,bad)=>{const e=$('phT');e.textContent=t;e.classList.toggle('late',!!bad);};
 const dims=b=>{const d=new DataView(b.buffer,b.byteOffset,b.length);if(d.getUint32(0)===0x89504e47)return[d.getUint32(16),d.getUint32(20)];for(let i=2;i<b.length-9;){if(b[i]!==255){i++;continue;}const m=b[i+1];if(m>=0xc0&&m<=0xcf&&![0xc4,0xc8,0xcc].includes(m))return[d.getUint16(i+7),d.getUint16(i+5)];if(m===255||m>=0xd0&&m<=0xd9||m===1){i+=m===255?1:2;continue;}i+=2+d.getUint16(i+2);}return null;};
+// a separate panorama is a full turn; one that is not twice as wide as high stops short of straight down, as FARO's do
+const fit=(q,wh)=>{if(q.file){q.w=wh[0];q.h=wh[1];q.pw=q.ph=TAU/wh[0];q.top=q.h*q.ph>PI*.98?q.h*q.ph/2:PI/2;}};
 async function show(q,b,type,key){const wh=dims(b);if(!wh)throw 0;const top=Math.min(8192,gl.getParameter(gl.MAX_TEXTURE_SIZE)),k=Math.min(1,top/Math.max(...wh)),bm=await createImageBitmap(new Blob([b],{type}),k<1?{resizeWidth:Math.round(wh[0]*k),resizeHeight:Math.round(wh[1]*k),resizeQuality:'high'}:{});if(key!==P.wait){bm.close();return;}
-  // a separate panorama is a full turn; one that is not twice as wide as high stops short of straight down, as FARO's do
-  if(q.file){q.w=wh[0];q.h=wh[1];q.pw=q.ph=TAU/wh[0];q.top=q.h*q.ph>PI*.98?q.h*q.ph/2:PI/2;}
+  fit(q,wh);
   P.pics.push({q,tex:texture(bm),bm});if(!P.pics[1])P.mix=+$('phM').value/100;redraw();if(P.pics.length===cur().imgs.length)ready();}
 function ready(){P.loaded=true;$('phU').disabled=false;const s=cur();if(!P.pic)return;if(P.pics.some(p=>p.q.kind==='pin')){say(HELP());return;}
   if(s.set)say(HELP());else if(s.imgs[0].file)line(true);else{const r=measure();if(sound(r)&&(Math.abs(r.yaw)>.026||Math.abs(r.tip)>.026))say(`This photo looks turned ${deg(r.yaw)} from the points. Press Line up to fix it.`,true);else say(HELP());}}
@@ -111,14 +112,14 @@ $('phF').onchange=e=>{add(e.target.files);e.target.value='';};$('phZ').onclick=(
 $('phN').onclick=()=>{P.sit=1;if(P.big)$('phZ').click();say('Click on the map where the scanner stood, or where you want to stand.');};
 new ResizeObserver(redraw).observe(oc);
 let saving=0;const keep=()=>{clearTimeout(saving);saving=setTimeout(()=>auto.run('readwrite',s=>s.put({S:P.S.map(s=>({name:s.name,x:s.x,y:s.y,z:s.z,R:s.R,made:s.made,yaw:s.yaw,tip:s.tip,set:s.set,imgs:s.imgs.filter(q=>q.file)}))},'photos')).catch(()=>{}),300);};
-return{pair,measure,say,redraw2(){if(mark()!==P.stamp&&!rq){P.quiet=true;redraw();}},state:P,open,close,add,key,redraw,marks,look,toPx:p=>toPx(p.x,p.y,p.z,look()),
+return{pair,measure,say,dims,fit,turned,redraw2(){if(mark()!==P.stamp&&!rq){P.quiet=true;redraw();}},state:P,open,close,add,key,redraw,marks,look,toPx:p=>toPx(p.x,p.y,p.z,look()),
   got(m){if(m.m==='ray'){if(m.id===P.rid&&P.on)land(m.p);return;}if(m.m==='spot'){const z=m.z==null?(zAt(m.x,m.y)??0):m.z;P.S.push({name:'Spot '+(P.S.filter(s=>s.made).length+1),x:m.x,y:m.y,z:z+5.5,R:[1,0,0,0,1,0,0,0,1],imgs:[],made:true});const n=P.S.length-1;if(P.loose&&P.loose.length)put(n,P.loose.shift());keep();open(n);return;}
     if(!P.on)return;if(m.m==='around'){if(m.id!==P.wait)return;P.pic=m;P.tex=texture(m.rgba,m.w,m.h);redraw();const s=cur();if(!s.imgs.length){say('No photo here, so this is drawn from the points. Drag to look, scroll to zoom, click for the scan point.');return;}if(P.loaded)ready();else say('Opening the photo');}
     else if(m.m==='photo'&&m.key===P.wait){if(m.bad){say('The photo in this file could not be read. The points still work.',true);return;}const q=cur().imgs[m.i];show(q,m.b,m.type,m.key).catch(()=>say('The photo in this file could not be opened. The points still work.',true));}},
   // a new scan: its own stations, and after a refresh what was set by hand
-  async stations(L,again,thin){close();P.thin=thin;P.S=(L||[]).map((s,i)=>({...s,src:i}));P.i=-1;P.loose=[];let w=null;if(again)try{w=await auto.run('readonly',s=>s.get('photos'));}catch(_){}else auto.run('readwrite',s=>s.delete('photos')).catch(()=>{});
+  async stations(L,again,thin){close();lk.reset();P.thin=thin;P.S=(L||[]).map((s,i)=>({...s,src:i}));P.i=-1;P.loose=[];let w=null;if(again)try{w=await auto.run('readonly',s=>s.get('photos'));}catch(_){}else auto.run('readwrite',s=>s.delete('photos')).catch(()=>{});
     if(w)for(const q of w.S){let s=P.S.find(s=>!q.made&&s.name===q.name&&hyp(s.x-q.x,s.y-q.y)<1);if(!s){if(!q.made)continue;P.S.push(s={...q,imgs:[]});}Object.assign(s,{yaw:q.yaw,tip:q.tip,set:q.set});if(q.imgs.length)s.imgs=q.imgs;}
-    const n=P.S.filter(s=>s.imgs.length).length;$('phoN').hidden=!P.S.length;$('phoN').textContent=P.S.length?`${P.S.length} scanner spot${P.S.length>1?'s':''}${n?`, ${n} with a photo`:', no photos in the file'}. Open them with PHOTO (H).`:'';if(P.photos.length){const f=P.photos;P.photos=[];add(f);}draw();},
+    const n=P.S.filter(s=>s.imgs.length).length;$('phoN').hidden=!P.S.length;$('phoN').textContent=P.S.length?`${P.S.length} scanner spot${P.S.length>1?'s':''}${n?`, ${n} with a photo`:', no photos in the file'}. Open them with PHOTO (H).`:'';if(P.photos.length){const f=P.photos;P.photos=[];add(f);}lk.button();draw();},
   // on the map: where each scan stood and which way we look
   map(){if(!P.S.length)return;P.S.forEach((s,i)=>{const q=px(s.x,s.y,s.z),on=P.on&&i===P.i;if(on){const w=P.fov*PI/360,r=70,a=[-w,w].map(e=>px(s.x+Math.cos(P.az+e)*50,s.y+Math.sin(P.az+e)*50,s.z)).map(e=>{const l=hyp(e[0]-q[0],e[1]-q[1])||1;return[q[0]+(e[0]-q[0])/l*r,q[1]+(e[1]-q[1])/l*r];});cx.fillStyle='#7cc0f544';cx.beginPath();cx.moveTo(...q);cx.lineTo(...a[0]);cx.lineTo(...a[1]);cx.fill();}
       cx.beginPath();cx.moveTo(q[0],q[1]-8);cx.lineTo(q[0]+7,q[1]+5);cx.lineTo(q[0]-7,q[1]+5);cx.closePath();cx.fillStyle=on?'#7cc0f5':s.imgs.length?'#0d5c96':'#22334e';cx.strokeStyle='#e9eef5';cx.lineWidth=1.5;cx.fill();cx.stroke();if(on||sc()>2.5){cx.font='600 11px sans-serif';cx.lineWidth=3;cx.strokeStyle='#000c';cx.strokeText(s.name,q[0]+10,q[1]+4);cx.fillStyle='#e9eef5';cx.fillText(s.name,q[0]+10,q[1]+4);}});},

@@ -603,7 +603,14 @@ function findTrees(c,b,S,P,W,poles,say,posts=[]){
     const mine=trunks.filter((u,i)=>!usedT.has(i)&&hyp(u.x-x0,u.y-y0)<dia*.5);
     if(mine.length)for(const u of mine){usedT.add(trunks.indexOf(u));out.push({...f,x:u.x,y:u.y,q:.92,info:{h:H,crown:dia,dbh:u.d}});}else out.push(f);});
   trunks.forEach((u,i)=>{if(!usedT.has(i)&&u.top>P.treeMinH)out.push({kind:'point',code:'TDTR',x:u.x,y:u.y,grp:'tree',q:.7,info:{h:u.top,dbh:u.d}});});
-  return out;}
+  return dU>4?allTrunks(c,b,S,out):out;}
+/* every trunk of each tree at breast height, added up. Trunks that stand together are one tree, so what was found twice becomes one */
+function allTrunks(c,b,S,out){const hg=S.hg,Tk=(typeof CSTPTrunk!=='undefined'?CSTPTrunk:require('./trunk.js'))(),ids=[];for(const i of S.up)if(hg[i]>3&&hg[i]<6.2&&!S.roof[i])ids.push(i);if(!ids.length)return out;const I=new Index(c,b,2,ids),R=[];
+  out.sort((p,q)=>(q.info.dbh?1:0)-(p.info.dbh?1:0));for(const f of out){const P=[];I.each(f.x,f.y,7,p=>P.push([c.x[p],c.y[p],hg[p]]));
+    // where the crown alone was seen, the trunk can stand well off its middle
+    const m=P.length>=20?Tk.measure(P,f.x,f.y,f.info.dbh?1:Math.min(5,(f.info.crown||10)*.3)):null;if(!m){R.push(f);continue;}const same=R.find(g=>g.tk&&g.tk.trunks.some(a=>m.trunks.some(u=>hyp(a.x-u.x,a.y-u.y)<.4)));if(same){if((f.info.crown||0)>(same.info.crown||0)){same.info.crown=f.info.crown;same.info.h=Math.max(same.info.h,f.info.h);}continue;}
+    f.tk=m;f.info.dbh=m.d;if(m.trunks.length>1)f.info.trunks=m.trunks.map(t=>t.d);[f.x,f.y]=[m.x,m.y];R.push(f);}
+  for(const f of R)delete f.tk;return R;}
 // trunks in a dense scan: a round ring of returns at chest height that carries on up and down
 function findTrunks(c,b,S,poles){const hg=S.hg,ids=[];for(const i of S.up)if(hg[i]>1.5&&hg[i]<8.5&&!S.roof[i]&&!(c.labels&&c.C[i]!==68)&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i])===1))ids.push(i);const I=new Index(c,b,1,ids),I2=new Index(c,b,4,S.up),part=S.bldg?joins(c,b,S,I2):()=>false,g=new Grid(b,.5),bin=new Uint8Array(g.v.length);
   for(const i of ids)bin[g.k(c.x[i],c.y[i])]|=1<<Math.min(6,Math.floor(hg[i]-1.5));
