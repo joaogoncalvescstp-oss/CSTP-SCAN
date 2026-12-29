@@ -167,6 +167,7 @@ The tool column and keys match FBK Checker.
 | K, E, U | Snap to corners, to edges, to round objects |
 | B | Building outline |
 | G | Google Street View at a spot |
+| M | Aerial map on and off |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo. **History** lists the steps |
 
@@ -178,7 +179,9 @@ The screen uses blue, red, yellow and orange on black, and no green, so that not
 
 ## Aerial map
 
-Under Settings, pick a map and press **Load the map** to lay it under the points, or **Colour points from it** to give every point the colour of the map at that spot. **Original colours** goes back to what the scan had: the map never changes the colours in the scan, and Make topo always uses the scan's own. **Aerial map** in the colour list does the same.
+**Aerial map** (M), over the drawing, shows the photo with your drawing on it and hides the points, which would cover it. Press it again to go back. To see the points on top of the map, pick a colour in the list.
+
+Under Settings, pick which year or map to use, and press **Load the map** to lay it under the points, or **Colour points from it** to give every point the colour of the map at that spot. **Original colours** goes back to what the scan had: the map never changes the colours in the scan, and Make topo always uses the scan's own. **Aerial map** in the colour list does the same.
 
 - Ramsey County's own photos, 2024 back to 1940, are in county feet already, at 3 inches to a pixel. A site over 1,000 ft across gets larger pixels.
 - Esri World Imagery covers places outside the county. It can be a few feet off.

@@ -1,4 +1,4 @@
-// node test/curves.js [points per sq ft] [noise ft]   curved walls of known size, and trunks at breast height, one or several to a tree. With a file name third it writes the scan, for test/review2.js
+// node test/curves.js [points per sq ft] [noise ft]   curved walls of known size, and trunks at breast height, one or several to a tree. With a file name third it writes the scan, for test/bend.js
 const R=__dirname+'/../src/',Snap=require(R+'snap.js')(),Tiles=require(R+'tiles.js')(),Tk=require(R+'trunk.js')(),DENS=+(process.argv[2]||60),NOISE=+(process.argv[3]||.02);let s=8;const rnd=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296;},G=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(6.2832*rnd());
 const P=[],put=(x,y,z)=>P.push([1000+x+G()*NOISE,2000+y+G()*NOISE,z+G()*NOISE]),patch=(p,u,v)=>{const l=a=>Math.hypot(...a),n=l(u)*l(v)*DENS;for(let i=0;i<n;i++){const a=rnd(),b=rnd();put(...[0,1,2].map(k=>p[k]+u[k]*a+v[k]*b));}},bend=(x,y,r,a0,a1,h)=>{for(let i=0,n=r*Math.abs(a1-a0)*h*DENS;i<n;i++){const a=a0+(a1-a0)*rnd();put(x+r*Math.cos(a),y+r*Math.sin(a),100+h*rnd());}};
 patch([-60,-60,100],[220,0,0],[0,160,0]);const PI=Math.PI;

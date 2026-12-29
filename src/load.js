@@ -34,7 +34,7 @@ function sink(c,T,o,mx){let set=false;const f=fastXf(T.f,mx),cl=area(o.clip)?o.c
 /* A LAS or LAZ file is read a piece at a time, never as a whole: a phone does not have room for the file and its points together.
    buf is the file's bytes, or {size, slice} to get them from. */
 const PIECE=8<<20;
-async function lasHead(f){const a=new DataView(await f.slice(0,Math.min(f.size,375)));if(a.byteLength<227)return a.buffer;const off=a.getUint32(96,true),H=new Uint8Array(await f.slice(0,Math.min(f.size,Math.max(375,off)))),v=new DataView(H.buffer);
+async function lasHead(f){const a=new DataView(await f.slice(0,Math.min(f.size,375)));if(a.byteLength<227)return a.buffer;const off=a.getUint32(96,true),H=new Uint8Array(await f.slice(0,Math.min(f.size,Math.max(375,off))));
   // a coordinate system kept behind the points is brought along
   if(a.byteLength>=375&&a.getUint8(25)>=4&&a.getUint16(94,true)>=375){const e=Number(a.getBigUint64(235,true)),n=a.getUint32(243,true);if(n&&e>=off&&e<f.size&&f.size-e<16e6){const E=new Uint8Array(await f.slice(e,f.size)),J=new Uint8Array(H.length+E.length);J.set(H);J.set(E,H.length);new DataView(J.buffer).setBigUint64(235,BigInt(H.length),true);return J.buffer;}}
   return H.buffer;}
@@ -56,7 +56,7 @@ async function las(src,name,o,say){
   finish(c);c.info={name,total,stride,full,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.version,fmt:h.fmt};return c;}
 /* every other format: points arrive one at a time, in the file's own numbers and order */
 async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,every=1;const m={minX:1e99,minY:1e99,maxX:-1e99,maxY:-1e99};let seen=0;
-  const clip=area(o.clip);let T=null,cbox=null;
+  const clip=area(o.clip);let T=null;
   const grow=k=>{const g=(a,w)=>{const b=new a.constructor(k*w);b.set(a.subarray(0,n*w));return b;};px=g(px,1);py=g(py,1);pz=g(pz,1);I=g(I,1);C=g(C,1);if(rgb)rgb=g(rgb,3);cap=k;};
   // too many points: keep every other one and carry on, which leaves the scan evenly thinned
   const halve=()=>{let k=0;for(let i=0;i<n;i+=2,k++){px[k]=px[i];py[k]=py[i];pz[k]=pz[i];I[k]=I[i];C[k]=C[i];if(rgb)for(let q=0;q<3;q++)rgb[k*3+q]=rgb[i*3+q];}n=k;every*=2;};

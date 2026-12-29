@@ -6,7 +6,7 @@ const SRC=[...[2024,2022,2020,2018].map(y=>[String(y),`Ramsey County ${y}`,'Imag
 $('airY').innerHTML=SRC.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 const say=(t,bad)=>{$('airT').textContent=t;$('airT').classList.toggle('late',!!bad);},where=()=>B&&D?{x0:B.x0-15,y0:B.y0-15,x1:B.x1+15,y1:B.y1+15}:null;
 const at=(b,f)=>f((b.x0+b.x1)/2+org.ox,(b.y0+b.y1)/2+org.oy);
-const buttons=()=>{const c=$('color').value==='air';$('airL').disabled=!D||A_.busy>0;$('airC').disabled=!D||A_.busy>0;$('airC').setAttribute('aria-pressed',c);$('airR').disabled=!c;};
+const buttons=()=>{const c=$('color').value==='air';$('airL').disabled=!D||A_.busy>0;$('airC').disabled=!D||A_.busy>0;$('airC').setAttribute('aria-pressed',c);$('airR').disabled=!c;$('airB').disabled=!D||A_.busy>0;$('airB').textContent=A_.busy?'Loading map':'Aerial map';$('airB').setAttribute('aria-pressed',!!A_.px&&$('airU').checked);};
 const picture=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('server');const b=await r.blob();if(!/^image/.test(b.type))throw new Error('server');return await createImageBitmap(b);}finally{clearTimeout(t);}};
 /* map metres as web maps use them */
 const merc=(E,N)=>{const[la,lo]=LL.surveyToLL(E,N),R=6378137;return[R*lo*Math.PI/180,R*Math.log(Math.tan(Math.PI/4+la*Math.PI/360))];};
@@ -26,8 +26,14 @@ async function load(){const b=where();if(!b){say('Open a scan first.',true);retu
 async function colour(){if(await load()){$('color').value='air';$('color').onchange();buttons();return true;}if($('color').value==='air')own();return false;}
 function own(){$('color').value=D&&D.rgb?'rgb':'z';$('color').onchange();buttons();}
 const before=$('color').onchange;$('color').onchange=()=>{if($('color').value==='air'&&!A_.px&&D){$('color').value=D.rgb?'rgb':'z';colour();}before();buttons();};
-$('airL').onclick=async()=>{if(await load()){$('airU').checked=true;draw();}};$('airU').onchange=async()=>{if($('airU').checked&&!A_.px&&D&&!await load())$('airU').checked=false;draw();};$('airC').onclick=colour;$('airR').onclick=own;$('airY').onchange=async()=>{if(!A_.px)return;const was=$('color').value==='air';if(await load())draw();else if(was&&!A_.px)own();};
+$('airL').onclick=async()=>{if(await load()){$('airU').checked=true;buttons();draw();}};$('airU').onchange=async()=>{if($('airU').checked&&!A_.px&&D&&!await load())$('airU').checked=false;buttons();draw();};$('airC').onclick=colour;$('airR').onclick=own;$('airY').onchange=async()=>{if(!A_.px)return;const was=$('color').value==='air';if(await load())draw();else if(was&&!A_.px)own();};
+/* the button over the drawing: the map without the points, which would cover it, and back again */
+let was=null;const points=()=>{if(was!==null&&$('color').value==='off'){$('color').value=was;$('color').onchange();}was=null;};
+async function toggle(){if(!D||A_.busy)return;if(A_.px&&$('airU').checked){$('airU').checked=false;points();buttons();draw();return;}
+  if(!await load()){if($('airT').classList.contains('late')){note($('airT').textContent,true);tab('R');}return;}
+  $('airU').checked=true;if($('color').value!=='off'){was=$('color').value;$('color').value='off';$('color').onchange();}buttons();draw();note(`${$('airT').textContent} The points are hidden so that you can see it. To lay them over it, pick a colour in the list over the drawing.`);}
+$('airB').onclick=()=>toggle().then(()=>cv.focus({preventScroll:true}));
 /* the map on the ground, below the points */
 function under(g){if(!A_.px||!$('airU').checked)return;const z=O.on?(zAt((B.x0+B.x1)/2,(B.y0+B.y1)/2)??ranges()[0]):0,W=A_.w*A_.res,H=A_.h*A_.res,o=px(A_.x0,A_.y1,z),a=px(A_.x0+W,A_.y1,z),b=px(A_.x0,A_.y1-H,z);g.save();g.setTransform(dpr*(a[0]-o[0])/A_.w,dpr*(a[1]-o[1])/A_.w,dpr*(b[0]-o[0])/A_.h,dpr*(b[1]-o[1])/A_.h,dpr*o[0],dpr*o[1]);g.drawImage(A_.cv,0,0);g.restore();}
-return{state:A_,load,colour,own,under,buttons,reset(){A_.busy=0;Object.assign(A_,{px:null,cv:null,key:'',name:''});say('');buttons();}};
+return{state:A_,load,toggle,colour,own,under,buttons,reset(){points();A_.busy=0;Object.assign(A_,{px:null,cv:null,key:'',name:''});say('');buttons();}};
 }

@@ -2,7 +2,7 @@
    Each reader calls start({total,rgb,metric,crs,type}) and then pt(x,y,z,I,r,g,b,cls) per point; I is raw, colour is 0-255. */
 function CSTPFormats(Crs){
 'use strict';
-const str=(U,a,b)=>{let s='';for(let i=a;i<b;i++)s+=String.fromCharCode(U[i]);return s;},yieldNow=()=>new Promise(r=>setTimeout(r,0));
+const str=(U,a,b)=>{let s='';for(let i=a;i<b;i++)s+=String.fromCharCode(U[i]);return s;};
 
 /* ---------- containers ---------- */
 async function inflate(U,kind){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot unzip files. Unzip it first.');const r=new Response(new Blob([U]).stream().pipeThrough(new DecompressionStream(kind)));try{return await r.arrayBuffer();}catch(e){throw new Error('The compressed file is damaged or cut short.');}}
@@ -95,9 +95,9 @@ async function pcd(buf,say,start,pt){let U=new Uint8Array(buf);const head=str(U,
   for(;k<n;k++){put(g,raw);if(k%400000===0)say('Reading PCD',k/n);}}
 
 /* ---------- PTX: one or more scans, each with its own position ---------- */
-async function ptx(buf,say,start,pt){const U=new Uint8Array(buf);const sts=[];let left=0,h=[],M=null,scans=0,begun=false,k=0;const rows=U.length/40|0;
+async function ptx(buf,say,start,pt){const U=new Uint8Array(buf);const sts=[];let left=0,h=[],M=null,begun=false,k=0;const rows=U.length/40|0;
   for(const[l,f]of lines(U,0)){const s=l.trim();if(!s)continue;const v=s.split(/\s+/).map(Number);
-    if(!left){h.push(v);if(h.length===10){if(h[0].length!==1||h[1].length!==1||h.slice(2,6).some(q=>q.length!==3)||h.slice(6).some(q=>q.length!==4))throw new Error('The PTX header is damaged.');left=h[0][0]*h[1][0];M=h.slice(6);sts.push({name:'Scan '+(sts.length+1),imgs:[],t:M[3].slice(0,3),R:[M[0][0],M[1][0],M[2][0],M[0][1],M[1][1],M[2][1],M[0][2],M[1][2],M[2][2]]});h=[];scans++;}continue;}
+    if(!left){h.push(v);if(h.length===10){if(h[0].length!==1||h[1].length!==1||h.slice(2,6).some(q=>q.length!==3)||h.slice(6).some(q=>q.length!==4))throw new Error('The PTX header is damaged.');left=h[0][0]*h[1][0];M=h.slice(6);sts.push({name:'Scan '+(sts.length+1),imgs:[],t:M[3].slice(0,3),R:[M[0][0],M[1][0],M[2][0],M[0][1],M[1][1],M[2][1],M[0][2],M[1][2],M[2][2]]});h=[];}continue;}
     left--;if(!begun){begun=true;start({total:rows,guess:true,rgb:v.length>=7,metric:true,type:'PTX',stations:sts});}if(!v[0]&&!v[1]&&!v[2]){pt(NaN);continue;}const[x,y,z]=v;pt(x*M[0][0]+y*M[1][0]+z*M[2][0]+M[3][0],x*M[0][1]+y*M[1][1]+z*M[2][1]+M[3][1],x*M[0][2]+y*M[1][2]+z*M[2][2]+M[3][2],v[3]||0,v[4]||0,v[5]||0,v[6]||0,0);if(++k%200000===0)say('Reading PTX',f);}
   if(!begun)throw new Error('This PTX has no points.');}
 

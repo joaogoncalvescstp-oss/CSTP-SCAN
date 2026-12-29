@@ -40,7 +40,7 @@ function gather(){const pts=[],whole=[],bits=[],soft=[],cont=[],cbits=[];let no=
     for(const L of by.values())for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.r.q===b.r.q&&a.r!==b.r&&hyp(a.p[0]-b.p[0],a.p[1]-b.p[1])>.3||a.r.q===b.r.q&&a.r===b.r)continue;const g=hyp(a.p[0]-b.p[0],a.p[1]-b.p[1]);if(g<far&&(a.d[0]*b.d[0]+a.d[1]*b.d[1]<-.6||g<.3))E.push([g,a,b]);}
     E.sort((x,y)=>x[0]-y[0]);const root=B.map((_,i)=>i),up=i=>{while(root[i]!==i)i=root[i]=root[root[i]];return i;};for(const[,a,b]of E)if(!a.r.nx[a.s]&&!b.r.nx[b.s]){a.r.nx[a.s]=b;b.r.nx[b.s]=a;root[up(a.r.id)]=up(b.r.id);}
     const used=new Set(),out=[];const walk=(r,s)=>{const g=[],P=[],first=s?r.b:r.a;let closed=false,last=false;for(let e={r,s};;){if(used.has(e.r)){closed=true;break;}used.add(e.r);g.push(e.r);const p=e.s?e.r.p.slice().reverse():e.r.p;P.push(...p);const n=e.r.nx[e.s?0:1];if(!n){last=e.s?e.r.a:e.r.b;break;}e={r:n.r,s:n.s};}out.push({g,p:P,closed,c:closed?[false,false]:[first,last]});};
-    for(const r of B)if(!used.has(r)&&!(r.nx[0]&&r.nx[1]))walk(r,r.nx[0]?1:0);for(const r of B)if(!used.has(r))walk(r,0);return{out,up};}
+    for(const r of B)if(!used.has(r)&&!(r.nx[0]&&r.nx[1]))walk(r,r.nx[0]?1:0);for(const r of B)if(!used.has(r))walk(r,0);return{out};}
   // a line that runs along an edge crosses it more than once, so its parts overlap a little or leave a short gap: those are put together too
   function weld(O,key,far){const end=(o,s)=>{const P=o.p,n=P.length,p=s?P[n-1]:P[0],q=s?P[Math.max(0,n-9)]:P[Math.min(n-1,8)],L=hyp(p[0]-q[0],p[1]-q[1])||1;return{p,d:[(p[0]-q[0])/L,(p[1]-q[1])/L]};};
     for(let again=true;again;){again=false;let best=null;for(let i=0;i<O.length;i++)for(let j=i+1;j<O.length;j++){const A=O[i],B=O[j];if(A.closed||B.closed||key(A.g[0].f)!==key(B.g[0].f))continue;for(const s of[0,1])for(const t of[0,1]){if(!(A.c[s]&&B.c[t]))continue;const a=end(A,s),b=end(B,t),x=b.p[0]-a.p[0],y=b.p[1]-a.p[1],h=hyp(x,y);if(h>far||a.d[0]*b.d[0]+a.d[1]*b.d[1]>-.8||Math.abs(x*a.d[1]-y*a.d[0])>.8)continue;if(!best||h<best[0])best=[h,i,j,s,t,x*a.d[0]+y*a.d[1]];}}
@@ -48,7 +48,7 @@ function gather(){const pts=[],whole=[],bits=[],soft=[],cont=[],cbits=[];let no=
       O.splice(j,1);O[i]={g:A.g.concat(B.g),p:P.concat(Q),closed:false,c:[A.c[1-s],B.c[1-t]]};again=true;}
     return O;}
   const clean=P=>{const o=[P[0]];for(const p of P)if(hyp(p[0]-o[o.length-1][0],p[1]-o[o.length-1][1])>.25)o.push(p);const l=P[P.length-1];if(o.length>1&&o[o.length-1]!==l)o[o.length-1]=l;return o;},long=P=>{let L=0;for(let i=1;i<P.length;i++)L+=hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return L;};
-  function done(P,tol){const F=[],{out,up}=join(bits,f=>KIN[f.code]||f.code,2.5);
+  function done(P,tol){const F=[],{out}=join(bits,f=>KIN[f.code]||f.code,2.5);
     const kin=f=>KIN[f.code]||f.code;
     // a line that runs along an edge may have been just outside for both blocks
     for(const s of soft){const f={...s.f,closed:false,v:s.p.map(p=>({x:p[0],y:p[1],z:p[2],t:[]}))},have=whole.filter(w=>kin(w)===kin(f)).concat(out.filter(o=>kin(o.g[0].f)===kin(f)).map(o=>({v:o.p.map(p=>({x:p[0],y:p[1]}))})));if(Eng.cover(f,have,1.5)<.5)out.push({g:[{f:s.f,p:s.p}],p:s.p,closed:false,c:[true,true]});}

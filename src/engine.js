@@ -181,7 +181,7 @@ function edgeField(dem,away,gs){const sig=Math.max(.35,.8*gs),A=gauss(dem,sig),B
   return{GX,GY,M,sig,far,pk:h=>h/(Math.hypot(sig,.25)*2.507)};}       // pk: slope a step of h ft leaves after the smoothing
 function findEdges(c,S,P,say){
   say('Tracing curbs and walls');
-  const{dem,away,gs,dens}=S,E=edgeField(dem,away,gs),{GX,GY,M,far}=E,D=M,pk=E.pk(P.edgeH||.45);
+  const{dem,away,gs}=S,E=edgeField(dem,away,gs),{GX,GY,M,far}=E,D=M,pk=E.pk(P.edgeH||.45);
   let T=traceRidges(M,GX,GY,{hi:.5*pk,lo:.27*pk,gap:3+gs,minLen:8,snap:Math.max(1.2*D.cs,.6),clear:Math.max(1.3,gs)});
   const ds=1,runs=[];
   for(let t of T){t=smoothPath(resample(t,ds),1.2+gs*.6,ds,[0,1]);const st=stations(c,S,P,t,ds),n=t.length;
@@ -311,7 +311,7 @@ function codeVerts(D,P){
     else{zcut(s.i,s.j);put(s.j);}});
   return V;}
 // walls turn at square corners, which smoothing rounds off: run both faces on to where they meet
-function sharpen(D){D=D.slice();const n0=D.length;for(let g=0;g<20;g++){let bi=-1,bt=.75;const hd=(a,b)=>Math.atan2(D[b][1]-D[a][1],D[b][0]-D[a][0]);
+function sharpen(D){D=D.slice();for(let g=0;g<20;g++){let bi=-1,bt=.75;const hd=(a,b)=>Math.atan2(D[b][1]-D[a][1],D[b][0]-D[a][0]);
     for(let i=6;i<D.length-6;i++){if(D[i].fix||D.slice(i-5,i+6).some(p=>p.fix))continue;let t=hd(i+3,i+6)-hd(i-6,i-3);t=Math.abs(Math.atan2(Math.sin(t),Math.cos(t)));if(t>bt){bt=t;bi=i;}}
     if(bi<0)break;const a=D[Math.max(0,bi-9)],b=D[bi-4],c=D[Math.min(D.length-1,bi+9)],d=D[bi+4],r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],x=r[0]*s[1]-r[1]*s[0];if(Math.abs(x)<1e-6)break;
     const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/x,p=[a[0]+t*r[0],a[1]+t*r[1],D[bi][2]];p.fix=true;if(hyp(p[0]-D[bi][0],p[1]-D[bi][1])>4){D[bi]=Object.assign(D[bi].slice(),{fix:true});continue;}D.splice(bi-3,7,p);}
@@ -386,8 +386,8 @@ function findBuildings(c,b,S,P,say){
     const flat=use6?0:med(comp.filter((_,q)=>q%Math.ceil(comp.length/150)===0).map(k=>{const i=k%nx,j=(k/nx)|0,ids=[];for(let q=Math.max(0,j-1);q<=Math.min(ny-1,j+1);q++)for(let e=I.s[q*nx+Math.max(0,i-1)];e<I.s[q*nx+Math.min(nx-1,i+1)+1];e++)ids.push(I.o[e]);return ids.length>4?planeRms(c,ids):1;}));
     if(flat>P.roofRough)continue;
     // dominant direction from the traced outline
-    const R0=ring(mm,nx,ny).map(p=>[g.x0+p[0]*cs,g.y0+p[1]*cs]),Q=dpRing(R0,1.3*cs);let a4=0,b4=0,per=0;
-    for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],L=hyp(q[0]-p[0],q[1]-p[1]),t=4*Math.atan2(q[1]-p[1],q[0]-p[0]);per+=L;a4+=L*L*Math.cos(t);b4+=L*L*Math.sin(t);}
+    const R0=ring(mm,nx,ny).map(p=>[g.x0+p[0]*cs,g.y0+p[1]*cs]),Q=dpRing(R0,1.3*cs);let a4=0,b4=0;
+    for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],L=hyp(q[0]-p[0],q[1]-p[1]),t=4*Math.atan2(q[1]-p[1],q[0]-p[0]);a4+=L*L*Math.cos(t);b4+=L*L*Math.sin(t);}
     let th=Math.atan2(b4,a4)/4;
     {let bs=Infinity,bt=th;for(let d=-8;d<=8.01;d+=.5){const t=th+d*Math.PI/180,C=Math.cos(t),Sn=Math.sin(t),X=pts.map(p=>c.x[p]*C+c.y[p]*Sn),Y=pts.map(p=>-c.x[p]*Sn+c.y[p]*C);
       // sharpest edges: slices of the extreme faces line up best at the true angle
@@ -443,7 +443,7 @@ function wallsOf(c,b,S,all,long,tall){S.bldg=null;S.wallD=null;const L=all.filte
   for(let i=0,n=L.length;i<n;i++){const s=L[i],l=hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]),ux=(s[1][0]-s[0][0])/l,uy=(s[1][1]-s[0][1])/l;if(l<12)continue;L[i]=[-1,1].map(q=>{const p=s[q<0?0:1];let far=0,hit=0;for(let r=1;r<far+12&&r<40;r+=.5){let h=0;for(const w of[-.6,0,.6]){const x=p[0]+ux*r*q-uy*w,y=p[1]+uy*r*q+ux*w;if(x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&tall(x,y))h=1;}if(h&&++hit>1)far=r;}return[p[0]+ux*far*q,p[1]+uy*far*q];});}
   // one wall with a gap in it, where a tree or a van stood in the way
   const G=[];for(let i=0;i<L.length;i++)for(let j=0;j<L.length;j++){if(i===j)continue;const a=L[i],q=L[j],l=hyp(a[1][0]-a[0][0],a[1][1]-a[0][1]),ux=(a[1][0]-a[0][0])/l,uy=(a[1][1]-a[0][1])/l,T=q.map(p=>(p[0]-a[0][0])*ux+(p[1]-a[0][1])*uy),D=q.map(p=>Math.abs((p[0]-a[0][0])*uy-(p[1]-a[0][1])*ux)),t=Math.min(...T);if(Math.max(...D)<1.5&&t>l-1&&t-l<25)G.push([a[1],q[T[0]<T[1]?0:1]]);}
-  const g=new Grid(b,1),w=g.like(),gr=g.like(),top=g.like(),inn=g.like(),nx=g.nx,put=(s)=>{const n=Math.ceil(2*hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]))+1;for(let i=0;i<=n;i++)w.v[g.k(s[0][0]+(s[1][0]-s[0][0])*i/n,s[0][1]+(s[1][1]-s[0][1])*i/n)]=1;};L.concat(G).forEach(put);
+  const g=new Grid(b,1),w=g.like(),gr=g.like(),top=g.like(),inn=g.like(),put=(s)=>{const n=Math.ceil(2*hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]))+1;for(let i=0;i<=n;i++)w.v[g.k(s[0][0]+(s[1][0]-s[0][0])*i/n,s[0][1]+(s[1][1]-s[0][1])*i/n)]=1;};L.concat(G).forEach(put);
   for(const i of S.ids)gr.v[g.k(c.x[i],c.y[i])]++;for(const i of S.up){const k=g.k(c.x[i],c.y[i]);if(S.hg[i]>top.v[k]&&S.hg[i]<400)top.v[k]=S.hg[i];}
   const d=distTo(w,i=>w.v[i]>0);S.wallD=d;
   for(const s of L){const l=hyp(s[1][0]-s[0][0],s[1][1]-s[0][1]),ux=(s[1][0]-s[0][0])/l,uy=(s[1][1]-s[0][1])/l,n=Math.max(2,Math.ceil(l)),cnt=[0,0],sum=[0,0],H=[];
@@ -492,9 +492,9 @@ function moreWalls(c,b,S,P,cs,every,G){const g=new Grid(b,cs);if(g.v.length>30e6
     const same=every.some(o=>{const L=hyp(o[1][0]-o[0][0],o[1][1]-o[0][1]),k=Math.abs((o[1][0]-o[0][0])*(q[0]-p[0])+(o[1][1]-o[0][1])*(q[1]-p[1]))/L/hyp(q[0]-p[0],q[1]-p[1]);return k>.95&&[0,.25,.5,.75,1].filter(t=>segD(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,o)<6).length>2;});if(!same)every.push(w);return true;}
   G.push([g,m]);}
 /* walls seen from the ground (tripod / mobile scans): vertical, straight strips of points */
-function findFacades(c,b,S,P,have){const F=[],cs=(b.x1-b.x0)*(b.y1-b.y0)*4>30e6?1:.5,g=new Grid(b,cs);if(g.v.length>30e6)return[];const bits=new Uint32Array(g.v.length),hg=S.hg;
+function findFacades(c,b,S,P,have){const cs=(b.x1-b.x0)*(b.y1-b.y0)*4>30e6?1:.5,g=new Grid(b,cs);if(g.v.length>30e6)return[];const bits=new Uint32Array(g.v.length),hg=S.hg;
   for(const i of S.up){const h=hg[i];if(h<1||h>17||S.roof[i]||c.labels&&c.C[i]!==66)continue;const k=g.k(c.x[i],c.y[i]);bits[k]|=1<<Math.floor(h-1);}
-  const pc=v=>{let n=0;while(v){v&=v-1;n++;}return n;},nx=g.nx,ny=g.ny,m=new Uint8Array(bits.length);for(let k=0;k<bits.length;k++)if(bits[k]&&pc(bits[k])>=7)m[k]=1;
+  const pc=v=>{let n=0;while(v){v&=v-1;n++;}return n;},m=new Uint8Array(bits.length);for(let k=0;k<bits.length;k++)if(bits[k]&&pc(bits[k])>=7)m[k]=1;
   const every=S.dens<8?[]:strips(g,m,{win:5,half:1,sd:.9,gap:6,min:Math.min(6,P.minFacade)}).map(o=>o.p).filter(o=>!crownLike(g,k=>m[k]||pc(bits[k])>3,o)),long=o=>hyp(o[1][0]-o[0][0],o[1][1]-o[0][1])>=P.minFacade,out=every.filter(long);
   const G=[[g,m]];for(const f of[1,2])if(f>=2*cs||cs===.5)moreWalls(c,b,S,P,f,every,G);out.length=0;out.push(...every.filter(long));
   wallsOf(c,b,S,every,long,(x,y)=>G.some(([g,m])=>m[g.k(x,y)]));if(!P.buildings)return[];
@@ -661,7 +661,7 @@ function cover(f,L,d){const seg=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v
   let n=0,m=0;for(let i=1;i<f.v.length;i++){const p=f.v[i-1],q=f.v[i],h=hyp(q.x-p.x,q.y-p.y),k=Math.max(1,Math.round(h/2));for(let j=0;j<k;j++){const x=p.x+(q.x-p.x)*(j+.5)/k,y=p.y+(q.y-p.y)*(j+.5)/k;m+=h/k;if(seg.some(s=>{const t=clamp(((x-s[0])*s[2]+(y-s[1])*s[3])/(s[2]*s[2]+s[3]*s[3]||1),0,1);return hyp(x-s[0]-t*s[2],y-s[1]-t*s[3])<d;}))n+=h/k;}}return m?n/m:0;}
 const LOW=f=>f.code==='RCFL'||f.code==='TBW';
 /* Follows each good curb on from its ends, then looks for fainter curbs of the kinds this scan has shown. */
-function secondLook(c,S,P,F,say){const tops=S.tops;S.P=P;S.tops=null;S.win=null;const by=new Map(),put=(k,f)=>by.has(k)?by.get(k).push(f):by.set(k,[f]);for(const f of F)put(f.pair,f);const low=g=>g.find(LOW),sum=v=>v.reduce((s,q,i)=>i?s+hyp(q.x-v[i-1].x,q.y-v[i-1].y):0,0);
+function secondLook(c,S,P,F,say){const tops=S.tops;S.P=P;S.tops=null;S.win=null;const by=new Map(),put=(k,f)=>by.has(k)?by.get(k).push(f):by.set(k,[f]);for(const f of F)put(f.pair,f);const low=g=>g.find(LOW);
   const good=[...by.keys()].filter(k=>low(by.get(k))&&low(by.get(k)).q>=.45).sort((a,b)=>low(by.get(b)).info.len-low(by.get(a)).info.len);let i=0,id=1e6;
   const nb=S.nb,inB=f=>nb&&f.v.filter(v=>nb.at(v.x,v.y)<4).length>.5*f.v.length;
   for(const k of good){say('Second look: following curbs past their ends',i++/good.length);const g=by.get(k);if(!g||g[0].grp!=='curb')continue;const f=low(g);if(inB(f))continue;let l=null;const pts=[];f.v.forEach((v,j)=>{if(!l||j===f.v.length-1||hyp(v.x-l.x,v.y-l.y)>15){l=v;pts.push([v.x,v.y]);}});
@@ -768,6 +768,6 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,P.fine?P[k]:k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});
   return{features:F,contours:K,note,step:want,stats:{n:c.n,ground:S.ids.length,dens:G.dAll,gdens:S.dens,useCls:G.useCls,ms:Date.now()-t0,area:(b.x1-b.x0)*(b.y1-b.y0)},S,cls:G.cls,ses};}
-return{FINE,cover,codeVerts,thin,extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,codeVerts,circleLS,bounds,density,med};
+return{FINE,cover,codeVerts,thin,extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,circleLS,bounds,density,med};
 }
 if(typeof module!=='undefined')module.exports=CSTPEngine;

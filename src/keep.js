@@ -14,7 +14,7 @@ const by=(S,x,y,ux,uy,d)=>S.some(s=>{const a=x-s[0],b=y-s[1];if(Math.abs(ux*s[2]
 const share=(A,S,d)=>{let n=0,m=0;for(const s of A){const k=Math.max(1,Math.round(s[4]));for(let j=0;j<k;j++){const t=s[4]*(j+.5)/k;m+=s[4]/k;if(by(S,s[0]+s[2]*t,s[1]+s[3]*t,s[2],s[3],d))n+=s[4]/k;}}return m?n/m:0;};
 const boxOf=P=>{const b=[1e9,1e9,-1e9,-1e9];for(const p of P){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1]);}return b;},meet=(a,b,d)=>a[0]<b[2]+d&&a[2]>b[0]-d&&a[1]<b[3]+d&&a[3]>b[1]-d;
 /* the parts of an open line that have nothing of L beside them. A curve is kept or dropped whole */
-function rest(f,S,d){const V=f.v,out=[];let run=[],inC=false,cut=false;const close=()=>{if(run.length>1)out.push(run);run=[];},add=(a,b)=>{if(!run.length)run.push(a);run.push(b);},clean=v=>({...v,t:(v.t||[]).filter(t=>t!=='BC'&&t!=='EC')});
+function rest(f,S,d){const V=f.v,out=[];let run=[],cut=false;const close=()=>{if(run.length>1)out.push(run);run=[];},add=(a,b)=>{if(!run.length)run.push(a);run.push(b);};
   for(let i=0;i<V.length-1;){let j=i+1;if((V[i].t||[]).includes('BC')){while(j<V.length-1&&!(V[j].t||[]).includes('EC'))j++;}
     const P=V.slice(i,j+1),A=segs(j>i+1?X.path({kind:'line',v:P}):P.map(v=>[v.x,v.y]));
     if(j>i+1){if(share(A,S,d)>.5){cut=true;close();}else for(let k=i;k<j;k++)add(V[k],V[k+1]);}
@@ -23,7 +23,7 @@ function rest(f,S,d){const V=f.v,out=[];let run=[],inC=false,cut=false;const clo
       for(let q=0;q<k;){let e=q;while(e<k&&on[e]===on[q])e++;if(on[q])add(at(q),at(e));else{cut=true;close();}q=e;}}
     i=j;}
   close();if(!cut)return null;const len=R=>{let l=0;for(let i=1;i<R.length;i++)l+=hyp(R[i].x-R[i-1].x,R[i].y-R[i-1].y);return l;};
-  return out.map(R=>{let open=false;const v=R.map(q=>({...q,t:[...(q.t||[])]}));/* a curve that lost its start or end becomes straight there */const a=v[0],z=v[v.length-1];a.t=a.t.filter(t=>t!=='EC');z.t=z.t.filter(t=>t!=='BC');return{v,len:len(v)};}).filter(r=>r.len>=10);}
+  return out.map(R=>{const v=R.map(q=>({...q,t:[...(q.t||[])]}));/* a curve that lost its start or end becomes straight there */const a=v[0],z=v[v.length-1];a.t=a.t.filter(t=>t!=='EC');z.t=z.t.filter(t=>t!=='BC');return{v,len:len(v)};}).filter(r=>r.len>=10);}
 /* new results N, without what the user has already dealt with */
 function merge(N){const H=held(),G=gone;let back=0;if(!H.length&&!G.length)return{N,back};
   const near=(f,P,d)=>P.some(p=>hyp(p[0]-f.x,p[1]-f.y)<d),HP=H.filter(f=>f.kind==='point'),GP=G.filter(g=>g.kind==='point');
@@ -39,7 +39,7 @@ function merge(N){const H=held(),G=gone;let back=0;if(!H.length&&!G.length)retur
     const R=rest(f,S,D);if(!R){out.push(f);continue;}if(M.some(l=>l.g))back++;for(const r of R)out.push({...f,v:r.v,info:{...f.info,...(f.info&&f.info.len!==undefined?{len:r.len}:{})}});}
   // both lines of a curb or wall are cut at the same places
   for(const[k,P]of pairs){const long=f=>segs(place(f)).reduce((n,s)=>n+s[4],0);if(P.length>2)P.sort((a,b)=>long(b)-long(a));const M=P.map(hits),cutAll=[...new Set(M.flat().filter(l=>l.g!==1))],S=cutAll.flatMap(l=>l.S),W=S.length?P.map(f=>rest(f,S,D)):P.map(()=>null);let T=[P];
-    if(W.some(Boolean)){if(cutAll.some(l=>l.g))back++;const Q=P.map((f,i)=>W[i]||[{v:f.v,len:(f.info||{}).len}]),m=r=>r.v[r.v.length>>1];T=[];const used=P.map(()=>new Set());for(const r of Q[0]){const row=[r];for(let i=1;i<P.length;i++){let b=null,bd=15;for(const q of Q[i]){const d=used[i].has(q)?1e9:Math.max(hyp(q.v[0].x-r.v[0].x,q.v[0].y-r.v[0].y),hyp(q.v.at(-1).x-r.v.at(-1).x,q.v.at(-1).y-r.v.at(-1).y));if(d<bd){bd=d;b=q;}}if(b)used[i].add(b);row.push(b);}
+    if(W.some(Boolean)){if(cutAll.some(l=>l.g))back++;const Q=P.map((f,i)=>W[i]||[{v:f.v,len:(f.info||{}).len}]);T=[];const used=P.map(()=>new Set());for(const r of Q[0]){const row=[r];for(let i=1;i<P.length;i++){let b=null,bd=15;for(const q of Q[i]){const d=used[i].has(q)?1e9:Math.max(hyp(q.v[0].x-r.v[0].x,q.v[0].y-r.v[0].y),hyp(q.v.at(-1).x-r.v.at(-1).x,q.v.at(-1).y-r.v.at(-1).y));if(d<bd){bd=d;b=q;}}if(b)used[i].add(b);row.push(b);}
         if(P.length<2||row.filter(Boolean).length>1)T.push(row.map((r,i)=>r&&{...P[i],v:r.v,info:{...P[i].info,len:r.len}}).filter(Boolean));}}
     for(const t of T){const id=k+(T.length>1?'.'+ ++nid:'');for(const f of t){f.pair=id;const o=L.filter(l=>l.g===1&&l.code===f.code&&meet(boxOf(place(f)),l.b,D));if(o.length&&share(segs(place(f)),o.flatMap(l=>l.S),D)>.5){back++;continue;}out.push(f);}}}
   return{N:out,back};}

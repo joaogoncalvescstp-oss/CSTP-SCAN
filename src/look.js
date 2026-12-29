@@ -1,7 +1,7 @@
 /* A piece of the scanner's photo round one item, for a quick look while reviewing. It also reads what kind of sign a photo shows,
    and measures tree trunks again when a code becomes a tree. */
 function lookTool(){
-const SG=CSTPSigns(),TAU=2*Math.PI,wait=new Map(),pics=new Map(),box=$('rvP');let n=0;
+const SG=CSTPSigns(),wait=new Map(),pics=new Map(),box=$('rvP');let n=0;
 const L_={f:null,turn:0,who:[],at:0,zoom:1,msg:'',panel:null,pic:null,sign:null,busy:false},TREE=/^(TDTR|TCTR)$/;
 /* one question to the background thread, answered as a promise */
 const ask=d=>new Promise(ok=>{const id='k'+(++n);wait.set(id,ok);send({...d,id,key:id});});

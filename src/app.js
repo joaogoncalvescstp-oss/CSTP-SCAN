@@ -70,7 +70,7 @@ const CAT={'':{name:'Everything'}};{const all=s=>ENG.CODES[s].split(' '),less=(s
   add('slopes',['breaks','Slope and grade breaks',sp('TOP TMS TOE TGB')],['shots','Ground shots',['TGS']],['contours','Contours',[]]);}
 $('cat').innerHTML='<option value="">Everything</option>'+ENG.STEPS.map(s=>`<optgroup label="${STEP[s]}">`+Object.keys(CAT).filter(k=>CAT[k].step===s).map(k=>`<option value="${k}">${CAT[k].sub?CAT[k].name:'All: '+STEP[s].toLowerCase()}</option>`).join('')+'</optgroup>').join('');
 const catUp=()=>{const k=$('cat').value;$('run').textContent=k?'Process':'Make topo';$('run').title=k?`Finds only this: ${CAT[k].name.toLowerCase()}. Everything else stays as it is`:'Finds everything';};$('cat').onchange=catUp;
-function runCat(k,q){const c=CAT[k]||CAT[''],has=c.has,fine=q==='fine';
+function runCat(k,q){const c=CAT[k]||CAT[''],fine=q==='fine';
   const o={...opts(),best:q!=='quick',fine,tag:c.step?k:fine?'fine':'',first:DEV.kind!=='pc'};if(c.step){o.step=c.step;delete o.first;
     // what was picked is looked for, ticked or not
     if(c.sub){if(o[c.on]!==undefined)o[c.on]=true;if(c.key==='shots'&&!o.shotGrid)o.shotGrid=25;if(c.key==='contours'&&!o.contour)o.contour=1;}}
@@ -220,7 +220,7 @@ addEventListener('keydown',e=>{const box=e.target.type==='checkbox'||e.target.ty
   else if(k==='backspace'&&draft){e.preventDefault();if(tool==='trace')traceBack();else if(tool==='wall')ol.undo();else{draft.v.pop();hintUp();draw();}}
   else if((k==='delete'||k==='backspace')&&(sel||multi.size))del();
   else if(k===' '&&!btn&&!box){e.preventDefault();if(!mods.space){mods.space=true;curs();}}
-  else if(k==='c'&&draft&&tool==='line')curve();else if(k==='f')fit();else if(k==='r'){pho.state.on&&pho.close();rev.open();}else if(k==='h')pho.open();else if(k==='o')view3(!O.on);else if(k==='+'||k==='=')zoom(mid(),1.25);else if(k==='-')zoom(mid(),1/1.25);
+  else if(k==='c'&&draft&&tool==='line')curve();else if(k==='f')fit();else if(k==='r'){pho.state.on&&pho.close();rev.open();}else if(k==='h')pho.open();else if(k==='o')view3(!O.on);else if(k==='m')air.toggle();else if(k==='+'||k==='=')zoom(mid(),1.25);else if(k==='-')zoom(mid(),1/1.25);
   else if(k==='k'||k==='e'||k==='u')sn.toggle(k==='k'?'corner':k==='e'?'edge':'round');
   else if(KEYS[k])$$tool(KEYS[k]);});
 addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEventListener('blur',()=>{mods.space=false;});

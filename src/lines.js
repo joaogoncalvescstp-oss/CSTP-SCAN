@@ -3,7 +3,7 @@
    Every finder returns ordinary features; one that lacks the data it needs returns nothing. */
 function CSTPLines(H){
 'use strict';
-const{Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,ridgeBreaks}=H,hyp=Math.hypot;
+const{Grid,Index,gauss,distTo,components,morph,dpRing,resample,smoothPath,normals,line,planeRms,med,quant,clamp,density,strips,findBuildings,ridgeBreaks}=H,hyp=Math.hypot;
 const plen=P=>{let s=0;for(let i=1;i<P.length;i++)s+=hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return s;};
 const each=(f,st,fn)=>{const V=f.closed?f.v.concat([f.v[0]]):f.v;for(let i=1;i<V.length;i++){const a=V[i-1],b=V[i],L=hyp(b.x-a.x,b.y-a.y),m=Math.max(1,Math.ceil(L/st));for(let k=i>1?1:0;k<=m;k++)fn(a.x+(b.x-a.x)*k/m,a.y+(b.y-a.y)*k/m,(b.x-a.x)/(L||1),(b.y-a.y)/(L||1),a.z+(b.z-a.z)*k/m);}};
 // distance to the nearest of some features
@@ -65,7 +65,7 @@ function refine(c,S,X,D,ds){const N=normals(D),h=clamp(1.6*S.gs,.6,2.5),W=clamp(
   const R=Math.max(2,Math.round(2.5/ds));return D.map((p,i)=>{const w=sh.slice(Math.max(0,i-R),i+R+1).filter(v=>v===v),d=w.length>2?med(w):0;return[p[0]+N[i][0]*d,p[1]+N[i][1]*d];});}
 
 /* ---------- pavement, driveway, walk, gravel, brick, garden and water edges ---------- */
-function surfaces(c,b,S,P,X,F){const g=X.g,nx=g.nx,ny=g.ny,out=[],a1=g.cs*g.cs,R=new Uint8Array(nx*ny),reg=[null];   // R: region id; reg[id]={type,mat}
+function surfaces(c,b,S,P,X,F){const g=X.g,nx=g.nx,ny=g.ny,out=[],a1=g.cs*g.cs;
   const curb=reach(b,F.filter(f=>f.code==='RCFL'),1),stop=reach(b,F.filter(f=>f.grp==='wall'||f.grp==='building'),1),bm=S.bmask;
   const ids=[];const add=(k,type,mat)=>{const q=ids.length+1;ids.push({type,mat,k});return q;},R2=new Int32Array(nx*ny);
   for(const mat of[ASPH,CONC,BRCK,GRAV,SOIL]){let m=new Uint8Array(nx*ny);for(let k=0;k<m.length;k++)if(X.M[k]===mat&&!(bm&&bm.at(g.cx(k%nx),g.cy((k/nx)|0))))m[k]=1;
@@ -100,7 +100,7 @@ function surfaces(c,b,S,P,X,F){const g=X.g,nx=g.nx,ny=g.ny,out=[],a1=g.cs*g.cs,R
   return{out,R:R2,ids};}
 
 /* ---------- lines halfway between two facing edges: road centre lines, walk centre lines ---------- */
-function middles(b,E,w0,w1,min,ok){const hit=new Map(),cs=4,key=(x,y)=>Math.floor(x/cs)*100003+Math.floor(y/cs),st=[];
+function middles(b,E,w0,w1,min,ok){const hit=new Map(),cs=4,key=(x,y)=>Math.floor(x/cs)*100003+Math.floor(y/cs);
   for(const f of E)each(f,1.5,(x,y,ux,uy)=>{const s=f.side,o={x,y,nx:-uy*s,ny:ux*s,f};const k=key(x,y);if(!hit.has(k))hit.set(k,[]);hit.get(k).push(o);});
   const used=new Grid(b,1),out=[];let tick=100;
   for(const f of E.slice().sort((p,q)=>q.info.len-p.info.len)){const S=[];each(f,2,(x,y,ux,uy)=>{const nX=-uy*f.side,nY=ux*f.side;let r=null;
@@ -186,7 +186,7 @@ const bin1=(A,s)=>{let m=-Infinity;for(const a of A)if(s*a[0]>m)m=s*a[0];return[
 
 /* ---------- railroad: two thin ridges at track gauge ---------- */
 function rails(c,b,S){if(S.dens<8||S.dem.cs>.45)return[];const g=S.dem,s=gauss(g,2.2),m=new Uint8Array(g.v.length);let any=0;for(let k=0;k<m.length;k++)if(S.away.v[k]<.5&&g.v[k]-s.v[k]>.16&&g.v[k]-s.v[k]<.8){m[k]=1;any++;}if(any<100)return[];
-  const T=strips(g,m,{win:Math.round(4/g.cs),half:1,sd:.9,gap:Math.ceil(2/g.cs),min:15}).map(o=>o.p),pairs=[],E=T.map(p=>{const L=hyp(p[1][0]-p[0][0],p[1][1]-p[0][1]);return{p,L,ux:(p[1][0]-p[0][0])/L,uy:(p[1][1]-p[0][1])/L};}),on=new Set();
+  const T=strips(g,m,{win:Math.round(4/g.cs),half:1,sd:.9,gap:Math.ceil(2/g.cs),min:15}).map(o=>o.p),E=T.map(p=>{const L=hyp(p[1][0]-p[0][0],p[1][1]-p[0][1]);return{p,L,ux:(p[1][0]-p[0][0])/L,uy:(p[1][1]-p[0][1])/L};}),on=new Set();
   for(let a=0;a<E.length;a++)for(let q=a+1;q<E.length;q++){const A=E[a],B=E[q];if(Math.abs(A.ux*B.ux+A.uy*B.uy)<.995)continue;const f=p=>[(p[0]-A.p[0][0])*A.ux+(p[1]-A.p[0][1])*A.uy,-(p[0]-A.p[0][0])*A.uy+(p[1]-A.p[0][1])*A.ux],u=B.p.map(f),d=Math.abs(u[0][1]+u[1][1])/2,ov=Math.min(A.L,Math.max(u[0][0],u[1][0]))-Math.max(0,Math.min(u[0][0],u[1][0]));if(d>4.5&&d<5.4&&ov>.6*Math.min(A.L,B.L)){on.add(a);on.add(q);}}
   return[...on].map(i=>({kind:'line',code:'RR',closed:false,v:E[i].p.map(p=>({x:p[0],y:p[1],z:Math.max(...[-.3,-.15,0,.15,.3].map(d=>g.bil(p[0]-E[i].uy*d-(p===E[i].p[1]?1:-1)*E[i].ux,p[1]+E[i].ux*d-(p===E[i].p[1]?1:-1)*E[i].uy))),t:[]})),grp:'rail',q:.7,info:{len:E[i].L}}));}
 
@@ -194,7 +194,7 @@ function rails(c,b,S){if(S.dens<8||S.dem.cs>.45)return[];const g=S.dem,s=gauss(g
 function water(c,b,S){const out=[],g=new Grid(b,Math.max(1.5,1.3*S.gs)),m=new Uint8Array(g.v.length);let n9=0;for(let i=0;i<c.n;i++)if(c.C[i]===9){m[g.k(c.x[i],c.y[i])]=1;n9++;}
   const by9=n9>50;if(!by9){const up=new Uint8Array(g.v.length);for(const i of S.up)up[g.k(c.x[i],c.y[i])]=1;for(let k=0;k<m.length;k++){const x=g.cx(k%g.nx),y=g.cy((k/g.nx)|0);if(S.away.at(x,y)>1.1*S.gs+.2&&!up[k]&&!(S.nb&&S.nb.at(x,y)<4))m[k]=1;}}
   const mm=by9?closed(m,g,4):opened(m,g,6);
-  for(const q of components(mm,g.nx,g.ny).out){const A=q.length*g.cs*g.cs;if(A<(by9?150:900))continue;const k=maskOf(g,q),d=morph(k,g.nx,g.ny,by9?1:2,false),zs=[],far=[];let edge=0;const r2=Math.ceil(8/g.cs),dd=morph(k,g.nx,g.ny,r2,false);for(let i=0;i<d.length;i++){const x=g.cx(i%g.nx),y=g.cy((i/g.nx)|0);if(d[i]&&!k[i]&&S.away.at(x,y)<g.cs)zs.push(S.dem.bil(x,y));else if(dd[i]&&!d[i]&&S.away.at(x,y)<g.cs)far.push(S.dem.bil(x,y));if(k[i]&&(i%g.nx<2||i%g.nx>g.nx-3))edge++;}
+  for(const q of components(mm,g.nx,g.ny).out){const A=q.length*g.cs*g.cs;if(A<(by9?150:900))continue;const k=maskOf(g,q),d=morph(k,g.nx,g.ny,by9?1:2,false),zs=[],far=[];const r2=Math.ceil(8/g.cs),dd=morph(k,g.nx,g.ny,r2,false);for(let i=0;i<d.length;i++){const x=g.cx(i%g.nx),y=g.cy((i/g.nx)|0);if(d[i]&&!k[i]&&S.away.at(x,y)<g.cs)zs.push(S.dem.bil(x,y));else if(dd[i]&&!d[i]&&S.away.at(x,y)<g.cs)far.push(S.dem.bil(x,y));}
     if(!by9&&(zs.length<20||quant(zs,.8)-quant(zs,.2)>.5||med(far)<med(zs)+.25))continue;const z=by9?med(c.z.filter((_,i)=>c.C[i]===9&&k[g.k(c.x[i],c.y[i])])):med(zs);
     for(const o of iso(gauss(maskGrid(g,k),1.2*g.cs),.5)){const L=plen(o.p);if(L<30)continue;const x={grp:'water',q:by9?.8:.45,info:{len:L,area:A}};let f;if(o.closed)f=loop('TWE',o.p,S,2.5,.7,x);else f=line('TWE',smoothPath(resample(o.p,1),2.5,1,[0,1]).map(p=>[p[0],p[1],z]),{tol:.7,ztol:9,maxShot:60},x);for(const v of f.v)v.z=z;out.push(f);}}
   return out;}
@@ -229,7 +229,7 @@ function structures(c,b,S,P,F,note,X){const out=[],drop=new Set(),hg=S.hg,B=F.fi
     if(n>6&&h>.6*n){f.code='BCAN';f.q=Math.min(f.q,.7);continue;}
     if(f.info.area<=820&&f.info.area>=150&&f.info.h<15&&big.some(o=>hyp(o.v[0].x-f.v[0].x,o.v[0].y-f.v[0].y)<130))f.code='BGCR';}
   // decks: flat platforms at step height against a building
-  if(S.nb){const lo=S.up.filter(i=>hg[i]>1&&hg[i]<7&&!S.roof[i]&&S.nb.at(c.x[i],c.y[i])<30);if(lo.length>60&&density(c,b,lo)>1.2)for(const f of findBuildings(c,b,{...S,up:lo},{...P,bldgMinH:1,bldgMinA:40,roofRough:.1,bldgJog:2,low:true},()=>{})){let nr=1e9,sl=0;each(f,2,(x,y)=>{nr=Math.min(nr,S.nb.at(x,y));});const z=[];upI.each(f.v[0].x,f.v[0].y,60,p=>{if(hg[p]>1&&hg[p]<7&&inside(f.v,c.x[p],c.y[p]))z.push(c.z[p]);});sl=quant(z,.85)-quant(z,.15);if(nr>4||sl>.3||dk.some(o=>f.v.some(v=>inside(o.v,v.x,v.y)))||f.info.area>2500||!f.info.sq)continue;const zd=med(z);out.push({...f,code:'BDEC',q:.6,info:{area:f.info.area,h:f.info.h},v:f.v.map(v=>({...v}))});}}
+  if(S.nb){const lo=S.up.filter(i=>hg[i]>1&&hg[i]<7&&!S.roof[i]&&S.nb.at(c.x[i],c.y[i])<30);if(lo.length>60&&density(c,b,lo)>1.2)for(const f of findBuildings(c,b,{...S,up:lo},{...P,bldgMinH:1,bldgMinA:40,roofRough:.1,bldgJog:2,low:true},()=>{})){let nr=1e9,sl=0;each(f,2,(x,y)=>{nr=Math.min(nr,S.nb.at(x,y));});const z=[];upI.each(f.v[0].x,f.v[0].y,60,p=>{if(hg[p]>1&&hg[p]<7&&inside(f.v,c.x[p],c.y[p]))z.push(c.z[p]);});sl=quant(z,.85)-quant(z,.15);if(nr>4||sl>.3||dk.some(o=>f.v.some(v=>inside(o.v,v.x,v.y)))||f.info.area>2500||!f.info.sq)continue;out.push({...f,code:'BDEC',q:.6,info:{area:f.info.area,h:f.info.h},v:f.v.map(v=>({...v}))});}}
   // planters: small raised boxes on pavement
   if(S.dens>4&&X){const g=new Grid(b,.5),z=g.like(NaN),n=new Uint16Array(g.v.length);z.v.fill(0);for(let i=0;i<c.n;i++){if(c.C[i]===7||c.C[i]===18)continue;const h=c.z[i]-S.dem.bil(c.x[i],c.y[i]);if(h>3.5||S.roof[i])continue;const k=g.k(c.x[i],c.y[i]);z.v[k]+=c.z[i];n[k]++;}for(let k=0;k<n.length;k++)z.v[k]=n[k]?z.v[k]/n[k]:NaN;const f=H.inpaint(z),r=Math.round(9/g.cs),base=H.extrema(H.extrema(f.v,g.nx,g.ny,r,1),g.nx,g.ny,r,-1),m=new Uint8Array(n.length);for(let k=0;k<m.length;k++){const h=f.v[k]-base[k];if(h>.8&&h<3.4&&n[k])m[k]=1;}
     for(const q of components(opened(closed(m,g,.5),g,.7),g.nx,g.ny).out){const A=q.length*.25;if(A<9||A>300)continue;const Q=q.map(k=>[g.cx(k%g.nx),g.cy((k/g.nx)|0)]),e=pca(Q),s=Q.map(p=>(p[0]-e.x)*e.ux+(p[1]-e.y)*e.uy),t=Q.map(p=>-(p[0]-e.x)*e.uy+(p[1]-e.y)*e.ux),a0=Math.min(...s)-.25,a1=Math.max(...s)+.25,b0=Math.min(...t)-.25,b1=Math.max(...t)+.25;if(A<.8*(a1-a0)*(b1-b0)||b1-b0<2.2)continue;const h=med(q.map(k=>f.v[k]-base[k]));if(quant(q.map(k=>f.v[k]-base[k]),.8)-quant(q.map(k=>f.v[k]-base[k]),.2)>.4)continue;
@@ -252,13 +252,13 @@ const PAINT={red:'UEL',yellow:'UGAS',orange:'UTEL',blue:'WML',green:'SANL',purpl
 function paint(c,b,S,P,X,F){if(!X||S.dens<6)return[];const g=new Grid(b,.25);if(g.v.length>60e6)return[];const col={},put=(n,p)=>{(col[n]=col[n]||[]).push(p);},rgb=X.rgb?c.rgb:null,onA=(x,y)=>X.at(x+1.4,y)===ASPH&&X.at(x-1.4,y)===ASPH||X.at(x,y+1.4)===ASPH&&X.at(x,y-1.4)===ASPH;
   for(const p of S.ids){if(rgb){const r=rgb[p*3],e=rgb[p*3+1],u=rgb[p*3+2],hi=Math.max(r,e,u),lo=Math.min(r,e,u),s=(hi-lo)/(hi||1);if(hi>=105&&s>.5){let h=hi===r?(e-u)/(hi-lo):hi===e?2+(u-r)/(hi-lo):4+(r-e)/(hi-lo);h=(h*60+360)%360;if(h>95&&h<175&&(s<.62||hi<140))continue;const n=h<13||h>340?'red':h<38?'orange':h<68?'yellow':h>95&&h<170?'green':h>185&&h<255?'blue':h>=255&&h<320?'purple':null;if(n)put(n,p);}else if(s<.16&&onA(c.x[p],c.y[p])&&(r+e+u)/765>X.c1+.12)put('white',p);}
     else if(onA(c.x[p],c.y[p])&&X.val(p)[0]>X.c1+.3)put('white',p);}
-  const out=[],cl=reach(b,F.filter(f=>/^R[BCGP]CL$/.test(f.code)),1),mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],edge=F.filter(f=>f.code==='RCFL'||f.type==='road'),near=reach(b,edge,1),dir=(()=>{const a=g.like?new Grid(b,2):null,u=new Float32Array(a.v.length*2);for(const f of edge.concat(F.filter(f=>/^R[BCGP]CL$/.test(f.code))))each(f,1,(x,y,ux,uy)=>{for(let d=-14;d<=14;d+=1)for(const s of[1]){const k=a.k(x-uy*d,y+ux*d);if(!u[2*k]&&!u[2*k+1]||Math.abs(d)<2){u[2*k]=ux;u[2*k+1]=uy;}}});return(x,y)=>{const k=a.k(x,y);return[u[2*k],u[2*k+1]];};})();
+  const out=[],cl=reach(b,F.filter(f=>/^R[BCGP]CL$/.test(f.code)),1),mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],edge=F.filter(f=>f.code==='RCFL'||f.type==='road'),near=reach(b,edge,1),dir=(()=>{const a=g.like?new Grid(b,2):null,u=new Float32Array(a.v.length*2);for(const f of edge.concat(F.filter(f=>/^R[BCGP]CL$/.test(f.code))))each(f,1,(x,y,ux,uy)=>{for(let d=-14;d<=14;d+=1){const k=a.k(x-uy*d,y+ux*d);if(!u[2*k]&&!u[2*k+1]||Math.abs(d)<2){u[2*k]=ux;u[2*k+1]=uy;}}});return(x,y)=>{const k=a.k(x,y);return[u[2*k],u[2*k+1]];};})();
   for(const[name,ids]of Object.entries(col)){if(ids.length<12)continue;const m=new Uint8Array(g.v.length),bag=new Map();for(const p of ids)m[g.k(c.x[p],c.y[p])]=1;const mm=morph(m,g.nx,g.ny,1,false),cc=components(mm,g.nx,g.ny);for(const p of ids){const l=cc.L[g.k(c.x[p],c.y[p])];if(!bag.has(l))bag.set(l,[]);bag.get(l).push(p);}
     const bl=[];for(const v of bag.values()){if(v.length<5)continue;const e=pca(v.map(p=>[c.x[p],c.y[p]]));if(e.s>.35||e.l<2.2*e.s||e.l<.25)continue;const s=v.map(p=>(c.x[p]-e.x)*e.ux+(c.y[p]-e.y)*e.uy),a=Math.min(...s),d=Math.max(...s);bl.push({p:[[e.x+a*e.ux,e.y+a*e.uy],[e.x+d*e.ux,e.y+d*e.uy]],L:d-a,used:false});}
     if(bl.length>4000)continue;bl.sort((x,y)=>y.L-x.L);const gap=name==='white'?45:28;
     for(const s of bl){if(s.used)continue;s.used=true;let D=[s.p[0],s.p[1]],n=1,ink=s.L;for(const tail of[1,0]){for(;;){const e=tail?D[D.length-1]:D[0],o=tail?D[D.length-2]:D[1],h=hyp(e[0]-o[0],e[1]-o[1])||1,t=[(e[0]-o[0])/h,(e[1]-o[1])/h];let r=null;for(const q of bl){if(q.used)continue;for(const z of[0,1]){const w=q.p[z],f=q.p[1-z],gx=w[0]-e[0],gy=w[1]-e[1],al=gx*t[0]+gy*t[1],of=Math.abs(gx*t[1]-gy*t[0]),qd=((f[0]-w[0])*t[0]+(f[1]-w[1])*t[1])/(q.L||1);if(al<-.3||al>gap||of>.4+.1*al||qd<.9)continue;const sc=al+4*of;if(!r||sc<r.sc)r={q,w,f,sc};}}
           if(!r)break;r.q.used=true;n++;ink+=r.q.L;if(tail)D.push(r.w,r.f);else D.unshift(r.f,r.w);}}
-      const L=plen(D);if(L<15||n<2&&L<20||ink<.08*L)continue;const M=D[D.length>>1],u=dir(...mid(D[0],D[1])),h=hyp(D[1][0]-D[0][0],D[1][1]-D[0][1])||1,par=Math.abs(((D[1][0]-D[0][0])*u[0]+(D[1][1]-D[0][1])*u[1])/h)>.985;let code=PAINT[name];
+      const L=plen(D);if(L<15||n<2&&L<20||ink<.08*L)continue;const u=dir(...mid(D[0],D[1])),h=hyp(D[1][0]-D[0][0],D[1][1]-D[0][1])||1,par=Math.abs(((D[1][0]-D[0][0])*u[0]+(D[1][1]-D[0][1])*u[1])/h)>.985;let code=PAINT[name];
       if(name==='white'){let ok=0;for(const p of D){const d=near.at(p[0],p[1]);if(d>1.5&&d<14&&cl.at(p[0],p[1])>7)ok++;}if(!par||ok<.7*D.length||L<40||ink<.6*L)continue;code='RTW';}
       else if(name==='yellow'&&par&&D.filter(p=>cl.at(p[0],p[1])<5).length>.6*D.length)continue;                        // centre stripe, not gas
       D=thinPath(D,.45);out.push({kind:'line',code,closed:false,v:D.map(p=>({x:p[0],y:p[1],z:S.dem.bil(p[0],p[1]),t:[]})),grp:name==='white'?'surface':'marks',q:clamp((name==='white'?.5:.42)+.03*n+.15*clamp(L/80,0,1),.1,.85),info:{len:L,marks:n,paint:name},side:0});}}
@@ -293,7 +293,7 @@ function run(c,b,S,P,F,ctx,say,note){let X=null;const{W,poles,chains}=ctx,mats=(
     F=F.concat(curbTops(c,S,P,X,F),ramps(c,S,P,X,F));
     if(P.marks!==false){say('Reading paint marks');F=F.concat(paint(c,b,S,P,X,F));}}
   else F=F.concat(curbTops(c,S,P,null,F));
-  if(P.fences!==false){say('Looking for fences, rails and hedges');const pts=F.filter(f=>f.grp==='pole'||f.grp==='tree');for(const i of S.up){if(S.hg[i]<11)for(const t of ctx.trunk(c.x[i],c.y[i]))if(hyp(t.x-c.x[i],t.y-c.y[i])<1.6)skip[i]=1;}
+  if(P.fences!==false){say('Looking for fences, rails and hedges');for(const i of S.up){if(S.hg[i]<11)for(const t of ctx.trunk(c.x[i],c.y[i]))if(hyp(t.x-c.x[i],t.y-c.y[i])<1.6)skip[i]=1;}
     F=F.concat(standing(c,b,S,P,X,F,skip,note));F=F.concat(treeLine(c,b,S,P,F,skip));}
   if(P.wires!==false)F=F.concat(telecom(c,W,poles,chains,S));
   if(P.breaks!==false){say('Looking for grade breaks');F=F.concat(midSlope(c,S,P,F),ridgeBreaks(c,S,P,F));}

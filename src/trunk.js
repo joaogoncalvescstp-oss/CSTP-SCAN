@@ -2,7 +2,7 @@
    P: points round one tree, [x, y, height above ground]. x,y: where the tree is. */
 function CSTPTrunk(){
 'use strict';
-const BH=4.5,hyp=Math.hypot,med=a=>{const s=a.slice().sort((p,q)=>p-q);return s[s.length>>1];};
+const BH=4.5,hyp=Math.hypot;
 /* least squares circle, from a first guess */
 function round(L,c){let[x,y,r]=c;for(let t=0;t<12;t++){let A=0,B=0,C=0,D=0,E=0,F=0,G=0,H=0,I=0;for(const p of L){const dx=p[0]-x,dy=p[1]-y,d=hyp(dx,dy)||1e-6,a=dx/d,b=dy/d,e=d-r;A+=a*a;B+=a*b;C+=a;D+=b*b;E+=b;F+=1;G+=a*e;H+=b*e;I+=e;}
     const det=A*(D*F-E*E)-B*(B*F-E*C)+C*(B*E-D*C);if(Math.abs(det)<1e-9)return null;const X=(G*(D*F-E*E)-B*(H*F-E*I)+C*(H*E-D*I))/det,Y=(A*(H*F-E*I)-G*(B*F-E*C)+C*(B*I-H*C))/det,R=(A*(D*I-H*E)-B*(B*I-H*C)+G*(B*E-D*C))/det;x+=X;y+=Y;r+=R;if(!(r>.03&&r<4))return null;if(Math.abs(X)+Math.abs(Y)+Math.abs(R)<1e-5)break;}return[x,y,r];}

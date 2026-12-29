@@ -2,7 +2,7 @@
    Needs a dense scan. Every item says why it got its code and what else it could be. */
 function CSTPStand(H_){
 'use strict';
-const{Index,Grid,components,morph,med,quant,density}=H_,hyp=Math.hypot;
+const{Index,Grid,components,med,quant}=H_,hyp=Math.hypot;
 const ALT={TSGN:'TPST UPED MAIL UTS',TPST:'TSGN TFEN UBX TSTP',WHYD:'TPST UPD WTNH UBX',UPD:'UBX WHYD TPST UTPD',MAIL:'TSGN UBX TPST',UTS:'UTSL USLPD ULP TSGN',UTSL:'UTS ULP UPP',USLPD:'UTS TSGN UPED ULP',ULP:'ULS UTSL UPP TFLG',UPP:'ULP UTPP UTSL UGP',TFLG:'ULP UPP UGP TPST'};
 function measure(c,hg,L,x0,y0){const n=L.length,h=new Float32Array(n),dx=new Float32Array(n),dy=new Float32Array(n),d=new Float32Array(n);for(let i=0;i<n;i++){h[i]=hg[L[i]];dx[i]=c.x[L[i]]-x0;dy[i]=c.y[L[i]]-y0;d[i]=hyp(dx[i],dy[i]);}
   const m={n,h:quant(h,.998)},pick=f=>{const o=[];for(let i=0;i<n;i++)if(f(i))o.push(i);return o;},dist=(o,q)=>o.length>3?quant(o.map(i=>d[i]),q):0;
@@ -18,7 +18,7 @@ function measure(c,hg,L,x0,y0){const n=L.length,h=new Float32Array(n),dx=new Flo
   const hi=pick(i=>d[i]>2.6&&h[i]>Math.max(9,.35*m.h));m.arm=0;m.heads=0;m.both=false;m.lamp=false;if(hi.length>8){let A=0,B=0,C=0;for(const i of hi){A+=dx[i]*dx[i];B+=dy[i]*dy[i];C+=dx[i]*dy[i];}const t=.5*Math.atan2(2*C,A-B),p=Math.cos(t),q=Math.sin(t),on=hi.filter(i=>Math.abs(dy[i]*p-dx[i]*q)<1.6);
     if(on.length>.7*hi.length){const s=on.map(i=>dx[i]*p+dy[i]*q),pos=s.filter(v=>v>0),neg=s.filter(v=>v<0),r=(v,g)=>v.length>5?Math.abs(quant(v,g)):0,R=r(pos,.98),N=r(neg,.02);m.arm=Math.max(R,N);m.both=Math.min(R,N)>.45*m.arm;const sg=R>=N?1:-1,bin=new Map();on.forEach((i,k)=>{const v=s[k]*sg;if(v>4){const z=Math.floor(v/1.2);bin.has(z)?bin.get(z).push(h[i]):bin.set(z,[h[i]]);}});
       // the arm itself is thin; signal heads hang from it or stand on it
-      const zs=[...bin.values()].filter(v=>v.length>3).map(v=>[quant(v,.04),quant(v,.96)]),mid=med([...bin.values()].flat());m.armZ=mid||med(on.map(i=>h[i]));let run=0;for(const[k,v]of[...bin].sort((a,b)=>a[0]-b[0])){if(v.length>5){const lowv=v.filter(z=>z<m.armZ+3.2);const t=lowv.length>5?quant(lowv,.96)-quant(lowv,.04):0;if(t>1.9&&t<6.5){if(!run)m.heads++;run=1;continue;}}run=0;}
+      const zs=[...bin.values()].filter(v=>v.length>3).map(v=>[quant(v,.04),quant(v,.96)]),mid=med([...bin.values()].flat());m.armZ=mid||med(on.map(i=>h[i]));let run=0;for(const[,v]of[...bin].sort((a,b)=>a[0]-b[0])){if(v.length>5){const lowv=v.filter(z=>z<m.armZ+3.2);const t=lowv.length>5?quant(lowv,.96)-quant(lowv,.04):0;if(t>1.9&&t<6.5){if(!run)m.heads++;run=1;continue;}}run=0;}
       m.lamp=on.filter(i=>h[i]>m.armZ+4).length>5&&m.h>m.armZ+4;m.armN=zs.length;}}
   // a box or globe near the stem in the upper part
   const st=Math.max(.12,m.stem),out=pick(i=>d[i]>st+.28&&d[i]<=2.6&&h[i]>.5*m.h);m.bulge=out.length>Math.max(6,.03*n)?dist(out,.9):0;m.bulgeZ=m.bulge?quant(out.map(i=>h[i]),.95)-quant(out.map(i=>h[i]),.05):0;m.bulgeAt=m.bulge?med(out.map(i=>h[i])):0;

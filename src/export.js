@@ -46,13 +46,13 @@ function dxf(feats,contours,org,o){
   if(o.symbols!==false)for(const p of pts)if(p.f.kind==='point'||o.verts){const c=codes[p.f.code]||{};used.add(c.nl||'V-NODE-TOPO-MRKR');used.add(c.ll||'V-NODE-TOPO-LABL');if(p.f.kind==='point'&&c.b)blk.add(c.b);}
   const K=o.contours===false?[]:contours||[];if(K.length)for(const l of['C-SURF-EG-MAJR','C-SURF-EG-MINR','C-SURF-EG-MAJR-TEXT'])used.add(l);
   const bn=[...blk].filter(b=>STD.blocks[b]),T={vp:h(),lt:h(),la:h(),st:h(),vi:h(),uc:h(),ap:h(),di:h(),br:h()},ms=h(),psp=h(),brh={},dict=h(),grp=h();for(const b of bn)brh[b]=h();
-  let e0=Infinity,n0=Infinity,z0=0,e1=-Infinity,n1=-Infinity;for(const p of pts){if(p.x<e0)e0=p.x;if(p.x>e1)e1=p.x;if(p.y<n0)n0=p.y;if(p.y>n1)n1=p.y;}if(!pts.length){e0=n0=0;e1=n1=100;}
+  let e0=Infinity,n0=Infinity,e1=-Infinity,n1=-Infinity;for(const p of pts){if(p.x<e0)e0=p.x;if(p.x>e1)e1=p.x;if(p.y<n0)n0=p.y;if(p.y>n1)n1=p.y;}if(!pts.length){e0=n0=0;e1=n1=100;}
   const body=[];{const keep=out.length;
     const ent=(t,l,own,sub)=>w(0,t,5,h(),330,own||ms,100,'AcDbEntity',8,l,...(sub?[100,sub]:[]));
     // linework
     for(const f of feats){if(!f.on||f.kind!=='line'||f.v.length<2)continue;const l=layerOf(f);
       if(o.flat){const B=bulges(f);ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,f.v.length,70,(f.closed?1:0)+128,38,n(0));f.v.forEach((v,i)=>{w(10,X(v.x),20,Y(v.y));if(B[i])w(42,B[i].toFixed(8));});}
-      else{const P=path(f);if(f.closed)P.pop();const ph=h(),own=[];w(0,'POLYLINE',5,ph,330,ms,100,'AcDbEntity',8,l,100,'AcDb3dPolyline',66,1,10,0,20,0,30,0,70,f.closed?9:8);
+      else{const P=path(f);if(f.closed)P.pop();const ph=h();w(0,'POLYLINE',5,ph,330,ms,100,'AcDbEntity',8,l,100,'AcDb3dPolyline',66,1,10,0,20,0,30,0,70,f.closed?9:8);
         for(const p of P)w(0,'VERTEX',5,h(),330,ph,100,'AcDbEntity',8,l,100,'AcDbVertex',100,'AcDb3dPolylineVertex',10,X(p[0]),20,Y(p[1]),30,n(p[2]),70,32);w(0,'SEQEND',5,h(),330,ph,100,'AcDbEntity',8,l);}}
     const text=(l,x,y,z,s,ht,rot,mid)=>{ent('TEXT',l,0,'AcDbText');w(10,X(x),20,Y(y),30,n(z),40,n(ht),1,s,50,n(rot||0));if(mid)w(72,1,11,X(x),21,Y(y),31,n(z));w(100,'AcDbText');if(mid)w(73,2);};
     // symbols, node points, labels
