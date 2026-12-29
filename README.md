@@ -22,12 +22,13 @@ The page finds out what it runs on. A phone works on 1.5 million points at a tim
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
 
-## Snap to corners and edges
+## Snap to corners, edges and round objects
 
-Turn on **CORNER** (K), **EDGE** (E) or both next to POINT. They work with DRAW, POINT and INV, and when you drag a shot of the selected item, in plan, 3D and the photo view. Make topo does not have to run first.
+Turn on **CORNER** (K), **EDGE** (E), **ROUND** (U) or any of them together, next to POINT. They work with DRAW, POINT and INV, and when you drag a shot of the selected item, in plan, 3D and the photo view. Make topo does not have to run first.
 
 - The app fits flat surfaces to the scan points round the pointer. A corner is where three of them meet, or two walls seen from above. An edge is where two meet, or where one ends, such as a roof line. With both on, a corner in reach wins.
-- Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge. After a click the bar says what was found, its elevation, and how flat the points are.
+- **ROUND** finds cylinders (poles, columns, trunks, pipes) and balls, from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found.
+- Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge, rings for a round object. The flat surfaces it used are tinted. Red and green lines run along the two level directions, blue ones up. After a click the bar says what was found, its elevation, and how flat the points are.
 - In plan, a wall gives the ground at its foot. At a curb or low wall, click on the side whose elevation you want: the road for the foot, the lawn for the top.
 - When nothing is in reach (16 pixels, at most 4 ft), nothing is placed. **Shift**-click, or Shift while you let go of a dragged shot, places without snapping.
 
@@ -36,6 +37,8 @@ It uses the points that are loaded. If the scan was thinned, set an AREA first.
 ## Building outline
 
 **BLDG** (B) draws a building from its walls, in plan, 3D or the photo view. Make topo does not have to run first.
+
+Rest the pointer near a wall to see what it snaps to before you click: the face of the wall is tinted green, with its foot in red, the corners in blue, and the walls that turn there in green. Its length is next to the pointer. On a touch screen it shows after the first click.
 
 1. Click two spots on a wall, then two on the next wall round the corner, and so on. The spots only say which wall: each wall is fitted to all the scan points between them, so put them well apart. In 3D and the photo view click on the face of the wall.
 2. Neighbouring walls are extended until they meet, which gives sharp corners. A wall that steps back needs its short return wall picked as well.
@@ -48,7 +51,9 @@ It makes two BLD lines on V-BLDG-OTLN:
 | Flat | 0 | The corners |
 | Ground | The lowest scan point beside the wall at each shot | The corners, and every 5 ft along each wall. The distance can be changed |
 
-- If a wall has too few scan points, as in most aerial scans, it runs straight through your two clicks and the bar says so.
+- From above, a roof often hangs over its walls. A click up to 3 ft from a wall still finds it, and the bar says how far it stood from your clicks.
+- Where the scan shows no wall, as in most aerial scans, the line goes on the edge of the roof and the bar says so. The wall itself may stand further in.
+- With neither, it runs straight through your two clicks and the bar says so.
 - Where the foot of the wall is hidden, the elevation comes from the ground surface or the shots beside it, and the bar says at how many shots.
 - BLD lines the search had in the same place are replaced, and do not come back with the next Make topo.
 - Both lines are exported. The shots at elevation 0 also go into the CSV and LandXML, so leave them out of a surface. To leave that line out of the export, select it and untick **Include in the export**.
@@ -122,7 +127,7 @@ The tool column and keys match FBK Checker.
 | R | Review codes one at a time |
 | H | Photo view |
 | T, D, N, Y | Trace curb, draw line, add point, set area |
-| K, E | Snap to corners, snap to edges |
+| K, E, U | Snap to corners, to edges, to round objects |
 | B | Building outline |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
@@ -228,6 +233,9 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/trace.js                           # curb tool on a known street; DENS=3 for a thin scan
     node test/snap.js 60 .02                     # corner and edge snapping: points per sq ft, noise in ft
     node test/snap.js 40 .02 scene.xyz           # writes that scene, for the next one
+    node test/shapes.js 60 .02                   # round objects and whole walls: points per sq ft, noise in ft
+    node test/shapes.js 60 .02 shapes.xyz        # writes that scan, for the next one
+    node test/walltool.js shapes.xyz outdir      # what BLDG and ROUND show and snap to in the page
     node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
     node test/outline.js scene.xyz outdir        # building outline in the page, on the same scene
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page

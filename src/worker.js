@@ -77,9 +77,11 @@ const cmd={
   around(d){if(!C)return;const r=Pan.around(C,R?cls:null,d);post({m:'around',id:d.id,...r},[r.depth.buffer,r.rgba.buffer]);},
   ray(d){if(C)post({m:'ray',id:d.id,p:Pan.ray(C,R?cls:null,d)});},
   // the corner or edge of flat surfaces nearest to a line of sight. An answer always goes back, so no click is left waiting
-  snap(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();p=Sn.find({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d);}}finally{post({m:'snap',id:d.id,p});}},
+  snap(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S={c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T};p=d.round&&Sn.solid(S,d)||(d.want?Sn.find(S,d):null);}}finally{post({m:'snap',id:d.id,p});}},
   // building outline: one wall from two clicks on it, and the ground at spots along the walls
   wall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.wall({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d.a,d.b);}}finally{post({m:'wall',id:d.id,two:!!d.b,r});}},
+  // the whole wall under the pointer, shown before a click
+  face(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.face({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d.a);}}finally{post({m:'face',id:d.id,r});}},
   foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot({c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
   spot({x,y,id}){if(!C)return;const z=[];for(let r=3;r<40&&z.length<8;r*=2){z.length=0;for(let i=0;i<C.n;i++)if(Math.abs(C.x[i]-x)<r&&Math.abs(C.y[i]-y)<r)z.push(C.z[i]);}z.sort((a,b)=>a-b);post({m:'spot',id,x,y,z:z.length?z[z.length*.05|0]:null});},
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
