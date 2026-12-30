@@ -714,14 +714,26 @@ function standing(c,b,S,W,near,by,say){const St=(typeof CSTPStand!=='undefined'?
   const M={...S,part,lab:LAB(m),hg,roof,up,dens:S.dens*by},out=St.find(m,b,M,findWires(m,b,M,say),say);
   // back to the loaded points that belong to each one
   const I=new Index(c,b,4,S.up),key=(x,y,z)=>Math.floor(x)+','+Math.floor(y)+','+Math.floor(z);for(const o of out){const v=new Set();for(const p of o.L)v.add(key(m.x[p],m.y[p],m.z[p]));const L=[];I.each(o.x,o.y,48,p=>{if(v.has(key(c.x[p],c.y[p],c.z[p])))L.push(p);});o.L=L;}return out;}
+/* ---------- iron in the street ---------- */
+// how sure the network must be. On marked road it had not seen this found 7 in 10 covers with 1 in 4 wrong, and 4 in 10 drains with half wrong
+const LID={cover:.7,grate:.7};
+function castings(c,b,S,ses,kb,F,by,say,note){const Ca=(typeof CSTPCastings!=='undefined'?CSTPCastings:require('./castings.js'))({},typeof CAST_NET!=='undefined'?CAST_NET:require('../data/castings.json')),C=Ca.channel(c);if(!C)return[];
+  if(S.dens<Ca.MIN){note.push(`Manhole covers and drains were not looked for. That needs about ${Ca.MIN} ground points per sq ft or more, and this ${by>1.5?'pass':'scan'} has ${S.dens.toFixed(1)}.${S.dens*by>=Ca.MIN?' Ultra fine uses every point in the file.':''}`);return[];}
+  say('Looking for manhole covers and drains');const L=once(ses,'cast',kb,()=>Ca.spots(Ca.flat(c,b,S,C),b,.2,say)),P=F.filter(f=>f.kind==='point'&&(f.grp==='pole'||f.grp==='tree')),out=[],col=C.name==='colour',
+    // on paving only, where the scan tells paving from grass
+    paved=(x,y)=>{if(!S.X)return true;let a=0,g=0;for(let k=0;k<8;k++){const m=S.X.at(x+2.2*Math.cos(k*.785),y+2.2*Math.sin(k*.785));if(m>4)g++;else if(m>0)a++;}return a>=g;};
+  for(const o of L){const g=o.t===1;if(o.p<(g?LID.grate:LID.cover)*.6||P.some(p=>hyp(p.x-o.x,p.y-o.y)<1.5)||S.bmask&&S.bmask.at(o.x,o.y)||!paved(o.x,o.y)||out.some(f=>hyp(f.x-o.x,f.y-o.y)<1.5))continue;
+    // weak ones stay in the list for Review, left out of the drawing
+    const e=g?LID.grate:LID.cover,q=o.p<e?.29*o.p/e:clamp(.4+.5*(o.p-e)/(1-e),.4,.9);out.push({kind:'point',code:g?'STCB':'UMH',x:o.x,y:o.y,z:S.dem.bil(o.x,o.y),grp:'casting',q:col?Math.min(q,.28):q,info:{},why:(g?'Looks like a drain grate set in the pavement':'Looks like a manhole cover, flush with the ground. The lid does not show which utility')+(col?'. Judged by colour only, which is often wrong':''),alt:g?['SGRT','SI','SCBMH','UMH']:['STMH','SNMH','UEMH','UTMH','WMH','WGV','SCBMH']});}
+  return out;}
 /* ---------- steps ----------
    Each step can run alone. It uses what the other steps found, with the settings they last ran with, and returns only its own items.
    PARTS: the settings each step owns. CODES: the items each step answers for. NEEDS: steps it cannot do without. FEEDS: steps to look at again after it. */
 const STEPS=['buildings','curbs','trees','surface','fences','slopes'];
 const PARTS={ground:['ground','maxBldg','slope'],buildings:['buildings','structures','bldgMinH','bldgMinA','bldgJog','roofRough','minFacade'],curbs:['curbs','curbMin','wallMin','edgeH','curbTop','minCurb','minWall','bridge','best_curbs'],
-  trees:['trees','poles','wires','posts','treeMinH','poleMinH','best_trees'],surface:['surface','marks'],fences:['fences'],slopes:['breaks','breakSlope','minBreak','shotGrid','contour','minContour']};
-const CODES={buildings:'BLD BGCR BCAN BDEC RSTP OBDK OABT OPRP OPIR OCOL RR TWE TPLTR',curbs:'RBCB RCFL RTOC RBTC RAMP TTW TBW',trees:'TDTR TCTR UPP ULP UOHE UOHT TSGN TPST WHYD UPD MAIL UTS UTSL USLPD TFLG',
-  surface:'RBIT RCED RBRK RGED RDRA RDRC RDRB RDRG RWLK RWBK RMONO TGDN RBCL RCCL RPCL RGCL RWCL RTW UEL UGAS UTEL WML SANL WIRL',fences:'TFNC RGR BHR THDG TBSH TRL',slopes:'TOP TMS TOE TGB TGS'};
+  trees:['trees','poles','wires','posts','treeMinH','poleMinH','best_trees'],surface:['surface','marks','castings'],fences:['fences'],slopes:['breaks','breakSlope','minBreak','shotGrid','contour','minContour']};
+const CODES={buildings:'BLD BGCR BCAN BDEC RSTP OBDK OABT OPRP OPIR OCOL RR TWE TPLTR',curbs:'RBCB RCFL RTOC RBTC RAMP TTW TBW',trees:'TDTR TCTR UPP ULP UOHE UOHT TSGN TPST WHYD UPD MAIL UTS UTSL USLPD TFLG UPED UEBX UBX',
+  surface:'RBIT RCED RBRK RGED RDRA RDRC RDRB RDRG RWLK RWBK RMONO TGDN RBCL RCCL RPCL RGCL RWCL RTW UEL UGAS UTEL WML SANL WIRL UMH STCB',fences:'TFNC RGR BHR THDG TBSH TRL',slopes:'TOP TMS TOE TGB TGS'};
 const NEEDS={buildings:['curbs'],curbs:['buildings'],trees:['buildings'],surface:['buildings','curbs'],fences:['buildings','curbs','trees','surface'],slopes:['buildings','curbs','trees','surface','fences']};
 const FEEDS={buildings:['curbs','trees','surface','fences','slopes'],curbs:['surface','slopes'],trees:['fences'],surface:['fences','slopes'],fences:['slopes'],slopes:[]};
 const stepOf=(m=>code=>m[code]||'')(Object.fromEntries(STEPS.flatMap(s=>CODES[s].split(' ').map(k=>[k,s]))));
@@ -763,7 +775,8 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts)))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
-    S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}S.P=P;
+    S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}
+  if(P.castings!==false&&go('surface'))F=F.concat(castings(c,b,S,ses,kb,F,by,say,note));S.P=P;
   let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);}}
   if(P.best)crossCheck(c,S,P,F,say);
   if(want!=='all'){F=F.filter(f=>stepOf(f.code)===want);note=note.filter(t=>/^(Curbs and walls come|Ground points are too)/.test(t)?want==='curbs':/^(Signs, signals|This scan is too thin)/.test(t)?want==='trees':/no usable intensity/.test(t)?want==='surface':true);}

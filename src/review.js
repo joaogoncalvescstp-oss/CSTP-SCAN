@@ -1,7 +1,7 @@
 /* Review: one item at a time, with a small piece of the scan round it drawn in elevation, and the codes it could be. */
 function reviewTool(){
 const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
-const PICK={tree:'TDTR TCTR TSHRB TSTP UPP ULP TSGN TPST UTSL',pole:'UPP ULP UTPP UTSL UTS TSGN TFLG TPST UGP TDTR',ground:'TGS CHK STCB STMH SNMH WHYD WTNH WGV TSGN'};
+const PICK={casting:'UMH STMH SNMH STCB SGRT SCBMH UTMH UEMH WGV CHK',tree:'TDTR TCTR TSHRB TSTP UPP ULP TSGN TPST UTSL',pole:'UPP ULP UTPP UTSL UTS TSGN TFLG TPST UGP TDTR',ground:'TGS CHK STCB STMH SNMH WHYD WTNH WGV TSGN'};
 const LINE=[['curbs','RCFL RBCB RTOC TTW TBW'],['surface','RBIT RCED RWLK RDRC RDRA RMONO TGDN RBCL RWCL'],['buildings','BLD BGCR BDEC BCAN RSTP TPLTR'],['trees','UOHE UOHT'],['fences','TFNC RGR BHR THDG TBSH TRL'],['slopes','TOP TOE TMS TGB']];
 const R={on:false,q:[],i:0,az:0,snip:null,id:0,done:0,at:0};
 const get=()=>F.find(f=>f.id===R.q[R.i]);

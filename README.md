@@ -44,7 +44,7 @@ In a very dense scan the preview can take a second or so.
 How it works:
 
 - The app fits flat surfaces to the scan points round the pointer. A corner is where three of them meet, or two walls seen from above. An edge is where two meet, or where one ends, such as a roof line. With both on, a corner in reach wins.
-- **Cylinder** and **Sphere** find things from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found.
+- **Cylinder** and **Sphere** find things from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found by the snap; **Make topo** looks for those.
 - Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge, rings for a round object. The flat surfaces it used are tinted. Red and yellow lines run along the two level directions, blue ones up. The spot itself is orange. After a click the bar says what was found, its elevation, and how flat the points are.
 - In plan, a wall gives the ground at its foot. At a curb or low wall, click on the side whose elevation you want: the road for the foot, the lawn for the top.
 - When nothing is in reach (at most 4 ft), nothing is placed. **Shift**-click, or Shift while you let go of a dragged shot, places without snapping.
@@ -368,7 +368,8 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | Buildings | BLD | V-BLDG-OTLN |
 | Trees | TDTR, TCTR | V-NODE-TREE-SYMB |
 | Power and light poles | UPP, ULP | V-NODE-POLE-SYMB |
-| Signs, signals, pedestals, flag poles, hydrants, mailboxes, posts | TSGN, UTS, UTSL, USLPD, TFLG, WHYD, UPD, MAIL, TPST | the city layer for each code |
+| Signs, signals, pedestals, flag poles, hydrants, mailboxes, posts | TSGN, UTS, UTSL, USLPD, TFLG, WHYD, UPD, MAIL, TPST, UPED, UEBX, UBX | the city layer for each code |
+| Manhole covers and drains | UMH, STCB | V-NODE-UNKN-SYMB, V-NODE-STRM-SYMB |
 | Overhead lines | UOHE, UOHT | V-UTIL-ELEC-OVHD, V-UTIL-TELE-OVHD |
 | Ground shots | TGS | V-NODE-TOPO-MRKR |
 | Contours | (DXF only) | C-SURF-EG-MAJR, C-SURF-EG-MINR |
@@ -381,11 +382,14 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 
 - The curb tool needs a visible step. On aerial scans under about 1 ground point per square foot it often stops short or finds nothing; add a second click at the far end.
 - 56 of the 82 line codes are found. The app lists the other 26 under **Line codes it cannot find**: most bridge parts, pavement joints, tile walks, notes, and codes that look the same as another one in a scan.
-- Signs, signals, light poles, flag poles, hydrants, mailboxes and posts are told apart by shape, which needs a dense scan: about 4 ground points per square foot or more. In a thinner scan only trees and poles are found, and a pole without wires is coded ULP at low confidence.
+- Signs, signals, light poles, flag poles, hydrants, mailboxes, posts and cabinets are told apart by shape, and by the sizes on the Saint Paul standard plates for street lights, signal poles, button posts and the lighting cabinet, which needs a dense scan: about 4 ground points per square foot or more. In a thinner scan only trees and poles are found, and a pole without wires is coded ULP at low confidence.
 - A file over the point limit is thinned when it opens. **Best quality** reads it again and uses every point round each upright thing; Quick does not, and says so.
 - A sign seen edge on, a signal hidden in a tree, or a hydrant behind a car can still get the wrong code or be missed. Use **Review codes**: it says why each code was picked and offers the likely others.
 - Corner and edge snapping needs flat surfaces with enough points. On made-up scans of 20 to 300 points per sq ft the typical error was 0.02 ft or less for walls and curbs and up to 0.08 ft for roof corners. A few clicks in a hundred on a bush still find an edge that is not there. Below about 15 per sq ft curbs and roof corners are often missed or up to a quarter foot off. An edge can also be the rim of a scan shadow, so look before you trust "a surface ends here".
-- It does **not** find manholes or valves. Add those.
+- **Manhole covers and drains** need a dense scan with laser brightness or colour: 15 ground points per sq ft or more, better 40. They are a help, not a count. On marked road the network had not seen, at 100 points per sq ft, it found 83 of 120 covers with 24 wrong, and 36 of 95 drains with 31 wrong; at 20 points, 61 of 120 covers and 9 of 95 drains. Fresh square patches in the pavement are the usual mistake. That road is in Spain; no Saint Paul scan with marked covers has been tried. Grates of the Saint Paul size were only learned from made-up ones.
+- A cover is coded **UMH**, unknown manhole, because the lid does not show whether it is storm, sanitary, water or other. **Review codes** offers STMH, SNMH and the rest. Weak ones are listed but left out.
+- With colour and no laser brightness, covers and drains are only listed as weak and left out of the drawing, as shadows and stains look alike: on a real street with one cover, colour alone gave about a dozen wrong ones.
+- It does **not** find valves or curb stops. Add those.
 - Walk, driveway and pavement edges need intensity or colour. Brick, gravel, garden beds and locate paint need colour.
 - Buried lines are found only where locate paint shows in a dense colour scan. Their elevation is the ground.
 - Fences, rails, steps, ramps, track and planters need a dense scan, about 6 points per square foot or more. In a sparse aerial scan, walks, driveways, brush and fences are mostly left out by the confidence setting; they show dashed.
@@ -401,6 +405,8 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
     node test/posts.js                           # signs, signals, poles, hydrants, trees: right codes
+    node test/plates.js                          # lights, signals, button posts and cabinets at the sizes on the Saint Paul standard plates
+    node test/castings.js                        # manhole covers and drain grates in a made street
     node test/make_street.js street.ply 7 17 glass  # a made-up city street in the Toronto-3D layout: seed, turn, shop fronts
     MAX=95000 node test/walls.js street.ply [nolabel]  # walls are drawn, also when thinned, and none becomes a tree or pole
     node test/labels.js street.ply outdir        # labelled PLY, with and without a class list
@@ -451,4 +457,4 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv
     python3 test/check_dxf.py topo.dxf           # needs ezdxf
 
-`tools/class_rows.js` and `tools/train_classes.py` make `data/classes.json`, the network behind **Classes**; the scans it learned from are named there and in `vendor/NOTICE.txt`. `tools/build_standard.py` makes `data/standard.json` from the city workbook and block drawing, which are kept out of this repo. LAZ reading uses laz-perf (Apache-2.0).
+`tools/class_rows.js` and `tools/train_classes.py` make `data/classes.json`, the network behind **Classes**; the scans it learned from are named there and in `vendor/NOTICE.txt`. `tools/castings.py` makes `data/castings.json`, the network that finds manhole covers and drains. `tools/build_standard.py` makes `data/standard.json` from the city workbook and block drawing, which are kept out of this repo. LAZ reading uses laz-perf (Apache-2.0).

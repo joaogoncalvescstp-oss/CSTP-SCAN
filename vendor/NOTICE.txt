@@ -5,3 +5,7 @@ data/classes.json, the network that names points, was trained on these labelled 
 YEG3D: A Canadian Benchmark LiDAR Dataset for Urban Infrastructure and 3D Scene Understanding, https://doi.org/10.5281/zenodo.20561546 and https://doi.org/10.1038/s41597-026-07830-y - CC BY 4.0, classes grouped.
 Santiago urban dataset SUD, https://doi.org/10.5281/zenodo.24084470 - CC BY 4.0, classes grouped.
 USGS 3D Elevation Program lidar of Saint Paul MN (2011, 2022) and Nashville TN (2022) - public domain.
+
+data/castings.json, the network that finds manhole covers and drain grates, was trained on this scan. The scan itself is not included.
+SUD-ROAD: A high-resolution LiDAR road inspection dataset, https://zenodo.org/records/23528547 - CC BY 4.0. Qiu et al. (2026), Computers and Electrical Engineering 132, 110993. Derived from the Santiago Urban Dataset (MIT License, Copyright (c) 2022 SilviaMGC). Changed: covers and drains only, thinned, turned, and placed on other scans.
+Two tripod scans, Station018 and ParkingLot (libE57 example data, https://sourceforge.net/projects/e57-3d-imgfmt), served as examples of streets with almost no covers.

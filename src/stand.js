@@ -3,7 +3,7 @@
 function CSTPStand(H_){
 'use strict';
 const{Index,Grid,components,med,quant}=H_,hyp=Math.hypot;
-const ALT={TSGN:'TPST UPED MAIL UTS',TPST:'TSGN TFEN UBX TSTP',WHYD:'TPST UPD WTNH UBX',UPD:'UBX WHYD TPST UTPD',MAIL:'TSGN UBX TPST',UTS:'UTSL USLPD ULP TSGN',UTSL:'UTS ULP UPP',USLPD:'UTS TSGN UPED ULP',ULP:'ULS UTSL UPP TFLG',UPP:'ULP UTPP UTSL UGP',TFLG:'ULP UPP UGP TPST'};
+const ALT={UPED:'TPST TSGN USLPD UPD',UEBX:'UBX UTBX UPD UFBX',UBX:'UEBX UTBX UPD UFBX',TSGN:'TPST UPED MAIL UTS',TPST:'TSGN UPED TFEN TSTP',WHYD:'TPST UPD WTNH UBX',UPD:'UBX WHYD TPST UTPD',MAIL:'TSGN UBX TPST',UTS:'UTSL USLPD ULP TSGN',UTSL:'UTS ULP UPP',USLPD:'UTS TSGN UPED ULP',ULP:'ULS UTSL UPP TFLG',UPP:'ULP UTPP UTSL UGP',TFLG:'ULP UPP UGP TPST'};
 function measure(c,hg,L,x0,y0){const n=L.length,h=new Float32Array(n),dx=new Float32Array(n),dy=new Float32Array(n),d=new Float32Array(n);for(let i=0;i<n;i++){h[i]=hg[L[i]];dx[i]=c.x[L[i]]-x0;dy[i]=c.y[L[i]]-y0;d[i]=hyp(dx[i],dy[i]);}
   const m={n,h:quant(h,.998)},pick=f=>{const o=[];for(let i=0;i<n;i++)if(f(i))o.push(i);return o;},dist=(o,q)=>o.length>3?quant(o.map(i=>d[i]),q):0;
   // how wide it is at each foot of height
@@ -22,18 +22,31 @@ function measure(c,hg,L,x0,y0){const n=L.length,h=new Float32Array(n),dx=new Flo
       m.lamp=on.filter(i=>h[i]>m.armZ+4).length>5&&m.h>m.armZ+4;m.armN=zs.length;}}
   // a box or globe near the stem in the upper part
   const st=Math.max(.12,m.stem),out=pick(i=>d[i]>st+.28&&d[i]<=2.6&&h[i]>.5*m.h);m.bulge=out.length>Math.max(6,.03*n)?dist(out,.9):0;m.bulgeZ=m.bulge?quant(out.map(i=>h[i]),.95)-quant(out.map(i=>h[i]),.05):0;m.bulgeAt=m.bulge?med(out.map(i=>h[i])):0;
+  // the top of a post against its middle: a lantern is wider, a flag pole is not
+  {const a=w.slice(-3).filter(v=>v>0),b=w.slice(Math.floor(nb*.4),Math.ceil(nb*.72)).filter(v=>v>0);m.head=a.length?Math.max(...a):0;m.mid=b.length?med(b):m.stem;}
+  // a push button post: a wide foot, a thin shaft, and the button box from 3 to 4 1/2 ft up on one side
+  if(m.h>4.1&&m.h<6.2){const c0=pick(i=>h[i]>=1.3&&h[i]<2.9),X=c0.length?med(c0.map(i=>dx[i])):0,Y=c0.length?med(c0.map(i=>dy[i])):0,q=(a,b)=>{const o=pick(i=>h[i]>=a&&h[i]<b);return o.length>3?quant(o.map(i=>hyp(dx[i]-X,dy[i]-Y)),.9):0;};m.foot=q(.35,.85);m.shaft=q(1.3,2.9);const o=pick(i=>h[i]>=3.2&&h[i]<4.4),e=o.filter(i=>hyp(dx[i]-X,dy[i]-Y)>m.shaft+.05).length;m.button=e>3?e/o.length:0;}
+  // a cabinet: upright sides at right angles, the same from bottom to top
+  if(m.h>2.9&&m.h<6.6&&m.reach>.75&&m.reach<2.4)m.box=cabinet(dx,dy,h,m.h);
   return m;}
+function cabinet(dx,dy,h,H){const I=[];for(let i=0;i<h.length;i++)if(h[i]>.5&&h[i]<H-.2)I.push(i);if(I.length<40)return null;let best=null;for(let k=0;k<30;k++){const t=k*Math.PI/60,p=Math.cos(t),q=Math.sin(t),U=I.map(i=>dx[i]*p+dy[i]*q),V=I.map(i=>dy[i]*p-dx[i]*q),a=quant(U,.015),b=quant(U,.985),c=quant(V,.015),d=quant(V,.985);let on=0;const sides=[0,0,0,0],lo=[0,0,0,0];for(let j=0;j<I.length;j++){const e=[Math.abs(U[j]-a),Math.abs(U[j]-b),Math.abs(V[j]-c),Math.abs(V[j]-d)];let s=0;for(let z=1;z<4;z++)if(e[z]<e[s])s=z;if(e[s]<.11){on++;sides[s]++;if(h[I[j]]<H/2)lo[s]++;}}const f=on/I.length;if(!best||f>best.f)best={f,l:Math.max(b-a,d-c),w:Math.min(b-a,d-c),sides,lo};}
+  // two sides at a corner, each seen low and high
+  const ok=s=>best.sides[s]>.12*I.length&&best.lo[s]>.2*best.sides[s]&&best.lo[s]<.8*best.sides[s];return best.f>.8&&(ok(0)||ok(1))&&(ok(2)||ok(3))?best:null;}
+/* sizes from the Saint Paul standard plates: 5011 lighting cabinet, 5056 to 5059 lantern lights, 5060 to 5062 street lights, 5301 push button post */
 /* the code that fits the shape, how sure, and why. null: not one of these */
 function name(m){const ft=v=>v.toFixed(v<10?1:0)+' ft',r=(code,q,why)=>({code,q,why});if(m.crown)return r('TREE',0,'');
+  if(m.box&&m.box.w>1&&m.box.w<3&&m.box.l>1.2&&m.box.l<4.2){const{l,w}=m.box,z=`A box ${ft(l)} by ${ft(w)}, ${ft(m.h)} tall`;return Math.abs(l-2)<.25&&Math.abs(w-1.5)<.25&&Math.abs(m.h-4.3)<.4?r('UEBX',.7,z+': the size of the city street lighting cabinet'):r('UBX',.5,z);}
   if(m.h<4){if(m.h<1.7||m.stem>1.15)return null;const w=m.w.slice(0,Math.max(1,Math.floor(m.h))).filter(v=>v>0),ra=Math.max(...w)/Math.max(.05,Math.min(...w));
     if(m.reach>1.5)return null;if(m.stem<.4&&Math.max(...w)<.42)return r('TPST',.6,'A plain post '+ft(m.h)+' tall');if(m.h>1.9&&m.h<3.7&&ra>1.28&&Math.max(...w)>.42&&Math.max(...w)<1)return r('WHYD',.6,'Short and stout, '+ft(m.h)+' tall, wider part way up like a hydrant');if(m.bulge&&m.h>3&&m.stem<.4)return r('MAIL',.45,'A box on a short post');if(ra<1.28&&m.h>1.9&&Math.max(...w)>=.42)return r('UPD',.4,'A box '+ft(m.h)+' tall with straight sides');return null;}
   if(m.stem>1.3)return null;
+  if(m.button&&m.reach<1.1&&m.shaft<.36&&m.foot>m.shaft+.2&&m.button>.13)return r('UPED',.6,'A thin post '+ft(m.h)+' tall on a wide base, with a small box about 3 1/2 ft up');
   if(m.h>=12&&m.arm>=3){if(m.heads&&m.arm>6&&!m.both)return m.lamp?r('UTSL',.8,`An arm ${ft(m.arm)} long with ${m.heads} signal head${m.heads>1?'s':''} or signs on it, and a light above`):r('UTS',.8,`An arm ${ft(m.arm)} long with ${m.heads} signal head${m.heads>1?'s':''} or signs on it`);
-    if(m.both&&m.arm<8&&m.h>24)return m.h-m.armZ<9?r('UPP',.65,'A crossarm near the top'):r('UPP',.45,'Arms on both sides');if(m.arm>17&&m.armZ<25&&!m.lamp)return r('UTS',.45,`An arm ${ft(m.arm)} long, but no clear signal heads`);return r('ULP',.75,`An arm ${ft(m.arm)} long near the top with no signal heads`);}
+    if(m.both&&!m.heads&&m.arm>5.5&&m.arm<8&&m.h-m.armZ<1.1&&m.h<36)return r('ULP',.65,`Two arms of ${ft(m.arm)} at the very top, like the city twin street light. A power pole stands up past its crossarm`);if(m.both&&m.arm<8&&m.h>24)return m.h-m.armZ<9?r('UPP',.65,'A crossarm near the top'):r('UPP',.45,'Arms on both sides');if(m.arm>17&&m.armZ<25&&!m.lamp)return r('UTS',.45,`An arm ${ft(m.arm)} long, but no clear signal heads`);return r('ULP',.75,`An arm ${ft(m.arm)} long near the top with no signal heads`);}
   if(m.h<16&&m.wide>.7&&m.wide<9&&m.thick<Math.max(.42,.24*m.wide)&&m.tall>.6&&m.wings>.12&&m.stem<.36*m.wide)return r('TSGN',m.thick<.3?.85:.65,`A flat panel ${ft(m.wide)} wide, centred ${ft(m.wingAt)} up`);
   if(m.h<5.4&&m.bulge&&m.bulgeAt>.55*m.h&&m.reach<2.2)return r('MAIL',.55,'A box on a post, '+ft(m.h)+' tall');
   if(m.reach>3.2)return null;
   if(m.bulge&&m.bulgeAt>6){if(m.h<18&&m.bulgeZ>2.5)return r('UTS',.6,'A tall box beside or on a post, '+ft(m.bulgeZ)+' high');if(m.h<12.5&&m.bulgeZ>.8&&m.h-m.bulgeAt<3)return r('USLPD',.45,'A small box near the top of a post '+ft(m.h)+' tall');if(m.h>=10)return r('ULP',.6,'A lamp at the top of a pole '+ft(m.h)+' tall');}
+  if(m.h>10&&m.h<21&&m.reach<1.8&&m.head>.42&&m.head>1.6*m.mid&&m.mid<.5)return r('ULP',.7,'A lantern or globe on a post '+ft(m.h)+' tall');
   if(m.reach<1.1&&m.thick<1.1){if(m.h<14&&m.stem>.45)return null;if(m.h<14)return r('TPST',.6,'A plain post '+ft(m.h)+' tall');if(m.h>18&&m.stem<.5)return r('TFLG',.45,'A bare thin pole '+ft(m.h)+' tall: no arm, lamp or wires');return r('ULP',.4,'A bare pole '+ft(m.h)+' tall');}
   return null;}
 function find(c,b,S,W,say){if(S.dens<4)return[];say('Looking at the shape of what sticks up');const hg=S.hg,wire=new Uint8Array(c.n),ids=[];for(const p of W.o)wire[p]=1;for(const i of S.up)if(hg[i]>.35&&hg[i]<110&&!S.roof[i]&&!(S.lab&&S.lab(i))&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i])===1)&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2))ids.push(i);if(ids.length<30)return[];
