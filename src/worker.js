@@ -106,6 +106,8 @@ const cmd={
   member(d){let r={error:'none'};try{if(C&&view){Sn=Sn||CSTPSnap();const M=CSTPMember(Sn),S=part(d);r=M.find(S,d);if(d.like&&!r.error)r={list:M.similar(S,r,d)};}}finally{post({m:'member',id:d.id,like:!!d.like,r});}},
   // scan points in a thin slab, laid flat, beside a section of a part
   slab(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();p=CSTPMember(Sn).slab(part(d),d);}}finally{post({m:'slab',id:d.id,key:d.key,p});}},
+  // doors and windows in the walls along a line
+  openings(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=CSTPOpenings(Sn).find(part(d),d);}}finally{post({m:'openings',id:d.id,r});}},
   tall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=CSTPMember(Sn).tall(part(d),d.P);}}finally{post({m:'tall',id:d.id,r});}},
   foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot(part(d),d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
   // the trunk of a tree at breast height, on every point there is near it

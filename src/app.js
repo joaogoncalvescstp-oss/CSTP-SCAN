@@ -6,7 +6,7 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 let send,wk=null;const boot=()=>{wk=null;sn.reset();ol.reset();md.reset();const go=(post)=>CSTPWorker(post,()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));
-  const src='const CLASS_NET='+JSON.stringify(CLASS_NET)+';const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPTrunk,CSTPEngine,CSTPFine,CSTPClassify,CSTPTiles,CSTPPano,CSTPSnap,CSTPMember,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
+  const src='const CLASS_NET='+JSON.stringify(CLASS_NET)+';const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPTrunk,CSTPEngine,CSTPFine,CSTPClassify,CSTPTiles,CSTPPano,CSTPSnap,CSTPMember,CSTPOpenings,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
   const inline=()=>{let h;send=async d=>{begin(d);if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
@@ -50,6 +50,7 @@ function on(m){
   else if(m.m==='measure')ex.got(m);
   else if(m.m==='face')ol.face(m);
   else if(m.m==='member')md.got(m);
+  else if(m.m==='openings')wl.got(m);
   else if(m.m==='tall')md.tall(m);
   else if(m.m==='slab')md.slab(m);
   else if(m.m==='foot')ol.foot(m);
@@ -370,8 +371,9 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@CLASS@@*/
 /*@@LOUPE@@*/
 /*@@LOOKS@@*/
+/*@@WALLS@@*/
 /*@@DEVICE@@*/
-const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),look=pointLook();
+const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),look=pointLook(),wl=wallTool();
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting
@@ -397,5 +399,5 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();limits();ex.start();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;},get snap(){return sn;},get loupe(){return lp;},get points(){return look;},get outline(){return ol;},get gone(){return gone;},get keep(){return kp;},get extras(){return ex;},get look(){return lk;},get aerial(){return air;},get street(){return st;},get model(){return md;},get classes(){return ct;},get steps_(){return{undo:undo.map(u=>u.label),redo:redo.map(u=>u.label)};}};
+boot();limits();ex.start();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;},get snap(){return sn;},get loupe(){return lp;},get points(){return look;},get walls(){return wl;},pick(f){sel=f;multi.clear();inspect();draw();},get outline(){return ol;},get gone(){return gone;},get keep(){return kp;},get extras(){return ex;},get look(){return lk;},get aerial(){return air;},get street(){return st;},get model(){return md;},get classes(){return ct;},get steps_(){return{undo:undo.map(u=>u.label),redo:redo.map(u=>u.label)};}};
 })();

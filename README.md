@@ -88,6 +88,24 @@ It makes two BLD lines on V-BLDG-OTLN:
 - BLD lines the search had in the same place are replaced, and do not come back with the next Make topo.
 - Both lines are exported. The shots at elevation 0 also go into the CSV and LandXML, so leave them out of a surface. To leave that line out of the export, select it and untick **Include in the export**.
 
+## Walls with doors and windows
+
+Select a building outline, or any line along a wall, and press **Find doors and windows** in its panel. The app makes a solid wall along each straight side and cuts out the openings the scan shows. The same works for a bridge: set **What it is** to abutment, pier wall, wing wall or parapet. The line can be drawn with **BLDG**.
+
+- Each opening is listed with its width, height and sill. It can be a door, a window, or another opening, such as an arch. Arched tops keep their rise.
+- Select an opening to type its size and place, drag a corner, change what it is, or delete it. **Add a door** and **Add a window** put in one the scan missed.
+- **Wall thickness** and **Top elevation** are read from the scan unless you type them. The thickness needs the inside face in the scan; without it the app uses the depth seen in the openings, or 0.67 ft, and says it is a guess.
+- The holes are real holes: the volume is less, and the DXF and OBJ surfaces have them. **Save list, CSV** gives the openings as a table. The walls are parts under **Model**, in one group for each building.
+
+How it decides: an opening is a gap in the face of the wall with straight sides. It has to show something behind it, show its side faces, or have been in free view of the scanner. A gap in the shadow of a tree or a car is left out and counted in the message. What the scan cannot prove is marked **check**.
+
+What to know before relying on it:
+
+- It needs a scan from the ground. On a clean wall sizes come within about 0.05 ft at 100 points per square foot, and 0.1 to 0.2 ft at 40. Below about 15 openings are missed.
+- Shutters, closed doors flush with the wall, and glass that the scanner sees as a flat face are not gaps, so they are not found. Add them by hand.
+- A hedge in front of a window can make it reach the ground in the list. Glass fronts that touch each other can come out as one.
+- Curved sides are left out.
+
 ## Photo view
 
 **PHOTO** (H) puts you where the scanner stood and shows its panorama. It is made for bridges and other structures that a plan view hides. Your drawing is laid over the photo, and faint where something stands in front of it.
@@ -401,6 +419,8 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
     node test/snappal.js shapes.xyz scene.xyz bridgedir outdir [part]  # snap palette, round photo, look; PLY=labelled scan; parts: scene shapes photo look class
     node test/outline.js scene.xyz outdir        # building outline in the page, on the same scene
+    node test/openings.js 120 .015               # doors, windows and arches in walls: points per sq ft, noise in ft
+    node test/doors.js outdir                    # walls with openings in the page: a house and an abutment of known size
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
     node test/keep.js street.ply outdir run      # hand changes stay through Make topo and steps; open: reload, area, other scans, refresh
     node test/restore.js cloud.laz outdir        # refresh, restore, reset

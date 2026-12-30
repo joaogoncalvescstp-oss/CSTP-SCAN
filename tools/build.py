@@ -5,12 +5,12 @@ rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 safe = lambda s: s.replace('</script', '<\\/script').replace('<!--', '<\\!--')
 wasm = base64.b64encode(open(os.path.join(R, 'vendor/laz-perf.wasm'), 'rb').read()).decode()
 js = '\n'.join(['const CSTP_STD=' + rd('data/standard.json') + ';', 'const CLASS_NET=' + rd('data/classes.json').strip() + ';', 'const LAZ_WASM="' + wasm + '";', 'const LAZ_JS=' + json.dumps(rd('vendor/laz-perf.js')) + ';']
-               + [rd('src/' + f) for f in ('crs.js', 'formats.js', 'load.js', 'lines.js', 'stand.js', 'trunk.js', 'engine.js', 'fine.js', 'classify.js', 'tiles.js', 'pano.js', 'signs.js', 'snap.js', 'member.js', 'worker.js', 'export.js', 'app.js')])
+               + [rd('src/' + f) for f in ('crs.js', 'formats.js', 'load.js', 'lines.js', 'stand.js', 'trunk.js', 'engine.js', 'fine.js', 'classify.js', 'tiles.js', 'pano.js', 'signs.js', 'snap.js', 'member.js', 'openings.js', 'worker.js', 'export.js', 'app.js')])
 # the review tool shares the page's own names, so it goes inside the page code
-js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@SNAP@@*/', rd('src/snapper.js')).replace('/*@@OUTLINE@@*/', rd('src/outliner.js')).replace('/*@@KEEP@@*/', rd('src/keep.js')).replace('/*@@EXTRAS@@*/', rd('src/extras.js')).replace('/*@@LOOK@@*/', rd('src/look.js')).replace('/*@@AERIAL@@*/', rd('src/aerial.js')).replace('/*@@STREET@@*/', rd('src/street.js')).replace('/*@@MODEL@@*/', rd('src/modeler.js')).replace('/*@@CLASS@@*/', rd('src/classer.js')).replace('/*@@LOUPE@@*/', rd('src/loupe.js')).replace('/*@@LOOKS@@*/', rd('src/looks.js')).replace('/*@@DEVICE@@*/', rd('src/device.js'))
+js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@SNAP@@*/', rd('src/snapper.js')).replace('/*@@OUTLINE@@*/', rd('src/outliner.js')).replace('/*@@KEEP@@*/', rd('src/keep.js')).replace('/*@@EXTRAS@@*/', rd('src/extras.js')).replace('/*@@LOOK@@*/', rd('src/look.js')).replace('/*@@AERIAL@@*/', rd('src/aerial.js')).replace('/*@@STREET@@*/', rd('src/street.js')).replace('/*@@MODEL@@*/', rd('src/modeler.js')).replace('/*@@CLASS@@*/', rd('src/classer.js')).replace('/*@@LOUPE@@*/', rd('src/loupe.js')).replace('/*@@LOOKS@@*/', rd('src/looks.js')).replace('/*@@WALLS@@*/', rd('src/walls.js')).replace('/*@@DEVICE@@*/', rd('src/device.js'))
 # version N carries the name of the Nth US president; raise it by one for each release
-VERSION = 27
-NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland,Benjamin Harrison,Cleveland Again,McKinley,Roosevelt,Taft'.split(',')
+VERSION = 28
+NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland,Benjamin Harrison,Cleveland Again,McKinley,Roosevelt,Taft,Wilson'.split(',')
 html = rd('src/app.html').replace('@@VERSION@@', 'v%d %s' % (VERSION, NAMES[VERSION - 1])).replace('/*@@BUNDLE@@*/', safe(js))
 open(os.path.join(R, 'index.html'), 'w', encoding='utf-8').write(html)
 print('v%d %s' % (VERSION, NAMES[VERSION - 1]), 'index.html', len(html) // 1024, 'KB')

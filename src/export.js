@@ -25,7 +25,7 @@ function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.rou
 function points(feats,o){let no=o.start||1;const out=[],num={};
   for(const f of feats){if(!f.on)continue;
     // model lines are for CAD: they get no survey points of their own
-    if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'?' edge '+(f.mem.i+1):' centerline');continue;}
+    if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'?' edge '+(f.mem.i+1):f.mem.role==='open'?' '+f.mem.what+' '+f.mem.no:' centerline');continue;}
     if(f.kind==='point'){out.push({no:no++,x:f.x,y:f.y,z:f.z,d:ptDesc(f),f});continue;}
     const n=num[f.code]=(num[f.code]||0)+1,name=f.code+n,L=f.v.length-1;f.name=name;
     f.v.forEach((v,i)=>{const t=v.t||[],w=[name];if(i===0)w.push('B');for(const k of['EC','PCC','PRC','OC','BC'])if(t.includes(k))w.push(k);if(i===L)w.push(f.closed?'CLS':'E');if(i===0&&f.note)w.push(f.note.trim());out.push({no:no++,x:v.x,y:v.y,z:v.z,d:w.join(' '),f,i});});}
@@ -58,7 +58,7 @@ function dxf(feats,contours,org,o){
     const ent=(t,l,own,sub)=>w(0,t,5,h(),330,own||ms,100,'AcDbEntity',8,l,...(sub?[100,sub]:[]));
     // linework
     for(const f of feats){if(!f.on||f.kind!=='line'||f.v.length<2)continue;const l=layerOf(f);
-      const own=f.mem&&f.mem.role==='sec'&&flatIn(f);if(own){// LOFT takes flat polylines and circles as cross-sections, but not 3D polylines
+      const own=f.mem&&(f.mem.role==='sec'||f.mem.role==='open')&&flatIn(f);if(own){// LOFT takes flat polylines and circles as cross-sections, but not 3D polylines
         const N=[210,own.n[0].toFixed(12),220,own.n[1].toFixed(12),230,own.n[2].toFixed(12)],T=(x,y,z)=>[own.ax,own.ay,own.n].map(a=>a[0]*(x+org.ox)+a[1]*(y+org.oy)+a[2]*z);if(own.r){const c=T(...own.c);ent('CIRCLE',l,0,'AcDbCircle');w(10,n6(c[0]),20,n6(c[1]),30,n6(c[2]),40,n6(own.r),...N);}
         else{const Q=f.v.map(v=>T(v.x,v.y,v.z));ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,Q.length,70,1,38,n6(Q.reduce((a,q)=>a+q[2],0)/Q.length));for(const q of Q)w(10,n6(q[0]),20,n6(q[1]));w(...N);}}
       else if(o.flat&&!f.mem){const B=bulges(f);ent('LWPOLYLINE',l,0,'AcDbPolyline');w(90,f.v.length,70,(f.closed?1:0)+128,38,n(0));f.v.forEach((v,i)=>{w(10,X(v.x),20,Y(v.y));if(B[i])w(42,B[i].toFixed(8));});}
