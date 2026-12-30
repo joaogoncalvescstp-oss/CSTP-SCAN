@@ -48,7 +48,7 @@ async function fine(opt,quick){const c=C,by=c.info.stride,lim=src.opt.near||8e6,
   R=keep;post({m:'done',step:opt.step||'all',tag:opt.tag,best:true,fine:true,blocks:B.length,skip:thinned*skip,features:F,contours:g.K,note:[...notes],stats:{...R.stats,used,gdens:dens,ms:Date.now()-t0}});}
 // what shows of the scan: points outside the slice count as noise for snapping and measuring, but not for the ground below. A photo shows it all
 let slice=null;const outside=i=>{const s=slice,q=s.line,z=C.z[i];if(s.z0!=null&&z<s.z0||s.z1!=null&&z>s.z1)return true;if(s.boxes&&!s.boxes.some(b=>{const x=C.x[i]-b.x,y=C.y[i]-b.y,a=x*b.ux+y*b.uy,c=y*b.ux-x*b.uy;return a>=0&&a<=b.l&&c>=0&&c<=b.d;}))return true;if(!q)return false;const x=C.x[i]-q.x,y=C.y[i]-q.y,a=x*q.ux+y*q.uy;return a<0||a>q.l||Math.abs(y*q.ux-x*q.uy)>s.w/2;};
-const part=d=>{const all=R?cls:()=>0,L=d.a&&d.a.o?d.a:d;return{c:C,all,cls:slice&&L.at==null?i=>outside(i)?2:all(i):all,tiles:view.tiles,T:view.T};};
+let hide=null;const part=d=>{const all=R?cls:()=>0,L=d.a&&d.a.o?d.a:d,s=slice&&L.at==null,h=hide&&L.at==null,K=C.K||C.C;return{c:C,all,cls:s||h?i=>s&&outside(i)||h&&hide[K[i]]?2:all(i):all,tiles:view.tiles,T:view.T};};
 /* classes: what the file came with, and those the app makes, which are kept beside them in C.K. Make topo does not read C.K: its own search for the ground is finer.
    A file this app wrote is taken the same way */
 const tally=A=>{const h=new Array(256).fill(0);for(let i=0;i<C.n;i++)h[A[i]]++;return h;};let own=null,filed=false;
@@ -65,7 +65,7 @@ const cmd={
   measure(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);r=d.mode==='high'?Sn.high(S,d.a):d.mode==='tilt'?Sn.tilt(S,d.a):Sn.between(S,d.a,d.b);}}finally{post({m:'measure',id:d.id,r});}},
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);if(C.info.scheme!==undefined)src.opt={...opt,scheme:C.info.scheme};
     say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);filed=!!C.info.made;if(filed){C.K=C.C;C.C=C.C.map(k=>k===7||k===18?k:0);C.weak=0;}{const h=tally(C.C);own={count:h,state:Cls.state(h)};}if(opt.classify&&!filed)classify();C.info.classes=kinds();const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
-    const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};slice=null;post({m:'cloud',d,b,stations:stand.map(({slice,...s})=>s),info:{...C.info,stations:undefined},n:C.n,dens});},
+    const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};slice=hide=null;post({m:'cloud',d,b,stations:stand.map(({slice,...s})=>s),info:{...C.info,stations:undefined},n:C.n,dens});},
   /* Quick runs once over a thin copy of a big scan. Best uses every loaded point and the extra passes; on a full run of a big scan it shows the quick result first. */
   async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK)));
     if(opt.fine&&!opt.groundOnly&&C.info.stride>1&&src){await fine(opt,big?quick():null);return;}
@@ -93,7 +93,11 @@ const cmd={
   around(d){if(!C)return;const r=Pan.around(C,R?cls:null,d);post({m:'around',id:d.id,...r},[r.depth.buffer,r.rgba.buffer]);},
   ray(d){if(C)post({m:'ray',id:d.id,p:Pan.ray(C,R?cls:null,d)});},
   // the corner or edge of flat surfaces nearest to a line of sight. An answer always goes back, so no click is left waiting
-  snap(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);p=d.round&&Sn.solid(S,d)||(d.want?Sn.find(S,d):null);}}finally{post({m:'snap',id:d.id,p});}},
+  // all: what else is in reach, for the pointer to choose from. eye: the spot itself, for the round photo
+  snap(d){let p=null,more=[],at=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);if(d.eye){at=Sn.spot(S,d);if(at)post({m:'snap',id:d.id,early:true,at});}if(d.from)p=Sn.square(S,d);
+      if(!p||d.all){const r=d.round?Sn.solid(S,d):null,o=r&&(d.round==='both'||d.round===true||d.round===r.kind)?r:null,f=d.want&&(!o||d.all)?Sn.find(S,d):null;let L=[o,f];if(d.all&&d.want==='both'&&f&&f.kind==='corner')L.push(Sn.find(S,{...d,want:'edge'}));L=L.filter(Boolean);if(!p)p=L.shift()||null;if(d.all)more=L;}
+      if(!p&&d.any)p=Sn.touch(S,d);if(d.eye&&p&&p.z!=null)at=[p.x,p.y,p.z];}}finally{post({m:'snap',id:d.id,p,more,at});}},
+  hide(d){hide=null;if(d.L&&d.L.length){hide=new Uint8Array(256);for(const k of d.L)hide[k]=1;}},
   // building outline: one wall from two clicks on it, and the ground at spots along the walls
   wall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.walls(part(d),d.a,d.b);}}finally{post({m:'wall',id:d.id,two:!!d.b,r});}},
   // the whole wall under the pointer, shown before a click

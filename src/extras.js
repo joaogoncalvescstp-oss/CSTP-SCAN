@@ -76,6 +76,6 @@ function mark(g,to){if(!other()||!M.r)return;const r=M.r,dot=p=>{const q=to(...p
   g.restore();}
 /* ---------- only what was snapped, straight to a file ---------- */
 const snapped=()=>F.filter(f=>f.snapped&&f.on&&!hidden.has(f.code));
-function send_(kind){const L=snapped();if(!L.length){note('Nothing was snapped to the scan yet. Draw with CORNER, EDGE or ROUND on, or make a building with BLDG.',true);tab('R');return;}const o={...eo(),contours:false};if(kind==='sdxf')out(X.dxf(L,[],org,o),base()+'_snapped.dxf','application/dxf');else out(X.landxml(L,org,o),base()+'_snapped_landxml.xml','application/xml');note(`${L.length} snapped item${L.length>1?'s':''} exported.`);}
+function send_(kind){const L=snapped();if(!L.length){note('Nothing was snapped to the scan yet. Draw with SNAP on, or make a building with BLDG.',true);tab('R');return;}const o={...eo(),contours:false};if(kind==='sdxf')out(X.dxf(L,[],org,o),base()+'_snapped.dxf','application/dxf');else out(X.landxml(L,org,o),base()+'_snapped_landxml.xml','application/xml');note(`${L.length} snapped item${L.length>1?'s':''} exported.`);}
 return{legend,state:E_,measuring:M,start(){palette(mem('cstp-pal')||'std');if(mem('cstp-legend'))flip('legend','legendB',legend);},history,cut,boxed,grab,edge,edged(){if(E_.panel)sliceBox();},whole,hits,strip,other,clearM,modeBar,modeOn,words,measure,got:gotM,mark,snapped,exportOnly:send_,legend};
 }

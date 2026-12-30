@@ -73,5 +73,5 @@ async function trunk(f,say=t=>note(t)){const id=f.id;if(!D){say('Open the scan t
   g.info={...g.info,dbh:r.d,trunks:r.trunks.length>1?r.trunks.map(t=>t.d):undefined};changed();if(g===sel)inspect();say(`${g.code} ${Math.max(1,Math.round(r.d))}: ${trunks(g.info)}, ${r.d.toFixed(1)} in at 4.5 ft above ground.`);}
 /* after a code was changed, by review or by typing it: sizes and types that belong to the new code */
 function recoded(f,say){if(f.kind!=='point')return;if(TREE.test(f.code))return trunk(f,say);if(f.info&&f.info.dbh&&f.code!=='TSTP'){f.info={...f.info};delete f.info.dbh;delete f.info.trunks;}if(f.code==='TSGN'&&!f.note)return readAll([f]);}
-return{state:L_,got,show,clear,paint:paint_,keepSign,button,readAll,recoded,trunk,trunks,TREE,reset(){L_.turn++;wait.clear();pics.clear();L_.busy=false;}};
+return{state:L_,ask,open,which,cut,got,show,clear,paint:paint_,keepSign,button,readAll,recoded,trunk,trunks,TREE,reset(){L_.turn++;wait.clear();pics.clear();L_.busy=false;}};
 }

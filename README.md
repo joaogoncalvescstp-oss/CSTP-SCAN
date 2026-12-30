@@ -22,17 +22,45 @@ The page finds out what it runs on. A phone works on 1.5 million points at a tim
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
 
-## Snap to corners, edges and round objects
+## Snap to the scan
 
-Turn on **CORNER** (K), **EDGE** (E), **ROUND** (U) or any of them together, next to POINT. They work with DRAW, POINT and INV, and when you drag a shot of the selected item, in plan, 3D and the photo view. Make topo does not have to run first.
+**SNAP** (Q) opens the snap palette. The first time, it turns on corners, edges, cylinders and spheres and picks POINT. Close it with SNAP again; what is on stays on, and the button keeps a yellow rim. The switches work with DRAW, POINT and INV, and when you drag a shot of the selected item, in plan, 3D, perspective and the photo view. Make topo does not have to run first.
+
+| Switch | Takes |
+| --- | --- |
+| **Corner** (K) | where three surfaces or two walls meet |
+| **Edge** (E) | where two surfaces meet, or one ends |
+| **Cylinder** | poles, columns, trunks, pipes. U turns this and Sphere on together |
+| **Sphere** | balls, such as a target or a globe light |
+| **Square** | square (perpendicular) from the last shot to an edge, a drawn line, or in 3D a flat surface. In plan the square is level. It needs scan points where it lands, so a wall that has ended gives nothing |
+| **Scan point** | the nearest scan point, when nothing else is in reach |
+
+- **Hover, then click.** Rest the pointer: what a click would take is shown with its name, and other spots in reach have small yellow rings. Move onto a ring to take that one. On a touch screen hold, slide, and let go; a plain tap works too.
+- **Round photo.** Beside the pointer the scanner's own photo shows the spot close up, when a photo has it in view with nothing in the way. Move into it to pick there: snapping works in it, the wheel zooms, dragging looks round. With snapping off, a click in it takes the scan point behind the picture. Photos from separate files must be lined up in PHOTO first. With no photo, a loaded aerial map shows instead. The box in the palette turns it off.
+- **Reach** is how close, in pixels, the pointer has to be: 16 at first, 8 to 40.
+
+In a very dense scan the preview can take a second or so.
+
+How it works:
 
 - The app fits flat surfaces to the scan points round the pointer. A corner is where three of them meet, or two walls seen from above. An edge is where two meet, or where one ends, such as a roof line. With both on, a corner in reach wins.
-- **ROUND** finds cylinders (poles, columns, trunks, pipes) and balls, from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found.
+- **Cylinder** and **Sphere** find things from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found.
 - Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge, rings for a round object. The flat surfaces it used are tinted. Red and yellow lines run along the two level directions, blue ones up. The spot itself is orange. After a click the bar says what was found, its elevation, and how flat the points are.
 - In plan, a wall gives the ground at its foot. At a curb or low wall, click on the side whose elevation you want: the road for the foot, the lawn for the top.
-- When nothing is in reach (16 pixels, at most 4 ft), nothing is placed. **Shift**-click, or Shift while you let go of a dragged shot, places without snapping.
+- When nothing is in reach (at most 4 ft), nothing is placed. **Shift**-click, or Shift while you let go of a dragged shot, places without snapping.
 
 It uses the points that are loaded. If the scan was thinned, set an AREA first.
+
+## Look of the points
+
+**Look**, over the drawing, changes how the points are drawn. The topo uses every point whatever is set here.
+
+- Four ready-made looks: Plain, Clear shapes, Solid, Fine points.
+- **Point size**, **Brightness**, **Contrast**, and **Darken edges**, which puts a shadow where something nearer stands in front, so poles, curbs and walls stand out.
+- **Colour by**, the same list as over the drawing. With Elevation: where blue starts and red ends, and colours that repeat every 1, 2, 5 or 10 ft, for small height differences.
+- **Show these classes**, when the scan has classes: hide plants or vehicles, for example. What is hidden is not snapped to either.
+
+The look is kept for next time; the elevation range and hidden classes go back when another scan is opened. **Reset the look** undoes it all.
 
 ## Building outline
 
@@ -368,9 +396,10 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/shapes.js 60 .02                   # round objects and whole walls: points per sq ft, noise in ft
     node test/shapes.js 60 .02 shapes.xyz        # writes that scan, for the next one
     node test/colours.js cloud.laz outdir        # no green on the screen, in the code or in the picture
-    node test/walltool.js shapes.xyz outdir      # what BLDG and ROUND show and snap to in the page
+    node test/walltool.js shapes.xyz outdir      # what BLDG and the round shapes show and snap to in the page
     node test/persp.js outdir                    # perspective: places on the screen, clicks, zoom, snapping, the way back
     node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
+    node test/snappal.js shapes.xyz scene.xyz bridgedir outdir [part]  # snap palette, round photo, look; PLY=labelled scan; parts: scene shapes photo look class
     node test/outline.js scene.xyz outdir        # building outline in the page, on the same scene
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
     node test/keep.js street.ply outdir run      # hand changes stay through Make topo and steps; open: reload, area, other scans, refresh
