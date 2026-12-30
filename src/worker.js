@@ -1,6 +1,6 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),QUICK=1500001;let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),Cls=CSTPClassify(Eng,CLASS_NET),QUICK=1500001;let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 let lead='';const say=(t,p)=>{if(t)t=lead+t;const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
@@ -49,11 +49,22 @@ async function fine(opt,quick){const c=C,by=c.info.stride,lim=src.opt.near||8e6,
 // what shows of the scan: points outside the slice count as noise for snapping and measuring, but not for the ground below. A photo shows it all
 let slice=null;const outside=i=>{const s=slice,q=s.line,z=C.z[i];if(s.z0!=null&&z<s.z0||s.z1!=null&&z>s.z1)return true;if(s.boxes&&!s.boxes.some(b=>{const x=C.x[i]-b.x,y=C.y[i]-b.y,a=x*b.ux+y*b.uy,c=y*b.ux-x*b.uy;return a>=0&&a<=b.l&&c>=0&&c<=b.d;}))return true;if(!q)return false;const x=C.x[i]-q.x,y=C.y[i]-q.y,a=x*q.ux+y*q.uy;return a<0||a>q.l||Math.abs(y*q.ux-x*q.uy)>s.w/2;};
 const part=d=>{const all=R?cls:()=>0,L=d.a&&d.a.o?d.a:d;return{c:C,all,cls:slice&&L.at==null?i=>outside(i)?2:all(i):all,tiles:view.tiles,T:view.T};};
+/* classes: what the file came with, and those the app makes, which are kept beside them in C.K. Make topo does not read C.K: its own search for the ground is finer.
+   A file this app wrote is taken the same way */
+const tally=A=>{const h=new Array(256).fill(0);for(let i=0;i<C.n;i++)h[A[i]]++;return h;};let own=null,filed=false;
+const kinds=()=>({state:own.state,made:!!C.K,filed,weak:C.K?C.weak:0,count:C.K?tally(C.K):own.count});
+function classify(){const part=own.state==='ground',g=Eng.groundOf(C,part?'auto':'filter',say),r=Cls.run(C,g.b,(x,y)=>g.dem.bil(x,y),say),K=r.cls;let weak=0;filed=false;
+  // the ground, water and bridges somebody already named stay as they are
+  if(part)for(let i=0;i<C.n;i++){const k=C.C[i];if(k>1&&k!==12)K[i]=k===8?2:k;else if(K[i]===2)K[i]=1;}
+  for(let i=0;i<C.n;i++)if(r.sure[i]<60)weak++;C.K=K;C.weak=weak/C.n;}
 const cmd={
+  classify(){if(!C)return;const t=Date.now(),mine=C;classify();gen++;if(C===mine)post({m:'classed',gen,k:kinds(),ms:Date.now()-t});},
+  unclass(){if(!C)return;C.K=null;gen++;post({m:'classed',gen,k:kinds(),ms:0});},
+  las(d){if(C)post({m:'las',blob:new Blob(Load.write(C,C.K||C.C,d.wkt,say,!!C.K&&own.state!=='ground'),{type:'application/octet-stream'})});},
   slice(d){slice=d.s;},
   measure(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);r=d.mode==='high'?Sn.high(S,d.a):d.mode==='tilt'?Sn.tilt(S,d.a):Sn.between(S,d.a,d.b);}}finally{post({m:'measure',id:d.id,r});}},
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);if(C.info.scheme!==undefined)src.opt={...opt,scheme:C.info.scheme};
-    say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
+    say('Preparing the view');const b=Eng.bounds(C),dens=Eng.density(C,b);view=Til.arrange(C,b);filed=!!C.info.made;if(filed){C.K=C.C;C.C=C.C.map(k=>k===7||k===18?k:0);C.weak=0;}{const h=tally(C.C);own={count:h,state:Cls.state(h)};}if(opt.classify&&!filed)classify();C.info.classes=kinds();const q=(a,p)=>{const s=[],k=Math.max(1,C.n/20000|0);for(let i=0;i<C.n;i+=k)s.push(a[i]);s.sort((x,y)=>x-y);return p.map(t=>s[Math.floor(t*(s.length-1))]);};gen++;
     const d={n:C.n,ox:C.ox,oy:C.oy,rgb:!!C.rgb,gen,...view,zr:q(C.z,[.01,.97]),ir:q(C.I,[.02,.98])};slice=null;post({m:'cloud',d,b,stations:stand.map(({slice,...s})=>s),info:{...C.info,stations:undefined},n:C.n,dens});},
   /* Quick runs once over a thin copy of a big scan. Best uses every loaded point and the extra passes; on a full run of a big scan it shows the quick result first. */
   async extract({opt}){const big=C.n>QUICK,quick=()=>Q||(Q=Til.thin(C,Math.ceil(C.n/QUICK)));

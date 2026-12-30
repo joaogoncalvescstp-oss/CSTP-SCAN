@@ -108,6 +108,29 @@ It goes by colour and shape and does not read words or numbers. It can say STOP,
 
 Trunks are measured at breast height, 4.5 ft above the ground, as foresters do. When a tree has several trunks each one is measured and they are **added together**: trunks less than 1.5 ft apart, bark to bark, count as one tree. Changing a code to TDTR or TCTR measures the trunk again and says what it found, such as `TDTR 27: 3 trunks, 11.0 + 8.6 + 7.1 in`. Changing a tree to something else drops the trunk size. **Measure the trunk again** is also in the item panel. A trunk hidden behind another from every scanner spot cannot be counted.
 
+## Classes
+
+When a scan opens without classes, or with only its ground classified, the app says so and recommends **Classify points**. **Classes**, over the drawing, opens the same panel at any time. A scan that has them shows what they are and how much of each.
+
+Each point becomes ground (2), low, medium or high plants (3, 4, 5), building (6), wire (14), fence (65), pole or sign (67) or vehicle (69). The numbers above 63 are free for own use in a LAS file, so other programs show them as numbers. If the file already had its ground, water or bridges classified, those are kept.
+
+- **How it works:** the shape of what surrounds each spot is measured at five sizes, from 1.5 to 24 ft across. A small network trained on real scans names it, and a second one looks again knowing what was found nearby. It runs on your computer and nothing is sent.
+- **Time:** about 3 s for each million points of a dense street scan, and about 20 s for each million of a thin aerial one.
+- **Save as LAS** writes the loaded points with their classes, as LAS 1.4 in county feet. A file that was thinned when it opened is saved thinned. Of the echoes, only how many there were is kept, not which one a point was.
+- **Make topo does not use classes the app made**, also when that LAS file is opened again. Its own search for the ground is finer, and finds more curbs. Classes that came with the file from elsewhere are used as before.
+- A refresh or an **AREA** makes them again by itself.
+
+On scans the network was not trained on, this share of the points got the right class:
+
+| Scan | Right |
+|---|---|
+| Saint Paul from the air, 2011 and 2022 | 96 to 99% |
+| Nashville from the air | 89% |
+| Streets in Edmonton | 88 to 99% |
+| Streets in Santiago de Compostela | 95% |
+
+Ground, plants, buildings and vehicles are the most reliable. From one street to the next, 54 to 100% of the pole points were found and only 9 to 86% of the fence points; fences are often taken for walls. Wires were learned from made-up ones, because few labelled scans name them. From the air, vehicles, poles and fences are not to be relied on: no labelled aerial scan was there to learn them from. Bridges, water and noise are not looked for. The 2022 scan was checked only where the 2011 one agrees that a building or tree stands there.
+
 ## Steps and quality
 
 **Make topo** runs six steps: buildings and structures, curbs and walls, trees poles and wires, pavement walks and paint, fences and plants, slopes shots and contours. Under **Steps** each can be run alone. It replaces only its own items; the other steps, and everything you drew or traced, stay as they are, and Undo brings the old ones back. Steps that used its earlier result are marked **Out of date** until you run them again.
@@ -272,6 +295,7 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | LandXML | COGO points and 3D lines. Curves are short straight pieces |
 | GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs a scan whose place is known |
 | OBJ | Surfaces of modelled parts, for 3D programs |
+| LAS | The loaded points with their classes |
 | Report CSV | Confidence, height, trunk size and so on for each item |
 
 ## What it makes
@@ -359,6 +383,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/curves.js 60 .02 curves.xyz        # writes that scan, for the next one
     node test/bend.js curves.xyz outdir          # BLDG on curved walls in the page
     python3 test/make_signs.py dir               # a street with signs, trees and panoramas; needs numpy, pillow, pye57
+    node test/classes.js street.ply outdir       # points without classes: recommended, made, coloured, saved as LAS, read back
     node test/look.js dir outdir                 # the photo beside the review, sign types, trunks measured again
     node test/aerial.js outdir [live]            # the aerial map; live asks the real map servers
     node test/street.js outdir                   # Street View links: the right spot and direction, with Google played by the test
@@ -371,4 +396,4 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/roundtrip.js fbk-checker/index.html work.json topo.csv
     python3 test/check_dxf.py topo.dxf           # needs ezdxf
 
-`tools/build_standard.py` makes `data/standard.json` from the city workbook and block drawing, which are kept out of this repo. LAZ reading uses laz-perf (Apache-2.0).
+`tools/class_rows.js` and `tools/train_classes.py` make `data/classes.json`, the network behind **Classes**; the scans it learned from are named there and in `vendor/NOTICE.txt`. `tools/build_standard.py` makes `data/standard.json` from the city workbook and block drawing, which are kept out of this repo. LAZ reading uses laz-perf (Apache-2.0).

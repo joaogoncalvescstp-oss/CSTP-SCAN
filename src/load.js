@@ -53,7 +53,7 @@ async function las(src,name,o,say){
       for(let i=0;i<total&&!full;i++){z.getPoint(pt);if(i%stride)continue;if(dv.buffer!==lp.HEAPU8.buffer)dv=new DataView(lp.HEAPU8.buffer);rec(dv,pt);if(i%262144<stride)say('Unpacking LAZ',i/total);}}
     finally{z.delete();lp._free(pt);lp._free(fp);}}
   if(!c.n)throw new Error('No points fall inside the area.');
-  finish(c);c.info={name,total,stride,full,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.version,fmt:h.fmt};return c;}
+  finish(c);c.info={made:h.gen===MADE,name,total,stride,full,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.version,fmt:h.fmt};return c;}
 /* every other format: points arrive one at a time, in the file's own numbers and order */
 async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,every=1;const m={minX:1e99,minY:1e99,maxX:-1e99,maxY:-1e99};let seen=0;
   const clip=area(o.clip);let T=null;
@@ -76,6 +76,17 @@ async function other(kind,buf,name,o,say){let h=null,n=0,px,py,pz,I,rgb,C,cap=0,
   // stations go to the same county feet as the points; w turns the instrument's directions into them
   const TT=transform(h.crs,xf),sts=(h.stations||[]).map(s=>{const go=(t,R)=>{const a=TT.f(t[0],t[1]),b=TT.f(t[0]+100,t[1]),q=Math.atan2(b[1]-a[1],b[0]-a[0]),C=Math.cos(q),S=Math.sin(q);return{x:a[0]+(o.dE||0)-c.ox,y:a[1]+(o.dN||0)-c.oy,z:t[2]*TT.z+(o.dZ||0),R:[C*R[0]-S*R[3],C*R[1]-S*R[4],C*R[2]-S*R[5],S*R[0]+C*R[3],S*R[1]+C*R[4],S*R[2]+C*R[5],R[6],R[7],R[8]]};};return{name:s.name,...go(s.t,s.R),imgs:s.imgs.map(i=>({...i,...go(i.t,i.R),t:undefined}))};});
   c.labels=!!sch;c.info={name,scheme:sch,stations:sts,total:seen,stride:every,xf,xfName:NAMES[xf],crs:h.crs?h.crs.name:null,unsupported:h.crs&&h.crs.unsupported||null,version:h.type,fmt:'',units:loc?'unknown':''};return c;}
-return{read,inside,unpack:Fmt.unpack,blob:Fmt.blob,legend:Fmt.legend,NAMES};
+// written into the file, so that classes the app made itself are known for that when it is opened again
+const MADE='CSTP Scan classes';
+/* the points as a LAS 1.4 file in county feet, with the classes K: pieces for a Blob, so that there is never a second whole copy */
+function write(c,K,wkt,say,made){const rgb=!!c.rgb,len=rgb?36:30,w=wkt?new TextEncoder().encode(wkt+'\0'):null,off=375+(w?54+w.length:0),H=new DataView(new ArrayBuffer(off)),str=(o,t)=>{for(let i=0;i<t.length;i++)H.setUint8(o+i,t.charCodeAt(i));};let m=[1e18,1e18,1e18,-1e18,-1e18,-1e18];const D=new Date(),day=Math.floor((D-new Date(D.getFullYear(),0,0))/864e5);
+  const X=[c.x,c.y,c.z],of=[c.ox,c.oy,0],sc=.001;for(let k=0;k<3;k++)for(let i=0;i<c.n;i++){const v=X[k][i];if(v<m[k])m[k]=v;if(v>m[k+3])m[k+3]=v;}
+  str(0,'LASF');H.setUint16(6,16,true);H.setUint8(24,1);H.setUint8(25,4);str(26,'CSTP Scan');str(58,made?MADE:'CSTP Scan');H.setUint16(90,day,true);H.setUint16(92,D.getFullYear(),true);H.setUint16(94,375,true);H.setUint32(96,off,true);H.setUint32(100,w?1:0,true);H.setUint8(104,rgb?7:6);H.setUint16(105,len,true);
+  for(let k=0;k<3;k++){H.setFloat64(131+k*8,sc,true);H.setFloat64(155+k*8,of[k],true);H.setFloat64(179+k*16,Math.round(m[k+3]/sc)*sc+of[k],true);H.setFloat64(187+k*16,Math.round(m[k]/sc)*sc+of[k],true);}
+  H.setBigUint64(247,BigInt(c.n),true);if(w){str(377,'LASF_Projection');H.setUint16(393,2112,true);H.setUint16(395,w.length,true);str(397,'WKT');new Uint8Array(H.buffer).set(w,429);}
+  // the reader keeps how many echoes a pulse had, not which one a point was: the first is written for each
+  H.setBigUint64(255,BigInt(c.n),true);const out=[H.buffer],per=200000;for(let s=0;s<c.n;s+=per){say('Writing the LAS file',s/c.n);const e=Math.min(c.n,s+per),d=new DataView(new ArrayBuffer((e-s)*len));for(let i=s,p=0;i<e;i++,p+=len){for(let k=0;k<3;k++)d.setInt32(p+k*4,Math.round(X[k][i]/sc),true);d.setUint16(p+12,c.I[i],true);d.setUint8(p+14,1|Math.max(1,Math.min(15,c.NR[i]))<<4);d.setUint8(p+16,K[i]);if(rgb)for(let k=0;k<3;k++)d.setUint16(p+30+k*2,c.rgb[i*3+k]*257,true);}out.push(d.buffer);}
+  return out;}
+return{write,read,inside,unpack:Fmt.unpack,blob:Fmt.blob,legend:Fmt.legend,NAMES};
 }
 if(typeof module!=='undefined')module.exports=CSTPLoad;

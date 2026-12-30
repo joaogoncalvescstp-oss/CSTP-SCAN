@@ -728,6 +728,8 @@ const stepOf=(m=>code=>m[code]||'')(Object.fromEntries(STEPS.flatMap(s=>CODES[s]
 const copy=F=>F.map(f=>({...f,info:{...f.info},v:f.v&&f.v.map(v=>({...v,t:(v.t||[]).slice()}))}));
 /* a session keeps the surface and the slow searches, so running one step again costs only that step */
 function session(c,P,say){const t0=Date.now(),b=c.b=bounds(c),G=classifyGround(c,b,P,say);say('Building the surface');const S=surface(c,b,G.cls);S.hg=new Float32Array(c.n);return{c,b,G,S,key:keyOf(P,'ground'),memo:{},opts:{},ms:Date.now()-t0};}
+// the ground alone: found from the shape of the scan, or 'auto' to go by the file's own class 2
+function groundOf(c,how,say){const{b,S}=session(c,{...DEFAULTS,ground:how||'filter'},say||(()=>{}));return{b,dem:S.dem};}
 const keyOf=(P,...s)=>JSON.stringify(s.flatMap(k=>PARTS[k]).concat('tol','ztol','maxShot').map(k=>P[k]));
 function once(ses,name,key,fn){const m=ses.memo[name];if(m&&m.key===key)return m.v;ses.memo[name]=null;const v=fn();ses.memo[name]={key,v};return v;}
 function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&STEPS.includes(opt.step)?opt.step:'all',P={...DEFAULTS,...opt};
@@ -768,6 +770,6 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,P.fine?P[k]:k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});
   return{features:F,contours:K,note,step:want,stats:{n:c.n,ground:S.ids.length,dens:G.dAll,gdens:S.dens,useCls:G.useCls,ms:Date.now()-t0,area:(b.x1-b.x0)*(b.y1-b.y0)},S,cls:G.cls,ses};}
-return{FINE,cover,codeVerts,thin,extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,circleLS,bounds,density,med};
+return{FINE,groundOf,cover,codeVerts,thin,extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,circleLS,bounds,density,med};
 }
 if(typeof module!=='undefined')module.exports=CSTPEngine;

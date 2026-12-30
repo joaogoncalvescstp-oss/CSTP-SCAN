@@ -15,7 +15,7 @@ $('devB').onclick=()=>{DEV.light=0;DEV.set('cstp-light',null);$('qual').value='b
 
 /* ---------- while it works ---------- */
 let job=null,after='',lock=null,tick=0;
-function begin(d){if(!['load','extract','more'].includes(d.m))return;job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
+function begin(d){if(!['load','extract','more','classify'].includes(d.m))return;job={k:d.m,t:Date.now()};DEV.set('cstp-run',{t:job.t,k:d.m});}
 function end(){job=null;DEV.set('cstp-run',null);}
 // a page that is refreshed says so and is not one that was shut down; on a phone a long wait before the refresh counts as stuck
 addEventListener('pagehide',()=>{if(job&&(DEV.kind==='pc'||Date.now()-job.t<45000))DEV.set('cstp-run',null);});
@@ -28,6 +28,6 @@ function halt(msg){if(!wk)return;const k=job&&job.k;wk.terminate();end();boot();
   if(k==='load'||!D||!files.length){keepWork=false;D=null;DEM=null;shade=null;cloudKey='';$('run').disabled=$('reload').disabled=true;busy();$('info').textContent=F.length?'Work only. Open the scan again to go on with it.':'Nothing loaded yet.';$('empty').hidden=F.length>0;auto.on=F.length>0;lists();draw();note(msg||'Stopped. Open the scan again when you are ready.',!!msg);return;}
   after=msg||(F.length?'Stopped. What was found so far is kept.':'Stopped.');keepWork={view:{...V},ground:!!DEM,hidden:[...hidden],steps};load();}
 $('stop').onclick=()=>halt();
-function noRoom(){const low=DEV.light>=2;DEV.light=Math.min(2,DEV.light+1);DEV.set('cstp-light',DEV.light);limits(true);const t=`This ${DEV.name} ran out of memory. ${low?'Draw a smaller area with the Area tool, or do this scan on a computer.':'The limits are now lower. Press Make topo to try again.'}`;if(wk)halt(t);else fail(t);}
+function noRoom(){const low=DEV.light>=2;DEV.light=Math.min(2,DEV.light+1);DEV.set('cstp-light',DEV.light);limits(true);if(ct.state.want&&!ct.state.made)ct.state.want=false;const t=`This ${DEV.name} ran out of memory. ${low?'Draw a smaller area with the Area tool, or do this scan on a computer.':'The limits are now lower. Press Make topo to try again.'}`;if(wk)halt(t);else fail(t);}
 /* files that have to be held whole */
 function tooBig(L){if(DEV.kind==='pc')return true;const f=[...L].find(f=>f.size>(/\.(las|ply)$/i.test(f.name)?4e9:DEV.kind==='phone'?250e6:600e6));return!f||confirm(`${f.name} is ${Math.round(f.size/1e6)} MB, which is a lot for a ${DEV.name}. It may run out of memory. A computer, or smaller LAZ tiles, will work better. Try anyway?`);}

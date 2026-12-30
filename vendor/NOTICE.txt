@@ -1,2 +1,7 @@
 laz-perf 0.0.7 (worker build), copyright Hobu, Inc., https://github.com/hobuinc/laz-perf
 Licensed under the Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0 - unmodified.
+
+data/classes.json, the network that names points, was trained on these labelled scans. The scans themselves are not included.
+YEG3D: A Canadian Benchmark LiDAR Dataset for Urban Infrastructure and 3D Scene Understanding, https://doi.org/10.5281/zenodo.20561546 and https://doi.org/10.1038/s41597-026-07830-y - CC BY 4.0, classes grouped.
+Santiago urban dataset SUD, https://doi.org/10.5281/zenodo.24084470 - CC BY 4.0, classes grouped.
+USGS 3D Elevation Program lidar of Saint Paul MN (2011, 2022) and Nashville TN (2022) - public domain.
