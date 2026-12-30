@@ -5,6 +5,7 @@ const flat=()=>N.corner&&N.edge?'both':N.corner?'corner':N.edge?'edge':'',want=(
 const active=()=>!!(D&&want()&&WORKS.includes(tool)&&!ex.other());
 /* lines of sight: from straight above in plan, along the view in 3D, from the scanner in a photo */
 function onMap(p){const s=sc();if(!O.on){const w=wx(...p);return{o:[w[0],w[1],1e4],d:[0,0,-1],r:REACH/s,plan:true,ground:$('gonly').checked};}
+  if(O.per){const R=ray(...p),w=hitP(...p),d=[R.d[0],R.d[1],R.d[2]/O.ve],l=hyp(...d);return{o:[R.o[0],R.o[1],O.cz+R.o[2]/O.ve],d:d.map(q=>q/l),r:REACH/R.F*cam(...w)[2]/O.s};}
   const[A,S,C,E]=trig(),m=mid(),x=(p[0]-m[0]-O.ox)/s,k=-(p[1]-m[1]-O.oy)/s,v=[S*C,-A*C,E/O.ve],l=hyp(...v),d=v.map(q=>-q/l),at=[O.cx+x*A-k*S*E,O.cy+x*S+k*A*E,O.cz+k*C/O.ve];return{o:at.map((q,i)=>q-d[i]*5e3),d,r:REACH/s};}
 const same=(a,b)=>a&&b&&a.want===b.want&&a.round===b.round&&Math.max(...a.o.map((v,i)=>Math.abs(v-b.o[i])),...a.d.map((v,i)=>1e3*Math.abs(v-b.d[i])))<1e-6;
 const ask=(L,job)=>{const id=++N.id;wait.set(id,job);send({m:'snap',id,...L});};

@@ -18,9 +18,9 @@ const upto=(t,l)=>Math.min(t.n,t.b*2**l),top=t=>Math.max(0,Math.ceil(Math.log2(t
 /* one level of one tile, packed small: 2 bytes for each of x, y, z */
 function chunk(c,S,t,l,cls){const K=c.K||c.C,from=l?upto(t,l-1):0,n=upto(t,l)-from,d={l,n,X:new Uint16Array(n),Y:new Uint16Array(n),Z:new Uint16Array(n),I:new Uint16Array(n),C:new Uint8Array(n),g:new Uint8Array(n),rgb:c.rgb?new Uint8Array(n*3):null},k=65535/S.T,q=65535/Math.max(.01,t.z1-t.z0);
   for(let i=0,p=t.o+from;i<n;i++,p++){d.X[i]=(c.x[p]-t.x0)*k;d.Y[i]=(c.y[p]-t.y0)*k;d.Z[i]=(c.z[p]-t.z0)*q;d.I[i]=c.I[p];d.C[i]=K[p];d.g[i]=cls?cls(p):0;if(d.rgb){d.rgb[i*3]=c.rgb[p*3];d.rgb[i*3+1]=c.rgb[p*3+1];d.rgb[i*3+2]=c.rgb[p*3+2];}}return d;}
-/* the level each tile should have. v: {x,y the spot looked at, range ft, s pixels per ft, seen(tile), max points}. Full detail inside the range, then less with distance. */
-function plan(S,v){const L=new Uint8Array(S.tiles.length),D=S.tiles.map(t=>Math.hypot(Math.max(t.x0-v.x,0,v.x-t.x0-S.T),Math.max(t.y0-v.y,0,v.y-t.y0-S.T))),on=S.tiles.map(t=>v.seen(t));let k=1,n=0;
-  for(let i=0;i<40;i++){n=0;S.tiles.forEach((t,j)=>{let l=0;if(on[j]&&v.max>0){const far=D[j]>v.range?(v.range/D[j])**2:1,want=Math.min(t.n,t.a*v.s*v.s*2)*far*k;l=Math.min(top(t),Math.max(0,Math.ceil(Math.log2(want/t.b)-.15)));}L[j]=l;n+=upto(t,l);});if(n<=v.max||!(v.max>0))break;k*=.7;}
+/* the level each tile should have. v: {x,y the spot looked at, range ft, s pixels per ft, seen(tile), max points, and in perspective dist(tile) in ft and grow(tile), its size against that at the spot}. Full detail inside the range, then less with distance. */
+function plan(S,v){const L=new Uint8Array(S.tiles.length),D=S.tiles.map(t=>v.dist?v.dist(t):Math.hypot(Math.max(t.x0-v.x,0,v.x-t.x0-S.T),Math.max(t.y0-v.y,0,v.y-t.y0-S.T))),on=S.tiles.map(t=>v.seen(t)),G=S.tiles.map(t=>v.grow?v.grow(t)**2:1);let k=1,n=0;
+  for(let i=0;i<40;i++){n=0;S.tiles.forEach((t,j)=>{let l=0;if(on[j]&&v.max>0){const far=D[j]>v.range?(v.range/D[j])**2:1,want=Math.min(t.n,t.a*v.s*v.s*2*G[j])*far*k;l=Math.min(top(t),Math.max(0,Math.ceil(Math.log2(want/t.b)-.15)));}L[j]=l;n+=upto(t,l);});if(n<=v.max||!(v.max>0))break;k*=.7;}
   return{L,n,D};}
 /* every k-th point, for a quick first look */
 function thin(c,k){const n=Math.ceil(c.n/k),o={...c,n};for(const q of KEYS){const a=c[q],w=o[q]=new a.constructor(n);for(let i=0;i<n;i++)w[i]=a[i*k];}if(c.rgb){o.rgb=new Uint8Array(n*3);for(let i=0;i<n;i++)for(let j=0;j<3;j++)o.rgb[i*3+j]=c.rgb[i*k*3+j];}return o;}

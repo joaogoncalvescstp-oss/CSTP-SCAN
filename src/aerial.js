@@ -33,7 +33,11 @@ async function toggle(){if(!D||A_.busy)return;if(A_.px&&$('airU').checked){$('ai
   if(!await load()){if($('airT').classList.contains('late')){note($('airT').textContent,true);tab('R');}return;}
   $('airU').checked=true;if($('color').value!=='off'){was=$('color').value;$('color').value='off';$('color').onchange();}buttons();draw();note(`${$('airT').textContent} The points are hidden so that you can see it. To lay them over it, pick a colour in the list over the drawing.`);}
 $('airB').onclick=()=>toggle().then(()=>cv.focus({preventScroll:true}));
+/* the same in perspective: each spot on the screen looks up its place on the map. Coarser while the view moves */
+let tc=null;function tilt(g,z){const q=dpr*(moving?2:1),W=Math.ceil(cv.width/q),H=Math.ceil(cv.height/q);if(!tc)tc=document.createElement('canvas');tc.width=W;tc.height=H;const x=tc.getContext('2d'),im=x.createImageData(W,H),u=new Uint32Array(im.data.buffer),k=q/dpr,R=ray(k/2,k/2),X=ray(k*1.5,k/2).d.map((v,i)=>v-R.d[i]),Y=ray(k/2,k*1.5).d.map((v,i)=>v-R.d[i]),h=(z-O.cz)*O.ve-R.o[2],n=NEAR*R.l,{w,h:mh,res,px:P}=A_;
+  for(let j=0,o=0;j<H;j++){let a=R.d[0]+Y[0]*j,b=R.d[1]+Y[1]*j,c=R.d[2]+Y[2]*j;for(let i=0;i<W;i++,o++,a+=X[0],b+=X[1],c+=X[2]){const t=h/c;if(!(t>n))continue;const e=(R.o[0]+a*t-A_.x0)/res,f=(A_.y1-R.o[1]-b*t)/res;if(e>=0&&f>=0&&e<w&&f<mh)u[o]=P[(f|0)*w+(e|0)];}}
+  x.putImageData(im,0,0);g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(tc,0,0,W*q,H*q);g.restore();}
 /* the map on the ground, below the points */
-function under(g){if(!A_.px||!$('airU').checked)return;const z=O.on?(zAt((B.x0+B.x1)/2,(B.y0+B.y1)/2)??ranges()[0]):0,W=A_.w*A_.res,H=A_.h*A_.res,o=px(A_.x0,A_.y1,z),a=px(A_.x0+W,A_.y1,z),b=px(A_.x0,A_.y1-H,z);g.save();g.setTransform(dpr*(a[0]-o[0])/A_.w,dpr*(a[1]-o[1])/A_.w,dpr*(b[0]-o[0])/A_.h,dpr*(b[1]-o[1])/A_.h,dpr*o[0],dpr*o[1]);g.drawImage(A_.cv,0,0);g.restore();}
+function under(g){if(!A_.px||!$('airU').checked)return;const z=O.on?(zAt((B.x0+B.x1)/2,(B.y0+B.y1)/2)??ranges()[0]):0;if(O.per){tilt(g,z);return;}const W=A_.w*A_.res,H=A_.h*A_.res,o=px(A_.x0,A_.y1,z),a=px(A_.x0+W,A_.y1,z),b=px(A_.x0,A_.y1-H,z);g.save();g.setTransform(dpr*(a[0]-o[0])/A_.w,dpr*(a[1]-o[1])/A_.w,dpr*(b[0]-o[0])/A_.h,dpr*(b[1]-o[1])/A_.h,dpr*o[0],dpr*o[1]);g.drawImage(A_.cv,0,0);g.restore();}
 return{state:A_,load,toggle,colour,own,under,buttons,reset(){points();A_.busy=0;Object.assign(A_,{px:null,cv:null,key:'',name:''});say('');buttons();}};
 }

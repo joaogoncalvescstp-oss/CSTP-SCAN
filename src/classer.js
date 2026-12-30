@@ -19,5 +19,6 @@ function got(m){busy();D.gen=m.gen;tilesReset();Object.assign(T,m.k);$('classB')
 function wkt(){const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy];if(!onEarth(...c))return'';const f='0.3048006096012192',d=(a,b,s)=>(Math.sign(a)*(Math.abs(a)+b/60+s/3600)).toFixed(12);
   return`COMPD_CS["Ramsey County, US survey feet",PROJCS["NAD_1983_HARN_Adj_MN_Ramsey_Feet",GEOGCS["GCS_NAD_1983_HARN_Adj_MN_Ramsey",DATUM["D_NAD_1983_HARN_Adj_MN_Ramsey",SPHEROID["S_GRS_1980_Adj_MN_Ramsey",6378418.941,298.257222100883]],PRIMEM["Greenwich",0],UNIT["Degree",0.017453292519943295]],PROJECTION["Lambert_Conformal_Conic_2SP"],PARAMETER["latitude_of_origin",${d(44,47,28)}],PARAMETER["central_meridian",${d(-93,23,0)}],PARAMETER["standard_parallel_1",${d(44,53,0)}],PARAMETER["standard_parallel_2",${d(45,8,0)}],PARAMETER["false_easting",500000],PARAMETER["false_northing",100000],UNIT["US survey foot",${f}]],VERT_CS["Height, US survey feet",VERT_DATUM["Not specified",2005],UNIT["US survey foot",${f}]]]`;}
 $('classB').onclick=()=>show(!T.on);
-return{state:T,loaded,got,go,save,box:()=>{if(T.on)box();},names:NAMES};
+// the advice lies over the drawing, so it makes room when a tool is picked. The Classes button stays marked
+return{state:T,loaded,got,go,save,box:()=>{if(T.on)box();},aside(){if(T.on&&!T.made&&T.state!=='full')show(false);},names:NAMES};
 }

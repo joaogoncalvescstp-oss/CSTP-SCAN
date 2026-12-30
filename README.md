@@ -216,6 +216,7 @@ The tool column and keys match FBK Checker.
 | P | Pan. Also hold Space, or drag the middle button |
 | Z | Zoom window |
 | O | 3D orbit on and off. Drag orbits about the spot under the pointer, Shift-drag pans, **Height** exaggerates |
+| W | Perspective on and off: 3D as the eye sees it, near things larger. **Lens** sets how wide the view is |
 | I | Measure: two points, height above ground, wall to wall, slope of a surface |
 | R | Review codes one at a time |
 | H | Photo view |
@@ -227,6 +228,10 @@ The tool column and keys match FBK Checker.
 | M | Aerial map on and off |
 | F, +, - | Fit, zoom in, zoom out. The wheel zooms at the pointer |
 | Ctrl+Z, Ctrl+Y | Undo, redo. **History** lists the steps |
+
+### Perspective
+
+**PERSP** (W) turns the 3D view into a camera view. Drag turns about the spot under the pointer, Shift-drag pans, and the wheel moves in toward the pointer. Drawing, snapping, measuring, box select, modelled parts and the aerial map work in it as in the flat 3D view. It starts with true heights; **Height** still stretches them. Sizes on the screen change with distance, so use **3D** or **2D** to compare sizes by eye. Press **3D** for the flat view again.
 
 ## Colours
 
@@ -364,6 +369,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/shapes.js 60 .02 shapes.xyz        # writes that scan, for the next one
     node test/colours.js cloud.laz outdir        # no green on the screen, in the code or in the picture
     node test/walltool.js shapes.xyz outdir      # what BLDG and ROUND show and snap to in the page
+    node test/persp.js outdir                    # perspective: places on the screen, clicks, zoom, snapping, the way back
     node test/snapui.js scene.xyz outdir         # snapping in the page: plan, 3D, photo view, dragging
     node test/outline.js scene.xyz outdir        # building outline in the page, on the same scene
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
