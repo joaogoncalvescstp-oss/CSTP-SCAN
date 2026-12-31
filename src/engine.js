@@ -576,6 +576,18 @@ function linkPoles(c,W,poles,S){const E=[];
   const order=E.slice().sort((p,q)=>Math.min(deg[p.a].length,deg[p.b].length)-Math.min(deg[q.a].length,deg[q.b].length));
   for(const e of order)if(!e.used)chains.push(go(e,deg[e.a].length<=deg[e.b].length?e.a:e.b));
   poles.forEach((p,i)=>{p.spans=deg[i].length;});return{chains,E};}
+/* Push buttons stand at signalized crossings: MnDOT's APS rules put each 1.5 to 10 ft back of the curb by its crosswalk, two
+   on a corner at least 10 ft apart and 6 ft on an island, the button at 42 in. (MnDOT APS design criteria and compliance
+   checklist), on the city's 5 ft post (plate 5301). A post that size near a traffic signal or a curb ramp is most likely one,
+   with its button on the side the scan did not see; one with no signal or ramp near is left a post unless its button shows. */
+function pedButtons(F){const sig=F.filter(f=>f.kind==='point'&&/^(UTS|UTSL)$/.test(f.code)),ramp=F.filter(f=>f.kind==='line'&&f.code==='RAMP');
+  const dR=(x,y)=>{let d=1e9;for(const f of ramp)for(const v of f.v)d=Math.min(d,Math.hypot(v.x-x,v.y-y));return d;},dS=(x,y)=>{let d=1e9;for(const f of sig)d=Math.min(d,Math.hypot(f.x-x,f.y-y));return d;};
+  const size=f=>{const h=f.info&&f.info.h,sh=f.shape||[];return h>4.1&&h<6.3&&(sh[5]>0&&sh[5]<.6||sh[1]<.36)&&(sh[2]||0)<1.3;},cand=F.filter(f=>f.kind==='point'&&(f.code==='UPED'||f.code==='TPST')&&size(f));
+  for(const f of cand){const s=dS(f.x,f.y),r=dR(f.x,f.y),base=/wide base/.test(f.why||''),mate=cand.find(g=>g!==f&&Math.hypot(g.x-f.x,g.y-f.y)>5.5&&Math.hypot(g.x-f.x,g.y-f.y)<16),near=s<80||r<15||(s<120&&mate),why=[];
+    if(s<120&&near)why.push(`a traffic signal stands ${s.toFixed(0)} ft away`);if(r<15)why.push(`a curb ramp is ${r.toFixed(0)} ft away`);if(mate)why.push(`another post like it stands ${Math.hypot(mate.x-f.x,mate.y-f.y).toFixed(0)} ft away, as two buttons on a corner or island do`);if(f.info.refl)why.push('bright bands show where the reflective sheeting goes');
+    if(f.code==='TPST'&&(near&&(base||f.info.refl||mate)||f.info.refl&&base)){f.alt=['TPST'].concat((f.alt||[]).filter(c=>c!=='UPED'&&c!=='TPST'));f.code='UPED';f.q=clamp(.38+(base?.1:0)+(mate?.08:0)+(f.info.refl?.15:0)+(s<60||r<15?.05:0),.3,.8);f.why+=`. The button does not show, but ${why.join(', ')}: most likely a push button post, check it`;}
+    else if(f.code==='UPED'&&!near&&!f.info.refl&&(f.shape&&f.shape[7]||0)<.25){f.code='TPST';f.alt=['UPED','TSGN'];f.q=Math.min(f.q,.5);f.why+='. No traffic signal or curb ramp is near, and push buttons stand at signalized crossings, so it is most likely a post';}
+    else if(f.code==='UPED'&&why.length)f.why+=`; ${why.join(', ')}`;}}
 function findTrees(c,b,S,P,W,poles,say,posts=[]){
   say('Looking for trees');const hg=S.hg,wire=new Uint8Array(c.n);for(const p of W.o)wire[p]=1;const ids=[];for(const o of posts.concat(poles.map(p=>p.is).filter(Boolean)))for(const p of o.L)wire[p]=1;     // already part of a sign, signal or pole
   for(const i of S.up)if(hg[i]>P.treeMinH*.35&&hg[i]<130&&!S.roof[i]&&!wire[i]&&!(c.labels&&c.C[i]!==68)&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i]))&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<2&&hg[i]<30&&!(c.NR&&c.NR[i]>2)))ids.push(i);if(!ids.length)return[];
@@ -817,7 +829,9 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
       why:`A guy wire runs down ${pc}, at ${g.deg.toFixed(0)}° to the ground; ${seen}% of it is in the scan, and its line meets the ground ${g.lead.toFixed(1)} ft from the pole`+(g.wires>1?`. ${g.wires} wires come to this anchor`:''),alt:['UGP','TPST','UPP']});}
   // a light on a post with no wires to it is a light standard
   for(const o of posts)if(o.code==='ULP'){o.code='ULS';o.why+=', with no overhead wires to it: a light standard';o.alt=['ULP','TPST','TFLG'];}
-  if(P.posts!==false)for(const o of posts)F.push({kind:'point',code:o.code,x:o.x,y:o.y,z:gz(o.x,o.y),grp:'pole',q:clamp(o.q,.1,.95),info:{h:o.H},why:o.why,alt:o.alt,shape:o.shape});
+  // plate 5301 puts 3 in. reflective bands just under the push button and near the top of its post: they come back bright
+  const refl=o=>{if(!c.I||!o.L||o.L.length<20||o.H>6.5)return false;const hg=S.hg,band=[],rest=[];for(const i of o.L){const h=hg[i];if(h<1.2)continue;(Math.abs(h-3.05)<.25||Math.abs(h-(o.H-.3))<.3?band:rest).push(c.I[i]);}return band.length>=3&&rest.length>=6&&quant(band,.75)>1.8*med(rest);};
+  if(P.posts!==false)for(const o of posts)F.push({kind:'point',code:o.code,x:o.x,y:o.y,z:gz(o.x,o.y),grp:'pole',q:clamp(o.q,.1,.95),info:{h:o.H,refl:refl(o)},why:o.why,alt:o.alt,shape:o.shape});
   // signals stand at intersections, two to four together: a light with a long arm near a signal is most likely one too
   {const sig=F.filter(f=>f.grp==='pole'&&/^UTSL?$/.test(f.code));if(sig.length)for(const f of F){if(f.grp!=='pole'||!/^(ULP|ULS)$/.test(f.code))continue;const m=/An arm ([\d.]+) ft/.exec(f.why||'');if(!m||+m[1]<12)continue;const o=sig.find(g=>g!==f&&Math.hypot(g.x-f.x,g.y-f.y)<160);
     if(o){f.alt=[f.code].concat((f.alt||[]).filter(c=>c!=='UTS'));f.code='UTS';f.q=clamp(f.q*.85,.3,.8);f.why+=`. A traffic signal stands ${Math.hypot(o.x-f.x,o.y-f.y).toFixed(0)} ft away, so this is most likely a signal too: check it`;}}}
@@ -828,6 +842,7 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
     S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}
+  pedButtons(F);
   if(P.castings!==false&&go('surface'))F=F.concat(castings(c,b,S,ses,kb,F,by,say,note));S.P=P;
   let K=[];if(go('slopes')){say('Placing ground shots');F=F.concat(groundShots(c,b,S,P,F));if(want==='all'||want==='slopes'){say('Drawing contours');K=contours(b,S,P);}}
   if(P.best)crossCheck(c,S,P,F,say);

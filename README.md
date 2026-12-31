@@ -266,6 +266,14 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 
 A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
+## What to drop: the confidence bar
+
+After Make topo a bar sits across the top of the map: **Drop under** with a slider, − and + buttons, the cut-off in per cent, and how many items (and points) are kept and dropped. Moving it changes the drawing at once, with no new Make topo. Dropped items are drawn dashed and faded, are not exported, and **Hide dropped** takes them off the map. ✕ closes the bar; **Show the confidence bar on the map** in the right panel brings it back. The default is 30%. An item you added or changed by hand is never dropped.
+
+## Push buttons
+
+A push button post (UPED) is found by its shape, built to city plate 5301: a 4 in. post about 5 ft tall on a square pedestal base, the button unit at 42 in. When the button is on the side the scanner did not see, the post still counts as one if a traffic signal stands near (within 80 ft, or 120 ft when a second post like it stands 6 to 15 ft away), a curb ramp is within 15 ft, or the reflective bands the plate puts under the button and near the top come back bright. That follows MnDOT's APS rules: a button 1.5 to 10 ft back of the curb beside its crosswalk, two on a corner at least 10 ft apart, 6 ft on an island or median (MnDOT APS compliance checklist guidance and ADA design criteria). A post that size with no signal or ramp near stays TPST unless its button shows.
+
 ## Guy wires, poles and the pole report
 
 **Trees, poles and wires** also looks for guy wires. A scan often holds only pieces of a guy, so a line is fitted through the pieces there are, allowed to droop a little, and carried on up to the pole and down to the ground. A **UGW** point goes where it meets the ground, and the CSV writes it the way FBK Checker's UGW→CPN does: `UGW 179.61 CPN1012`, the rotation (west 0, south 90, east 180, north 270) and the point number of its pole, so Civil 3D turns the symbol and draws the line to the pole. Two wires to one anchor make one point.
@@ -490,6 +498,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/make_guys.js dir [n] [seed]        # the guy wire training set: made-up streets with poles, guys, guy poles, lights, walls
     node test/guys.js [n] [seed]                 # guy wires, guy poles, pole codes and lean on them; seeds from 101 were not tuned on
     node test/plates.js                          # lights, signals, button posts and cabinets at the sizes on the Saint Paul standard plates
+    node test/peds.js                            # push buttons at signalized corners and islands (plate 5301, MnDOT APS placement); look-alikes away from signals
     node test/castings.js                        # manhole covers and drain grates in a made street
     node test/make_street.js street.ply 7 17 glass  # a made-up city street in the Toronto-3D layout: seed, turn, shop fronts
     MAX=95000 node test/walls.js street.ply [nolabel]  # walls are drawn, also when thinned, and none becomes a tree or pole

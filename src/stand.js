@@ -25,7 +25,7 @@ function measure(c,hg,L,x0,y0){const n=L.length,h=new Float32Array(n),dx=new Flo
   // the top of a post against its middle: a lantern is wider, a flag pole is not
   {const a=w.slice(-3).filter(v=>v>0),b=w.slice(Math.floor(nb*.4),Math.ceil(nb*.72)).filter(v=>v>0);m.head=a.length?Math.max(...a):0;m.mid=b.length?med(b):m.stem;}
   // a push button post: a wide foot, a thin shaft, and the button box from 3 to 4 1/2 ft up on one side
-  if(m.h>4.1&&m.h<6.2){const c0=pick(i=>h[i]>=1.3&&h[i]<2.9),X=c0.length?med(c0.map(i=>dx[i])):0,Y=c0.length?med(c0.map(i=>dy[i])):0,q=(a,b)=>{const o=pick(i=>h[i]>=a&&h[i]<b);return o.length>3?quant(o.map(i=>hyp(dx[i]-X,dy[i]-Y)),.9):0;};m.foot=q(.35,.85);m.shaft=q(1.3,2.9);const o=pick(i=>h[i]>=3.2&&h[i]<4.4),e=o.filter(i=>hyp(dx[i]-X,dy[i]-Y)>m.shaft+.05).length;m.button=e>3?e/o.length:0;}
+  if(m.h>4.1&&m.h<6.2){const c0=pick(i=>h[i]>=1.3&&h[i]<2.9),X=c0.length?med(c0.map(i=>dx[i])):0,Y=c0.length?med(c0.map(i=>dy[i])):0,q=(a,b)=>{const o=pick(i=>h[i]>=a&&h[i]<b);return o.length>3?quant(o.map(i=>hyp(dx[i]-X,dy[i]-Y)),.9):0;};m.foot=q(.35,.85);m.foot2=q(.62,.85);m.shaft=q(1.3,2.9);const o=pick(i=>h[i]>=3.2&&h[i]<4.4),e=o.filter(i=>hyp(dx[i]-X,dy[i]-Y)>m.shaft+.05).length;m.button=e>3?e/o.length:0;}
   // a cabinet: upright sides at right angles, the same from bottom to top
   if(m.h>2.9&&m.h<6.6&&m.reach>.75&&m.reach<2.4)m.box=cabinet(dx,dy,h,m.h);
   return m;}
@@ -50,7 +50,12 @@ function name(m){const ft=v=>v.toFixed(v<10?1:0)+' ft',r=(code,q,why)=>({code,q,
   if(m.reach>3.2)return null;
   if(m.bulge&&m.bulgeAt>6){if(m.h<18&&m.bulgeZ>2.5)return r('UTS',.6,'A tall box beside or on a post, '+ft(m.bulgeZ)+' high');if(m.h<12.5&&m.bulgeZ>.8&&m.h-m.bulgeAt<3)return r('USLPD',.45,'A small box near the top of a post '+ft(m.h)+' tall');if(m.h>=10)return r('ULP',.6,'A lamp at the top of a pole '+ft(m.h)+' tall');}
   if(m.h>10&&m.h<21&&m.reach<1.8&&m.head>.42&&m.head>1.6*m.mid&&m.mid<.5)return r('ULP',.7,'A lantern or globe on a post '+ft(m.h)+' tall');
-  if(m.reach<1.1&&m.thick<1.1){if(m.h<14&&m.stem>.45)return null;if(m.h<14)return r('TPST',.6,'A plain post '+ft(m.h)+' tall');if(m.h>18&&m.stem<.5)return r('TFLG',.45,'A bare thin pole '+ft(m.h)+' tall: no arm, lamp or wires');return r('ULP',.4,'A bare pole '+ft(m.h)+' tall');}
+  if(m.reach<1.1&&m.thick<1.1){
+    // seen from one side, a thin post's middle is guessed short of its axis and it reads wider than it is: how wide it is across tells
+    const thin=m.wide>0&&m.wide<.6&&m.thick<.4;if(m.h<14&&m.stem>.45&&!thin)return null;
+    // plate 5301: a 4 in. post about 5 ft tall on a square pedestal base. With the button on the far side it reads as a post
+    if(m.h>4.1&&m.h<6.3&&(thin||m.shaft<.36)&&m.foot>Math.max(.45,m.shaft+.2)&&m.foot2>Math.max(.4,m.shaft+.15))return r('TPST',.6,'A plain post '+ft(m.h)+' tall on a wide base, the size of the city push button post (plate 5301)');
+    if(m.h<14)return r('TPST',.6,'A plain post '+ft(m.h)+' tall');if(m.h>18&&m.stem<.5)return r('TFLG',.45,'A bare thin pole '+ft(m.h)+' tall: no arm, lamp or wires');return r('ULP',.4,'A bare pole '+ft(m.h)+' tall');}
   return null;}
 function find(c,b,S,W,say){if(S.dens<4)return[];say('Looking at the shape of what sticks up');const hg=S.hg,wire=new Uint8Array(c.n),ids=[];for(const p of W.o)wire[p]=1;for(const i of S.up)if(hg[i]>.35&&hg[i]<110&&!S.roof[i]&&!(S.lab&&S.lab(i))&&!(S.bldg&&S.bldg(c.x[i],c.y[i],hg[i])===1)&&!(S.nb&&S.nb.at(c.x[i],c.y[i])<1.2))ids.push(i);if(ids.length<30)return[];
   // feet: small patches with points one above another in the first three feet
@@ -65,7 +70,7 @@ function find(c,b,S,W,say){if(S.dens<4)return[];say('Looking at the shape of wha
     let L,big,far;for(const cut of[false,true]){mark++;L=[];big=far=false;const q=[];near.each(x,y,1.3,p=>{if(hg[p]<3&&seen[p]!==mark){seen[p]=mark;q.push(p);}});while(q.length){const p=q.pop();L.push(p);if(L.length>60000){big=true;break;}near.each(c.x[p],c.y[p],V*1.45,k=>{if(seen[k]===mark||cut&&wire[k]||Math.abs(hg[k]-hg[p])>V*1.7)return;if(hyp(c.x[k]-x,c.y[k]-y)>46){far=true;return;}seen[k]=mark;q.push(k);});}if(!far)break;}
     if(big||L.length<18)continue;const s=measure(c,hg,L,x,y);if(s.h>8&&s.cover<.6||s.h<=8&&s.cover<.75)continue;if(S.part&&s.h>5&&S.part(x,y))continue;const r=name(s);if(!r)continue;if(r.code==='TREE')continue;
     // too few points to trust a shape
-    const q0=r.q*Math.min(1,.55+L.length/260);out.push({x,y,H:s.h,L,code:r.code,q:q0,why:r.why,alt:ALT[r.code].split(' '),shape:[s.h,s.stem,Math.min(s.reach,30),s.thick,s.arm,s.wide,s.heads].map(v=>+v.toFixed(2))});}
+    const q0=r.q*Math.min(1,.55+L.length/260);out.push({x,y,H:s.h,L,code:r.code,q:q0,why:r.why,alt:ALT[r.code].split(' '),shape:[s.h,s.stem,Math.min(s.reach,30),s.thick,s.arm,s.wide,s.heads,s.button||0,s.foot||0,s.shaft||0,s.foot2||0].map(v=>+v.toFixed(2))});}
   return out;}
 return{find,ALT};
 }
