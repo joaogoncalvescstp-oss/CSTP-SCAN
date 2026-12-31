@@ -806,6 +806,9 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   // a light on a post with no wires to it is a light standard
   for(const o of posts)if(o.code==='ULP'){o.code='ULS';o.why+=', with no overhead wires to it: a light standard';o.alt=['ULP','TPST','TFLG'];}
   if(P.posts!==false)for(const o of posts)F.push({kind:'point',code:o.code,x:o.x,y:o.y,z:gz(o.x,o.y),grp:'pole',q:clamp(o.q,.1,.95),info:{h:o.H},why:o.why,alt:o.alt,shape:o.shape});
+  // signals stand at intersections, two to four together: a light with a long arm near a signal is most likely one too
+  {const sig=F.filter(f=>f.grp==='pole'&&/^UTSL?$/.test(f.code));if(sig.length)for(const f of F){if(f.grp!=='pole'||!/^(ULP|ULS)$/.test(f.code))continue;const m=/An arm ([\d.]+) ft/.exec(f.why||'');if(!m||+m[1]<12)continue;const o=sig.find(g=>g!==f&&Math.hypot(g.x-f.x,g.y-f.y)<160);
+    if(o){f.alt=[f.code].concat((f.alt||[]).filter(c=>c!=='UTS'));f.code='UTS';f.q=clamp(f.q*.85,.3,.8);f.why+=`. A traffic signal stands ${Math.hypot(o.x-f.x,o.y-f.y).toFixed(0)} ft away, so this is most likely a signal too: check it`;}}}
   if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
   if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts.concat(GY.guys.concat(GY.upper||[]).map(g=>({L:g.pts}))))))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
