@@ -72,5 +72,5 @@ function own(s,f,p){const e=f.mem,m=md.mesh(p),go_=o=>{sel=o;multi.clear();inspe
   s.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>go_(all[+b.dataset.o][0]));$('waD').onclick=()=>fresh(p,'door');$('waW').onclick=()=>fresh(p,'window');$('waC').onclick=()=>out(table(G),base()+'_openings.csv','text/csv');
   // the mitred corners keep their shape: every inside corner moves out in proportion
   $('waT').onchange=ev=>{const t=+ev.target.value;if(!(t>0)){inspect();return;}snap('Changed the wall thickness');for(const q of G){const d=Math.abs(frame(q).d);if(d<1e-6)continue;q.sec[1].v.forEach((v,i)=>{const a=q.sec[0].v[i];v.x=a.x+(v.x-a.x)*t/d;v.y=a.y+(v.y-a.y)*t/d;});for(const f of q.all){f.mem.thick=t;f.mem.from='typed';}}W_.sum='';changed();inspect();};}
-return{state:W_,find,got,mesh,ask,own,pulled,size,table,cut,sides,called};
+return{fits,state:W_,find,got,mesh,ask,own,pulled,size,table,cut,sides,called};
 }

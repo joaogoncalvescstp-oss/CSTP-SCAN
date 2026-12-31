@@ -2,6 +2,19 @@
 
 Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer. Only two things use the internet, and only when you ask for them: the **Aerial map** and **Street View**.
 
+## Four modes
+
+The tabs under the title are the four ways of working. Each shows only its own tools, on the left, with what each one does and its key. The line beside the tabs says where the work stands and what comes next.
+
+- **Process** (1): open a scan, classify it, set an area, **Make topo**.
+- **Review** (2): go through the codes, look at photos and Street View, measure, save an object for training.
+- **Draft 2D** (3): building outlines, curbs, lines and points on the plan.
+- **Draft 3D** (4): building masses, walls with openings, beams and columns.
+
+A shortcut works from any mode and goes to the mode that has the tool. Turning the view to 3D while drafting goes to Draft 3D, and back. **Building mass** and **Walls and openings** ask for the building: click it, or draw its outline first and they go on from there. On a phone the tabs are at the bottom and the list of tools is under **Tools**.
+
+**Settings**, at the foot of the left side, holds the viewing range, colours, units, aerial map, export options and the work file. `index.html?tools=all` opens the page the old way, with every tool at once.
+
 ## On a phone or tablet
 
 The page finds out what it runs on. A phone works on 1.5 million points at a time (a tablet 3, a computer 12) and reads the file again, piece by piece, only near curbs, poles and signs. So Best quality still measures those on every point, or as many as fit.
@@ -463,6 +476,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/extras.js shapes.xyz outdir        # measuring, boxes and slices, history, legend, snapped exports
     node test/laz.js outdir                      # LAZ files the app writes: read back point for point
     python3 test/check_laz.py outdir             # the same with another LAZ reader; needs laspy, lazrs
+    node test/modes.js dir/doors.xyz outdir      # the four modes: tools, shortcuts, next steps, mass and walls, phone; doors.xyz from doors.js. The other page tests use ?tools=all
     node test/object.js shapes.xyz outdir        # Save object in the page: plan, 3D, thinned scan, phone
     python3 test/check_object.py outdir          # the files it saved, read by other programs; needs laspy, lazrs
     node test/member.js 60 .02                   # beams and columns of known size: points per sq ft, noise in ft

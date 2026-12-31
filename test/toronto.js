@@ -4,7 +4,7 @@ await cx.route(/^https?:/,r=>{const u=r.request().url();asked.push(u);if(/google
 // where PROJ puts UTM 17N 627285, 4841948
 const PR=[43.719641,-79.419824];
 const E0=627285,N0=4841948,L=[];for(let i=0;i<60000;i++){const x=(i*.6180339887%1)*60,y=(i*.7548776662%1)*50;L.push(`${(E0+x).toFixed(3)} ${(N0+y).toFixed(3)} ${(160+.01*x).toFixed(3)} 100 150 60 40`);}fs.writeFileSync(dir+'/toronto.xyz',L.join('\n'));
-await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.setInputFiles('#file',own||dir+'/toronto.xyz');await p.waitForFunction(()=>!document.getElementById('run').disabled&&document.getElementById('busy').hidden,null,{timeout:own?400000:60000});await W(500);
+await p.goto('file://'+path.resolve(__dirname,'../index.html')+'?tools=all');await p.setInputFiles('#file',own||dir+'/toronto.xyz');await p.waitForFunction(()=>!document.getElementById('run').disabled&&document.getElementById('busy').hidden,null,{timeout:own?400000:60000});await W(500);
 ck('taken as UTM 17N',/zone 17N/.test(await p.innerText('#info')),(await p.innerText('#info')).replace(/\n/g,' | '));ck('and said so',/in Toronto/.test(await p.innerText('#msg')));
 const box=await p.locator('#v').boundingBox(),click=async(x,y)=>{await p.mouse.click(box.x+x,box.y+y);await W(400);};await p.keyboard.press('g');await click(500,450);await click(700,450);const g=asked.find(u=>/google/.test(u)),[la,lo]=new URL(g).searchParams.get('viewpoint').split(',').map(Number);
 ck('Street View opens in Toronto',Math.abs(la-PR[0])<(own?.02:.002)&&Math.abs(lo-PR[1])<(own?.02:.002),g);await p.keyboard.press('Escape');

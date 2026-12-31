@@ -140,7 +140,7 @@ function wx(a,b){if(!O.on)return[(a-V.x)/V.s,-(b-V.y)/V.s];if(O.per){const p=hit
 const sc=()=>O.on?O.s:V.s;
 function pivot(p,to){const w=to||wx(...p),z=to&&to[2]!=null?to[2]:zAt(w[0],w[1]);if(z==null&&!to)return;const m=mid(),q=px(w[0],w[1],z==null?O.cz:z);if(q[2])return;if(O.per)O.s*=foc()/cam(w[0],w[1],z==null?O.cz:z)[2];O.cx=w[0];O.cy=w[1];if(z!=null)O.cz=z;O.ox=q[0]-m[0];O.oy=q[1]-m[1];}
 function view3(on){if(on===O.on)return;const m=mid();if(!on&&O.per)persp(false);if(on){const w=wx(...m),r=ranges();O.on=true;O.cx=w[0];O.cy=w[1];const z=zAt(...w);O.cz=z!=null?z:r[0];O.s=V.s;O.ox=O.oy=0;}else{const w=wx(...m);O.on=false;V.s=O.s;V.x=m[0]-w[0]*V.s;V.y=m[1]+w[1]*V.s;}
-  $('v2').setAttribute('aria-pressed',!on);$('v3').setAttribute('aria-pressed',on&&!O.per);$('vexl').hidden=!on;cloudKey='';draw();}
+  $('v2').setAttribute('aria-pressed',!on);$('v3').setAttribute('aria-pressed',on&&!O.per);$('vexl').hidden=!on;cloudKey='';mo.viewed();draw();}
 $('v2').onclick=()=>view3(false);$('v3').onclick=()=>{persp(false);view3(true);};$('v4').onclick=()=>persp(!O.per);$('fov').oninput=e=>{hold(mid());O.fov=+e.target.value;$('fovv').textContent=O.fov;draw();};$('vex').oninput=e=>{O.ve=+e.target.value;$('vexv').textContent=O.ve;draw();};
 /* perspective on and off. It starts with true heights, since stretched ones look wrong in it, and gives the old stretch back after */
 let flatVe=3;function persp(on){if(on===O.per)return;const first=on&&!O.on;if(first){const z=DEM?null:deep(...mid());view3(true);O.el=.5;if(z!==null)O.cz=z;}else O.per?hold(mid()):pivot(mid());sn.clear();if(on){flatVe=O.ve;O.ve=1;}else O.ve=flatVe;O.per=on;$('vex').value=O.ve;$('vexv').textContent=O.ve;$('v4').setAttribute('aria-pressed',on);$('v3').setAttribute('aria-pressed',O.on&&!on);$('fovl').hidden=!on;cloudKey='';hintUp();draw();}
@@ -240,9 +240,9 @@ function zoom(m,k){sn.clear();lp.hide();if(O.per)hold(m);const s=sc();k=Math.max
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(at(e),Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));},{passive:false});
 $('zin').onclick=()=>zoom(mid(),1.25);$('zout').onclick=()=>zoom(mid(),1/1.25);
 function click(p,add){const w=wx(...p);if(pho.tap(p,w))return;if(tool==='sel'){const f=pick(...p);if(add){if(sel){multi.add(sel);sel=null;}if(f)multi.has(f)?multi.delete(f):multi.add(f);if(multi.size===1){sel=[...multi][0];multi.clear();}}else{multi.clear();sel=f;}inspect();draw();return;}if(!D&&!(tool==='inv'&&F.length)||tool==='pan'||tool==='win'||tool==='box')return;
-  if(tool==='object'){ob.click(p,w);return;}if(tool==='wall'){ol.click(sn.onMap(p));return;}if(tool==='member'){md.click(sn.onMap(p));return;}if(ex.other()){ex.measure(sn.onMap(p));return;}if(!pho.state.on&&sn.click(sn.onMap(p),add))return;place(w[0],w[1],null,p);}
+  if(tool==='mass'||tool==='walls'){mo.click(p,w);return;}if(tool==='object'){ob.click(p,w);return;}if(tool==='wall'){ol.click(sn.onMap(p));return;}if(tool==='member'){md.click(sn.onMap(p));return;}if(ex.other()){ex.measure(sn.onMap(p));return;}if(!pho.state.on&&sn.click(sn.onMap(p),add))return;place(w[0],w[1],null,p);}
 /* puts a click to work: p is where on the map, or none when it came from the photo view with its own elevation */
-function place(X0,Y0,Z0,p){const w=[X0,Y0];if(tool==='box'||tool==='object')return;if(tool==='trace'){traceClick(w);return;}if(tool==='cut'){ex.cut(w);return;}if(tool==='street'){st.click(...w);return;}if(tool==='inv'&&draft&&draft.v.length>1)draft=null;
+function place(X0,Y0,Z0,p){const w=[X0,Y0];if(['box','object','mass','walls'].includes(tool))return;if(tool==='trace'){traceClick(w);return;}if(tool==='cut'){ex.cut(w);return;}if(tool==='street'){st.click(...w);return;}if(tool==='inv'&&draft&&draft.v.length>1)draft=null;
   if(tool==='pt'){const c=codeIn('P');if(!c)return;const z=Z0??zAt(...w);snap('Added '+c);F.push(sel={kind:'point',code:c,x:w[0],y:w[1],z:z==null?0:z,on:true,q:1,manual:true,id:nid++,info:{},grp:'manual'});changed();inspect();return;}
   if(!draft)draft={v:[],bc:false};const n=draft.v.length;
   // a click on an existing shot takes its exact position
@@ -262,15 +262,15 @@ addEventListener('keydown',e=>{const box=e.target.type==='checkbox'||e.target.ty
   else if(k===' '&&!btn&&!box){e.preventDefault();if(!mods.space){mods.space=true;curs();}}
   else if(k==='c'&&draft&&tool==='line')curve();else if(k==='f')fit();else if(k==='r'){pho.state.on&&pho.close();rev.open();}else if(k==='h')pho.open();else if(k==='o')view3(!O.on);else if(k==='w')persp(!O.per);else if(k==='m')air.toggle();else if(k==='+'||k==='=')zoom(mid(),1.25);else if(k==='-')zoom(mid(),1/1.25);
   else if(k==='q'){$('snapB').click();}else if(k==='k'||k==='e'||k==='u')sn.toggle(k==='k'?'corner':k==='e'?'edge':'round');
-  else if(KEYS[k])$$tool(KEYS[k]);});
+  else if(mo.key(k));else if(KEYS[k])$$tool(KEYS[k]);});
 addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEventListener('blur',()=>{mods.space=false;});
 
 /* is this spot a real place? True in the county, and elsewhere when the coordinate system is known and not guessed */
 let placed=false;const inCounty=(E,N)=>E>380000&&E<720000&&N>60000&&N<300000,onEarth=(E,N)=>placed||inCounty(E,N);
 /* ---------- drawing tools ---------- */
 const lastCode={L:'RWLK',P:'MISC'};
-function setTool(t){tool=t;if(t!=='sel')ct.aside();draft=null;ex.clearM();sn.reset();ol.reset();md.reset();st.reset();ob.reset();tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
-function $$tool(t){if(t==='member'&&!D){note('Open the scan first. A beam or column is fitted to its points.',true);tab('R');return;}if(t==='box'&&!D){note('Open the scan first. A box shows only part of it.',true);tab('R');return;}if(t==='object'&&!D){note('Open the scan first. The object is cut out of it.',true);tab('R');return;}if(t==='street'&&!st.ok()){note(D?st.FAR:'Open the scan first. Street View opens at a spot in it.',true);tab('R');return;}if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM&&!sn.want())note('Run Make topo first. New lines take their elevation from the ground it finds.');setTool(t);}
+function setTool(t){tool=t;mo.state.want=null;if(t!=='sel')ct.aside();draft=null;ex.clearM();sn.reset();ol.reset();md.reset();st.reset();ob.reset();tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
+function $$tool(t){if(t==='member'&&!D){note('Open the scan first. A beam or column is fitted to its points.',true);tab('R');return;}if(t==='box'&&!D){note('Open the scan first. A box shows only part of it.',true);tab('R');return;}if(t==='object'&&!D){note('Open the scan first. The object is cut out of it.',true);tab('R');return;}if(t==='street'&&!st.ok()){note(D?st.FAR:'Open the scan first. Street View opens at a spot in it.',true);tab('R');return;}if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM&&!sn.want())note('Run Make topo first. New lines take their elevation from the ground it finds.');if(t==='mass'||t==='walls'){if(!D&&!F.length){note('Open the scan first.',true);tab('R');return;}mo.need(t);mo.part(t);return;}mo.need(t);setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{$$tool(b.dataset.tool);cv.focus();});
 const cancel=()=>setTool('sel');
 function codeIn(k){const v=($('hc')||{value:lastCode[k]}).value.trim().toUpperCase(),c=STD.codes[v];if(!c||(k==='L')!==!!c.l){note(`${v||'That'} is not a St Paul ${k==='L'?'line':'point'} code.`,true);tab('R');return null;}lastCode[k]=v;note('');return v;}
@@ -293,12 +293,13 @@ function findMore(h){setTool('sel');busy('Looking for more curbs like this');
   if(h<num('t_edgeH',.45))$('t_edgeH').value=Math.max(.05,h).toFixed(2);if(.65*h<num('t_curbMin',.22))$('t_curbMin').value=Math.max(.06,.65*h).toFixed(2);send({m:'more',h});}
 function retrace(f){const g=F.find(q=>q.pair===f.pair&&['RCFL','TBW'].includes(q.code))||f;setTool('trace');let l=null;const V=g.v.filter((v,i)=>{if(!i||i===g.v.length-1||hyp(v.x-l.x,v.y-l.y)>20){l=v;return true;}return false;});draft={v:V.map(v=>({x:v.x,y:v.y,z:v.z,t:[]}))};tr.past=false;tr.again=true;tr.swap=f.pair||null;sel=null;inspect();traceGo();}
 
-const hintUp=()=>{hintBar();sn.bar();};
+const hintUp=()=>{hintBar();sn.bar();mo.up();};
 function hintBar(){const h=$('hint');h.hidden=tool==='sel';if(tool==='sel')return;
   if(tool==='pan'||tool==='win'){h.innerHTML=`<span>${tool==='win'?'Drag a box to zoom to it.':O.on?'Drag to pan. Shift-drag orbits.':'Drag to pan.'}</span><button id="hx">Done</button>`;$('hx').onclick=cancel;return;}
   if(tool==='wall'){ol.bar(h);return;}
   if(tool==='member'){md.bar(h);return;}
   if(tool==='object'){ob.bar(h);return;}
+  if(tool==='mass'||tool==='walls'){mo.bar(h);return;}
   if(tool==='street'){st.bar(h);return;}
   if(tool==='box'){h.innerHTML='<span>Drag a box round the part to show. Shift-drag pans.</span><button id="hx">Cancel</button>';$('hx').onclick=cancel;return;}
   if(tool==='cut'){h.innerHTML=`<span>${draft?'Click the other end of the line.':'Click one end of the line to cut along, such as the foot of a wall.'}</span><button id="hx">Cancel</button>`;$('hx').onclick=cancel;return;}
@@ -328,7 +329,7 @@ let weakI=0;$('weak').onclick=()=>{const L=F.filter(f=>f.on&&!f.manual&&!f.force
 // things that disagree with each other, one entry for each curb or item
 const checks=()=>{const s=new Set();return F.filter(f=>{if(!f.check||f.manual)return false;const k=f.pair||f;if(s.has(k))return false;s.add(k);return true;});};let checkI=0;
 $('check').onclick=()=>{const L=checks();if(!L.length)return;const at=sel?L.findIndex(f=>f===sel||f.pair&&f.pair===sel.pair):-1;sel=L[at>=0?(at+1)%L.length:checkI++%L.length];multi.clear();goTo(sel.kind==='line'?sel.v[sel.v.length>>1]:sel);inspect();draw();};
-function lists(){md.sync();rev.refresh();kp.box();ex.history();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+function lists(){mo.up();md.sync();rev.refresh();kp.box();ex.history();{const n=checks().length;$('check').hidden=!n;$('check').textContent=`Check ${n} item${n===1?'':'s'} that disagree`;}const n={};for(const f of F){const e=n[f.code]||(n[f.code]=[0,0,f]);e[0]++;if(f.on)e[1]++;}const ks=Object.keys(n).sort();$('qbox').hidden=!F.length;for(const i of['xcsv','xdxf','xmore','save'])$(i).disabled=!F.length;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   if(!ks.length&&!K.length){$('lays').textContent='Layers show here after Make topo.';return;}
   const row=(k,c,t,l,m)=>`<label class="lay"><input type="checkbox" data-l="${k}" ${hidden.has(k)?'':'checked'}><i style="background:${c}"></i><div><b>${t}</b><span>${l}</span></div><em>${m}</em></label>`;
   $('lays').className='';$('lays').innerHTML=ks.map(k=>row(k,colorOf(n[k][2]),`${k} · ${esc((STD.codes[k]||{n:k}).n)}`,X.layerOf(n[k][2]),n[k][1]===n[k][0]?n[k][0]:n[k][1]+' of '+n[k][0])).join('')+(K.length?row('contour','#d98e5a','Contours','C-SURF-EG-MAJR, C-SURF-EG-MINR',K.length):'')+'<p class="mut" style="margin-top:6px">Unticked layers are hidden and left out of the export.</p>';
@@ -368,6 +369,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@KEEP@@*/
 /*@@EXTRAS@@*/
 /*@@OBJECT@@*/
+/*@@MODES@@*/
 /*@@LOOK@@*/
 /*@@AERIAL@@*/
 /*@@STREET@@*/
@@ -377,7 +379,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@LOOKS@@*/
 /*@@WALLS@@*/
 /*@@DEVICE@@*/
-const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),look=pointLook(),wl=wallTool(),ob=objectTool();
+const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),look=pointLook(),wl=wallTool(),ob=objectTool(),mo=modeTool();
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting
@@ -403,5 +405,5 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();limits();ex.start();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;},get snap(){return sn;},get loupe(){return lp;},get points(){return look;},get walls(){return wl;},get object(){return ob;},pick(f){sel=f;multi.clear();inspect();draw();},get outline(){return ol;},get gone(){return gone;},get keep(){return kp;},get extras(){return ex;},get look(){return lk;},get aerial(){return air;},get street(){return st;},get model(){return md;},get classes(){return ct;},get steps_(){return{undo:undo.map(u=>u.label),redo:redo.map(u=>u.label)};}};
+mo.set('proc');boot();limits();ex.start();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;},get snap(){return sn;},get loupe(){return lp;},get points(){return look;},get walls(){return wl;},get object(){return ob;},get modes(){return mo;},pick(f){sel=f;multi.clear();inspect();draw();},get outline(){return ol;},get gone(){return gone;},get keep(){return kp;},get extras(){return ex;},get look(){return lk;},get aerial(){return air;},get street(){return st;},get model(){return md;},get classes(){return ct;},get steps_(){return{undo:undo.map(u=>u.label),redo:redo.map(u=>u.label)};}};
 })();

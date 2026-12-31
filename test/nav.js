@@ -1,7 +1,7 @@
 // node test/nav.js cloud.laz outdir  - navigation and the curb tool, in the real page
 const{chromium}=require('playwright'),path=require('path');(async()=>{const b=await chromium.launch(),dir=process.argv[3],p=await b.newPage({viewport:{width:1440,height:900}});let bad=0;const er=[],ck=(n,ok,t)=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+'  '+(t??''));};p.on('pageerror',e=>er.push(String(e)));p.on('console',m=>m.type()==='error'&&er.push(m.text()));
 const J=f=>p.evaluate(f),view=()=>J(()=>({...CSTP.view,on:CSTP.orbit.on,az:CSTP.orbit.az,el:CSTP.orbit.el,ox:CSTP.orbit.ox,os:CSTP.orbit.s}));
-await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.setInputFiles('#file',process.argv[2]);await p.waitForFunction(()=>!document.getElementById('run').disabled,null,{timeout:60000});await p.keyboard.press('t');ck('curb tool asks for the ground first',/Make topo first/.test(await p.innerText('#msg')));
+await p.goto('file://'+path.resolve(__dirname,'../index.html')+'?tools=all');await p.setInputFiles('#file',process.argv[2]);await p.waitForFunction(()=>!document.getElementById('run').disabled,null,{timeout:60000});await p.keyboard.press('t');ck('curb tool asks for the ground first',/Make topo first/.test(await p.innerText('#msg')));
 await p.click('#run');await p.waitForFunction(()=>CSTP.features.length>0,null,{timeout:90000});await p.waitForTimeout(400);
 const bx=await p.locator('#v').boundingBox(),C=[bx.x+bx.width/2,bx.y+bx.height/2],drag=async(a,c,o={})=>{await p.mouse.move(...a);await p.mouse.down(o);await p.mouse.move((a[0]+c[0])/2,(a[1]+c[1])/2,{steps:4});await p.mouse.move(...c,{steps:4});await p.mouse.up(o);await p.waitForTimeout(200);};
 // ---- plan navigation

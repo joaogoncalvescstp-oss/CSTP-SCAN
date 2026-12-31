@@ -11,8 +11,8 @@ const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find
 function queue(first){const w=$('rvw').value,out=$('rvo').checked,again=$('rva').checked;const L=F.filter(f=>sort[w](f)&&(!f.manual||f===first)&&(f.on||out)&&(!f.ok||again)&&!hidden.has(f.code));
   // least certain first; the curb lines that share one face are reviewed once each
   L.sort((a,b)=>(a===first?-1:b===first?1:0)||!!b.check-!!a.check||a.q-b.q);R.q=L.map(f=>f.id);R.i=0;R.done=0;show();}
-function open(){if(!F.length)return;if(pho.state.on)pho.close();const s=sel;if(s)$('rvw').value=s.code==='TGS'?'tgs':s.kind==='line'?'lines':'pts';cancel();R.on=true;$('rev').hidden=false;$('review').setAttribute('aria-pressed',true);if(s){if(!s.on)$('rvo').checked=true;if(s.ok)$('rva').checked=true;}tab('');queue(s);$('rev').focus({preventScroll:true});}
-function close(){R.on=false;lk.clear();$('rev').hidden=true;$('review').setAttribute('aria-pressed',false);draw();cv.focus({preventScroll:true});}
+function open(){if(!F.length)return;mo.set('rev');if(pho.state.on)pho.close();const s=sel;if(s)$('rvw').value=s.code==='TGS'?'tgs':s.kind==='line'?'lines':'pts';cancel();R.on=true;$('rev').hidden=false;$('review').setAttribute('aria-pressed',true);if(s){if(!s.on)$('rvo').checked=true;if(s.ok)$('rva').checked=true;}tab('');mo.up();queue(s);$('rev').focus({preventScroll:true});}
+function close(){R.on=false;lk.clear();$('rev').hidden=true;$('review').setAttribute('aria-pressed',false);mo.up();draw();cv.focus({preventScroll:true});}
 const okd=()=>new Set(F.filter(f=>f.ok).map(f=>f.id));
 function show(){const f=get();R.okd=okd();R.snip=null;$('rvm').hidden=!!f;$('rvb').hidden=!f;if(!f){$('rvn').textContent='';$('rvm').textContent=R.q.length?'That was the last one.':'Nothing here left to review. Change what to show, or tick Already reviewed.';lk.clear();paintBoth();return;}
   if(f.kind==='line')R.at=R.pick===f.id?R.at:f.v.length>>1;R.pick=f.id;multi.clear();sel=f;const p=spot(f);
