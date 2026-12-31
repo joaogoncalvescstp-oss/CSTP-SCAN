@@ -214,6 +214,17 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 
 A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
+## Save one object for training
+
+**Save object** (A), over the drawing, cuts one object out of the scan and saves it as a small LAZ file. Files like these are what the app is trained on.
+
+1. Drag a box tight round one object, in plan or 3D, or click an item of the drawing. The yellow box is the object. The blue one is the edge of what is saved: **Ground round it** is 6 ft unless you change it.
+2. Type the city code, such as `STCB`. A box round an item in the drawing takes that item's code.
+3. Tick **Only looks like one** for something easily taken for that code that is not one, such as a patch in the road that looks like a manhole cover. Those files are named `NOT_01.laz`.
+4. **Save** (Enter). The files are named by code and numbered: `STCB_01.laz`, `STCB_02.laz`. The numbers go on from scan to scan in the same browser. What you saved from this scan stays marked while the tool is on.
+
+The file holds every point in the blue box from the bottom of the scan to the top, also what **Isolate** hides. A scan that was thinned when it opened is read again for it, which takes as long as opening it did. Intensity, colour and the classes that came with the file are kept; classes the app made are not. As in the LAS file, only how many echoes there were is kept. The file is in the same feet as the drawing, and also says the code, the place and size of the yellow box, and the name of the scan. An object can be up to 150 ft long and 3 million points.
+
 ## Model beams, columns and masses
 
 **Model**, over the drawing, opens the panel; **L** picks a part right away. It works in 3D and in the photo view, on what **Isolate** shows. From above (2D) you mostly hit the deck.
@@ -450,6 +461,10 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/street.js outdir                   # Street View links: the right spot and direction, with Google played by the test
     node test/toronto.js outdir [scan.ply]       # a scan in Toronto lands in Toronto: Street View, aerial map, KML
     node test/extras.js shapes.xyz outdir        # measuring, boxes and slices, history, legend, snapped exports
+    node test/laz.js outdir                      # LAZ files the app writes: read back point for point
+    python3 test/check_laz.py outdir             # the same with another LAZ reader; needs laspy, lazrs
+    node test/object.js shapes.xyz outdir        # Save object in the page: plan, 3D, thinned scan, phone
+    python3 test/check_object.py outdir          # the files it saved, read by other programs; needs laspy, lazrs
     node test/member.js 60 .02                   # beams and columns of known size: points per sq ft, noise in ft
     python3 test/make_mock_bridge.py mock.laz sizes.txt  # a made-up three-span bridge of known size; needs numpy, trimesh, embreex, laspy, lazrs, mapbox_earcut, shapely
     node test/model.js mock.laz outdir           # the Model tools on it: picks, loft, groups, masses, exports, units

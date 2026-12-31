@@ -34,10 +34,12 @@ let sent=0;function apply(s){if(s&&s.boxes&&!s.boxes.length)s={...s,boxes:null};
 $('panelB').onclick=()=>flip('panel','panelB',()=>{if(E_.panel)sliceBox();});
 function cut(w){if(!draft)draft={v:[]};draft.v.push({x:w[0],y:w[1],z:zAt(...w)??ranges()[0],t:[]});if(draft.v.length<2){hintUp();draw();return;}const[a,b]=draft.v,l=hyp(b.x-a.x,b.y-a.y);if(l<.5){draft.v.pop();return;}setTool('sel');apply({...E_.slice,w:E_.w||4,line:{x:a.x,y:a.y,ux:(b.x-a.x)/l,uy:(b.y-a.y)/l,l}});if(!E_.panel&&!small())flip('panel','panelB');sliceBox();}
 /* ---------- boxes: upright, square to the screen they were drawn on, each side can be moved in plan ---------- */
-function boxed(p,q){if(O.on&&Math.sin(O.el)<.2){hintUp();$('hint').firstChild.textContent='This view is too flat to draw a box on the ground. Tilt it down, or go to 2D.';return;}
-  const a=wx(...p),b=wx(...q),ux=O.on?Math.cos(O.az):1,uy=O.on?Math.sin(O.az):0,x=b[0]-a[0],y=b[1]-a[1],s=x*ux+y*uy,t=y*ux-x*uy,l=Math.abs(s),d=Math.abs(t);if(l<.2||d<.2)return;const e=Math.min(0,s),f=Math.min(0,t);
+/* the box two spots on the screen give. Null when it is too small or the view is too flat for one */
+function between(p,q){if(O.on&&Math.sin(O.el)<.2){hintUp();$('hint').firstElementChild.textContent='This view is too flat to draw a box on the ground. Tilt it down, or go to 2D.';return null;}
+  const a=wx(...p),b=wx(...q),ux=O.on?Math.cos(O.az):1,uy=O.on?Math.sin(O.az):0,x=b[0]-a[0],y=b[1]-a[1],s=x*ux+y*uy,t=y*ux-x*uy,l=Math.abs(s),d=Math.abs(t);if(l<.2||d<.2)return null;const e=Math.min(0,s),f=Math.min(0,t);return{x:a[0]+e*ux-f*uy,y:a[1]+e*uy+f*ux,ux,uy,l,d};}
+function boxed(p,q){const b=between(p,q);if(!b)return;
   setTool('sel');if($('color').value==='off'){$('color').value=D.rgb?'rgb':'z';$('color').onchange();}
-  apply({...E_.slice,boxes:[...(E_.slice&&E_.slice.boxes||[]),{x:a[0]+e*ux-f*uy,y:a[1]+e*uy+f*ux,ux,uy,l,d}]});if(!E_.panel&&!small())flip('panel','panelB');sliceBox();}
+  apply({...E_.slice,boxes:[...(E_.slice&&E_.slice.boxes||[]),b]});if(!E_.panel&&!small())flip('panel','panelB');sliceBox();}
 const spot=(b,s,t)=>[b.x+s*b.ux-t*b.uy,b.y+s*b.uy+t*b.ux],sides=b=>[[0,b.d/2],[b.l,b.d/2],[b.l/2,0],[b.l/2,b.d]].map(q=>spot(b,...q));
 function grab(p,r){const L=E_.slice&&E_.slice.boxes;if(!L||O.on)return null;let best=null;L.forEach((b,i)=>sides(b).forEach((w,k)=>{const q=px(...w),e=hyp(q[0]-p[0],q[1]-p[1]);if(e<r){r=e;best={i,k};}}));return best;}
 function edge(g,w){const L=E_.slice&&E_.slice.boxes,b=L&&L[g.i];if(!b)return;const x=w[0]-b.x,y=w[1]-b.y,s=x*b.ux+y*b.uy,t=y*b.ux-x*b.uy,n={...b},m=.2;
@@ -77,5 +79,5 @@ function mark(g,to){if(!other()||!M.r)return;const r=M.r,dot=p=>{const q=to(...p
 /* ---------- only what was snapped, straight to a file ---------- */
 const snapped=()=>F.filter(f=>f.snapped&&f.on&&!hidden.has(f.code));
 function send_(kind){const L=snapped();if(!L.length){note('Nothing was snapped to the scan yet. Draw with SNAP on, or make a building with BLDG.',true);tab('R');return;}const o={...eo(),contours:false};if(kind==='sdxf')out(X.dxf(L,[],org,o),base()+'_snapped.dxf','application/dxf');else out(X.landxml(L,org,o),base()+'_snapped_landxml.xml','application/xml');note(`${L.length} snapped item${L.length>1?'s':''} exported.`);}
-return{legend,state:E_,measuring:M,start(){palette(mem('cstp-pal')||'std');if(mem('cstp-legend'))flip('legend','legendB',legend);},history,cut,boxed,grab,edge,edged(){if(E_.panel)sliceBox();},whole,hits,strip,other,clearM,modeBar,modeOn,words,measure,got:gotM,mark,snapped,exportOnly:send_,legend};
+return{legend,state:E_,measuring:M,start(){palette(mem('cstp-pal')||'std');if(mem('cstp-legend'))flip('legend','legendB',legend);},history,cut,between,boxed,grab,edge,edged(){if(E_.panel)sliceBox();},whole,hits,strip,other,clearM,modeBar,modeOn,words,measure,got:gotM,mark,snapped,exportOnly:send_,legend};
 }

@@ -6,7 +6,7 @@ const V={s:1,x:0,y:0};let cv=$('v'),cx=cv.getContext('2d'),off=document.createEl
 /* ---------- background thread ---------- */
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 let send,wk=null;const boot=()=>{wk=null;sn.reset();ol.reset();md.reset();const go=(post)=>CSTPWorker(post,()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));
-  const src='const CLASS_NET='+JSON.stringify(CLASS_NET)+';const CAST_NET='+JSON.stringify(CAST_NET)+';const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLoad,CSTPLines,CSTPStand,CSTPCastings,CSTPTrunk,CSTPEngine,CSTPFine,CSTPClassify,CSTPTiles,CSTPPano,CSTPSnap,CSTPMember,CSTPOpenings,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
+  const src='const CLASS_NET='+JSON.stringify(CLASS_NET)+';const CAST_NET='+JSON.stringify(CAST_NET)+';const LAZ_WASM='+JSON.stringify(LAZ_WASM)+';\n'+LAZ_JS+'\n'+[CSTPCrs,CSTPFormats,CSTPLaz,CSTPLoad,CSTPLines,CSTPStand,CSTPCastings,CSTPTrunk,CSTPEngine,CSTPFine,CSTPClassify,CSTPTiles,CSTPPano,CSTPSnap,CSTPMember,CSTPOpenings,CSTPWorker].map(String).join('\n')+'\n'+b64+'';
   const inline=()=>{let h;send=async d=>{begin(d);if(!h){if(!window.createLazPerf){(0,eval)(LAZ_JS+';window.createLazPerf=createLazPerf');}h=go(m=>on(m));}await new Promise(r=>setTimeout(r,30));h(d);};};
   try{const w=new Worker(URL.createObjectURL(new Blob([src.replace(/\nb64$/,'')+';const b64='+b64+';const H=CSTPWorker((m,t)=>postMessage(m,t||[]),()=>createLazPerf({wasmBinary:b64(LAZ_WASM)}));onmessage=e=>H(e.data);'],{type:'text/javascript'})));
     let alive=false;wk=w;w.onmessage=e=>{alive=true;on(e.data);};w.onerror=e=>{if(!alive){w.terminate();wk=null;inline();if(pendingMsg)send(pendingMsg);}else if(/memory|allocation/i.test(e.message||''))noRoom();else{end();fail(e.message);}};send=d=>{pendingMsg=d;begin(d);w.postMessage(d);};}catch(e){inline();}};
@@ -28,8 +28,8 @@ function stepDone(m){busy();const s=m.step,part=CAT[m.tag]&&CAT[m.tag].sub?CAT[m
 function on(m){
   if(['cloud','ground','more','error','classed'].includes(m.m)||m.m==='done'&&!m.part)end();
   if(typeof(m.key||m.id)==='string'&&lk.got(m))return;
-  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){fail(m.t);if(F.length&&!keepWork)auto.on=true;if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
-  else if(m.m==='cloud'){busy();D=m.d;const o={ox:D.ox,oy:D.oy},whole=!keepWork&&coming&&coming.whole&&(kp.fits(m.b,o)||!confirm('The work on the screen does not lie in this scan. Take it off the screen? Cancel keeps it.'));if(whole||keepWork){kp.move(F,gone,K,org,o);if(whole)keepWork={view:null,ground:F.some(f=>!f.manual),hidden:[...hidden],steps};}B=m.b;org=o;if(!keepWork){F=[];K=[];gone=[];undo=[];redo=[];multi.clear();sel=null;}else if(whole){undo=[];redo=[];}if(coming)cur=coming.src;setTool('sel');const kept=keepWork;keepWork=false;DEM=null;shade=null;ex.whole();hidden=new Set(kept?kept.hidden:[]);steps=kept&&kept.steps||{};tilesReset();$('empty').hidden=true;const i=m.info;
+  if(m.m==='say')busy(m.t,m.p);else if(m.m==='error'&&/ran out of memory/.test(m.t))noRoom();else if(m.m==='error'){ob.free();fail(m.t);if(F.length&&!keepWork)auto.on=true;if(keepWork){keepWork=false;auto.on=F.length>0;lists();draw();}if(!D)$('empty').hidden=false;}
+  else if(m.m==='cloud'){busy();D=m.d;ob.reset(true);const o={ox:D.ox,oy:D.oy},whole=!keepWork&&coming&&coming.whole&&(kp.fits(m.b,o)||!confirm('The work on the screen does not lie in this scan. Take it off the screen? Cancel keeps it.'));if(whole||keepWork){kp.move(F,gone,K,org,o);if(whole)keepWork={view:null,ground:F.some(f=>!f.manual),hidden:[...hidden],steps};}B=m.b;org=o;if(!keepWork){F=[];K=[];gone=[];undo=[];redo=[];multi.clear();sel=null;}else if(whole){undo=[];redo=[];}if(coming)cur=coming.src;setTool('sel');const kept=keepWork;keepWork=false;DEM=null;shade=null;ex.whole();hidden=new Set(kept?kept.hidden:[]);steps=kept&&kept.steps||{};tilesReset();$('empty').hidden=true;const i=m.info;
     air.reset();$('info').innerHTML=`<p><b style="color:var(--ink)">${esc(i.name)}</b><br>${m.n.toLocaleString()} points${i.stride>1?` (every ${i.stride} of ${i.total.toLocaleString()})`:''}<br>${Math.round(B.x1-B.x0)} × ${Math.round(B.y1-B.y0)} ft, ${m.dens.toFixed(1)} points per sq ft<br>${esc(i.crs||'No coordinate system in the file')}<br>${esc(i.xfName)}${i.scheme?'<br>Labels used: '+esc(Object.values(i.scheme).join(', ').toLowerCase()):i.scheme===0?'<br>The labels in this file were not used, because nothing says what they mean. Open the list of class names together with the scan.':''}</p>`;
     const c=[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy],ram=inCounty(...c);placed=!ram&&(i.xf==='file'||i.xf==='utm17'||i.xf==='utm15'&&$('xf').value==='utm15');
     note(i.unsupported?`This file uses ${i.unsupported}, which the app cannot convert. The numbers were used as they are, so check the position.`:i.units==='unknown'?'This file does not say its units or position. The numbers were used as feet. If they are metres, open Position and size, choose Local metres, and reload.':ram?'':i.xf==='utm17'?'This scan is in Toronto. Distances come out about 1 ft in 2,000 longer than in the file, and north on the screen is about 10° off true north there.':'These coordinates are outside Ramsey County. Check Position and size before you rely on the location.');if(after){note(after,/memory/.test(after));after='';}
@@ -44,6 +44,7 @@ function on(m){
     note((blockSay(m)+' '+m.note.join(' ')+stayed(mg.back)).trim());lists();stepsUp();inspect();draw();auto.work();if(tool==='trace'&&draft)traceGo();cv.focus({preventScroll:true});}
   else if(m.m==='classed')ct.got(m);
   else if(m.m==='las'){busy();out(m.blob,base()+'_classified.las','application/octet-stream');}
+  else if(m.m==='object')ob.got(m);
   else if(m.m==='snip')rev.got(m);
   else if(m.m==='snap')sn.got(m);
   else if(m.m==='wall')ol.got(m);
@@ -204,7 +205,7 @@ function paint(){raf=0;const W=cv.width/dpr,H=cv.height/dpr;cx.setTransform(1,0,
       if(ZS>4&&f.code==='TGS'){cx.font='11px sans-serif';cx.fillText(f.z.toFixed(2),q[0]+5,q[1]+4);}}}
   cx.globalAlpha=1;const poly=(P,c,close)=>{cx.strokeStyle=c;cx.lineWidth=2;cx.beginPath();trail(close?[...P,P[0]]:P);cx.stroke();};
   if(draft){if(tool==='line'){const f={kind:'line',v:draft.v,closed:false};poly(X.path(f),'#f2b632');}else if(tool==='trace'){cx.lineWidth=2;for(const f of tr.res?tr.res.feats:[]){const Q=X.path(f);cx.strokeStyle='#000a';cx.lineWidth=5;poly(Q,'#000c');poly(Q,f.code==='RCFL'||f.code==='TBW'?'#ffd75e':'#f2b632');}}else poly(draft.v.map(v=>[v.x,v.y,v.z]),'#f2b632',tool==='area'&&draft.v.length>2);cx.fillStyle='#f2b632';for(const v of draft.v){const q=px(v.x,v.y,v.z);if(q[2])continue;if(tool==='trace'){cx.beginPath();cx.arc(q[0],q[1],5,0,7);cx.lineWidth=2;cx.strokeStyle='#0b1422';cx.fill();cx.stroke();}else cx.fillRect(q[0]-3,q[1]-3,6,6);}if((hover||sn.state.hov)&&draft.v.length&&tool!=='trace'&&tool!=='wall'&&!(tool==='inv'&&draft.v.length>1)){const l=draft.v[draft.v.length-1];cx.setLineDash([5,5]);{const h=sn.state.hov;poly([[l.x,l.y,l.z],h?[h.x,h.y,h.z??undefined]:hover],'#f2b632');};cx.setLineDash([]);}}
-  if(!pho.state.on)sn.mark(cx,px);ol.mark(cx,px);md.mark(cx,px);ex.strip(cx,px);ex.mark(cx,px);pho.map();if(pho.state.on)pho.redraw2();lp.paint();
+  if(!pho.state.on)sn.mark(cx,px);ol.mark(cx,px);md.mark(cx,px);ob.mark(cx,px);ex.strip(cx,px);ex.mark(cx,px);pho.map();if(pho.state.on)pho.redraw2();lp.paint();
   if(B&&D&&!O.on){const t=[1,2,5,10,20,50,100,200,500,1000].find(v=>v*V.s>60)||1000;cx.fillStyle='#e9eef5';cx.fillRect(12,H-10,t*V.s,2);cx.font='12px sans-serif';cx.fillText(t+' ft',12,H-15);}}
 $('color').onchange=()=>{planKey='';cloudKey='';tilesPlan();draw();};$('gonly').onchange=draw;$('scale').onchange=draw;
 const zAt=(x,y)=>{if(!DEM)return null;const u=(x-DEM.x0)/DEM.cs-.5,v=(y-DEM.y0)/DEM.cs-.5;if(!(u>=0&&v>=0&&u<DEM.nx-1&&v<DEM.ny-1))return null;const i=u|0,j=v|0,a=u-i,b=v-j,o=j*DEM.nx+i,z=DEM.v;return z[o]*(1-a)*(1-b)+z[o+1]*a*(1-b)+z[o+DEM.nx]*(1-a)*b+z[o+DEM.nx+1]*a*b;};
@@ -218,7 +219,7 @@ const mods={space:false};
 function box(d,p){const z=$('zw');z.hidden=!d;if(d)Object.assign(z.style,{left:Math.min(d.s[0],p[0])+'px',top:Math.min(d.s[1],p[1])+'px',width:Math.abs(p[0]-d.s[0])+'px',height:Math.abs(p[1]-d.s[1])+'px'});}
 const curs=()=>{cv.style.cursor=drag&&drag.k==='pan'?'grabbing':mods.space||tool==='pan'?'grab':tool==='win'?'zoom-in':'crosshair';};
 // what a drag does: middle button or Space pans; in 3D a plain drag orbits and Shift pans (PAN swaps the two)
-function dragKind(e){if(e.button===1||mods.space)return'pan';if(e.button!==0)return'none';if(tool==='win')return'win';if(tool==='box')return e.shiftKey?'pan':'crop';if(O.on)return(tool==='pan')!==e.shiftKey?'pan':'orbit';return tool==='sel'&&e.pointerType!=='touch'?'box':'pan';}
+function dragKind(e){if(e.button===1||mods.space)return'pan';if(e.button!==0)return'none';if(tool==='win')return'win';if(tool==='box'||tool==='object')return e.shiftKey?'pan':'crop';if(O.on)return(tool==='pan')!==e.shiftKey?'pan':'orbit';return tool==='sel'&&e.pointerType!=='touch'?'box':'pan';}
 cv.onpointerdown=e=>{cv.focus({preventScroll:true});if(e.button===1)e.preventDefault();cv.setPointerCapture(e.pointerId);const p=at(e);ptr.set(e.pointerId,p);if(ptr.size===2){clearTimeout(aimT);lp.hide();box();const[a,b]=[...ptr.values()];drag={pinch:hyp(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],moved:true};return;}
   drag={p,s:p,moved:false,k:dragKind(e),add:e.shiftKey||e.ctrlKey};if(e.pointerType==='touch'&&!pho.state.on&&sn.watch()){const g=drag;clearTimeout(aimT);aimT=setTimeout(()=>{if(drag===g&&!g.moved){g.k='aim';sn.hover(sn.onMap(p),p,true);}},320);}
   if(tool==='sel'&&sel&&e.button===0&&!mods.space){const L=sel.kind==='line'?sel.v:[sel],i=L.findIndex(v=>{const q=px(v.x,v.y,v.z);return!q[2]&&hyp(q[0]-p[0],q[1]-p[1])<11;});if(i>=0)drag.v=L[i];}if(tool==='sel'&&!drag.v&&e.button===0&&!mods.space){const g=ex.grab(p,e.pointerType==='touch'?18:10);if(g){drag.k='edge';drag.edge=g;}}};
@@ -231,7 +232,7 @@ cv.onpointermove=e=>{const p=at(e),w=drag&&drag.k==='orbit'&&drag.moved?null:wx(
 let aimT=0;const up=e=>{const was=drag,p=at(e);clearTimeout(aimT);ptr.delete(e.pointerId);if(ptr.size)return;drag=null;box();curs();if(!was)return;if(was.k==='aim'){lp.hide();if(e.type!=='pointercancel')click(p,false);return;}if(!was.moved&&e.type!=='pointercancel'){if(was.k!=='none'&&e.button===0&&!mods.space)click(p,was.add);return;}if(was.v&&sel&&sel.mem){sn.clear();changed();inspect();return;}if(was.v){inspect();if(e.type!=='pointercancel')sn.drop(sn.onMap(p),was.v,e.shiftKey);return;}if(was.k==='edge'){ex.edged();return;}if(e.type==='pointercancel'||was.pinch)return;
   const x0=Math.min(was.s[0],p[0]),x1=Math.max(was.s[0],p[0]),y0=Math.min(was.s[1],p[1]),y1=Math.max(was.s[1],p[1]);
   if(was.k==='win'){if(x1-x0>8&&y1-y0>8){const m=mid(),k=Math.min(2*m[0]/(x1-x0),2*m[1]/(y1-y0));if(O.per)hold([(x0+x1)/2,(y0+y1)/2]);pan(m[0]-(x0+x1)/2,m[1]-(y0+y1)/2);zoom(m,k);}}
-  else if(was.k==='crop'){if(tool==='box'&&x1-x0>5&&y1-y0>5)ex.boxed(was.s,p);}
+  else if(was.k==='crop'){if(x1-x0>5&&y1-y0>5){if(tool==='box')ex.boxed(was.s,p);else if(tool==='object')ob.boxed(was.s,p);}}
   else if(was.k==='box'){if(!was.add)multi.clear();else if(sel)multi.add(sel);const In=(x,y,z)=>{const q=px(x,y,z);return!q[2]&&q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1;};for(const f of F)if(!hidden.has(f.code)&&(f.kind==='point'?In(f.x,f.y,f.z):f.v.every(v=>In(v.x,v.y,v.z))))multi.add(f);sel=null;if(multi.size===1){sel=[...multi][0];multi.clear();}inspect();draw();}};
 cv.addEventListener('contextmenu',e=>{if(drag&&drag.k==='aim')e.preventDefault();});cv.onpointerup=up;cv.onpointercancel=up;cv.onauxclick=e=>e.preventDefault();
 function pan(x,y){if(O.on){O.ox+=x;O.oy+=y;}else{V.x+=x;V.y+=y;}}
@@ -239,9 +240,9 @@ function zoom(m,k){sn.clear();lp.hide();if(O.per)hold(m);const s=sc();k=Math.max
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(at(e),Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));},{passive:false});
 $('zin').onclick=()=>zoom(mid(),1.25);$('zout').onclick=()=>zoom(mid(),1/1.25);
 function click(p,add){const w=wx(...p);if(pho.tap(p,w))return;if(tool==='sel'){const f=pick(...p);if(add){if(sel){multi.add(sel);sel=null;}if(f)multi.has(f)?multi.delete(f):multi.add(f);if(multi.size===1){sel=[...multi][0];multi.clear();}}else{multi.clear();sel=f;}inspect();draw();return;}if(!D&&!(tool==='inv'&&F.length)||tool==='pan'||tool==='win'||tool==='box')return;
-  if(tool==='wall'){ol.click(sn.onMap(p));return;}if(tool==='member'){md.click(sn.onMap(p));return;}if(ex.other()){ex.measure(sn.onMap(p));return;}if(!pho.state.on&&sn.click(sn.onMap(p),add))return;place(w[0],w[1],null,p);}
+  if(tool==='object'){ob.click(p,w);return;}if(tool==='wall'){ol.click(sn.onMap(p));return;}if(tool==='member'){md.click(sn.onMap(p));return;}if(ex.other()){ex.measure(sn.onMap(p));return;}if(!pho.state.on&&sn.click(sn.onMap(p),add))return;place(w[0],w[1],null,p);}
 /* puts a click to work: p is where on the map, or none when it came from the photo view with its own elevation */
-function place(X0,Y0,Z0,p){const w=[X0,Y0];if(tool==='box')return;if(tool==='trace'){traceClick(w);return;}if(tool==='cut'){ex.cut(w);return;}if(tool==='street'){st.click(...w);return;}if(tool==='inv'&&draft&&draft.v.length>1)draft=null;
+function place(X0,Y0,Z0,p){const w=[X0,Y0];if(tool==='box'||tool==='object')return;if(tool==='trace'){traceClick(w);return;}if(tool==='cut'){ex.cut(w);return;}if(tool==='street'){st.click(...w);return;}if(tool==='inv'&&draft&&draft.v.length>1)draft=null;
   if(tool==='pt'){const c=codeIn('P');if(!c)return;const z=Z0??zAt(...w);snap('Added '+c);F.push(sel={kind:'point',code:c,x:w[0],y:w[1],z:z==null?0:z,on:true,q:1,manual:true,id:nid++,info:{},grp:'manual'});changed();inspect();return;}
   if(!draft)draft={v:[],bc:false};const n=draft.v.length;
   // a click on an existing shot takes its exact position
@@ -249,11 +250,12 @@ function place(X0,Y0,Z0,p){const w=[X0,Y0];if(tool==='box')return;if(tool==='tra
   if(n&&hyp(draft.v[n-1].x-x,draft.v[n-1].y-y,p?0:draft.v[n-1].z-z)<.05)return;draft.v.push({x,y,z:z==null?(n?draft.v[n-1].z:0):z,t:[]});hintUp();draw();}
 cv.ondblclick=()=>{if(tool==='line'&&(draft&&draft.v.length>1||sn.busy()))finish(false);};
 cv.addEventListener('pointerleave',e=>{if(e.relatedTarget===lp.el)return;if(!pho.state.on)ol.clear();lp.hide();if(sn.state.hov&&!pho.state.on){sn.clear();draw();}});
-const KEYS={v:'sel',p:'pan',z:'win',i:'inv',t:'trace',d:'line',n:'pt',y:'area',b:'wall',g:'street',x:'box',l:'member'};
+const KEYS={v:'sel',p:'pan',z:'win',i:'inv',t:'trace',d:'line',n:'pt',y:'area',b:'wall',g:'street',x:'box',l:'member',a:'object'};
 addEventListener('keydown',e=>{const box=e.target.type==='checkbox'||e.target.type==='range';if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!box)return;const k=e.key.toLowerCase();if(rev.key(e,k)||pho.key(e,k))return;const ctl=e.ctrlKey||e.metaKey,btn=e.target.tagName==='BUTTON'||e.target.tagName==='SUMMARY';
   if(ctl){if(k==='z'){e.preventDefault();e.shiftKey?forward():back();}else if(k==='y'){e.preventDefault();forward();}return;}if(e.altKey)return;
   if(k==='escape'){if(tool==='sel'&&(sel||multi.size)){sel=null;multi.clear();inspect();draw();}cancel();}
   else if(tool==='member'&&(k==='enter'&&!btn||k==='backspace')){e.preventDefault();k==='enter'?md.keep():md.reset(true);}
+  else if(k==='enter'&&tool==='object'&&!btn){e.preventDefault();ob.save();}
   else if(k==='enter'&&(draft||tool==='line'&&sn.busy())&&!btn){e.preventDefault();tool==='trace'?traceKeep():tool==='wall'?ol.done(false):tool==='line'&&finish(false);}
   else if(k==='backspace'&&draft){e.preventDefault();if(tool==='trace')traceBack();else if(tool==='wall')ol.undo();else{draft.v.pop();hintUp();draw();}}
   else if((k==='delete'||k==='backspace')&&(sel||multi.size))del();
@@ -267,8 +269,8 @@ addEventListener('keyup',e=>{if(e.key===' '){mods.space=false;curs();}});addEven
 let placed=false;const inCounty=(E,N)=>E>380000&&E<720000&&N>60000&&N<300000,onEarth=(E,N)=>placed||inCounty(E,N);
 /* ---------- drawing tools ---------- */
 const lastCode={L:'RWLK',P:'MISC'};
-function setTool(t){tool=t;if(t!=='sel')ct.aside();draft=null;ex.clearM();sn.reset();ol.reset();md.reset();st.reset();tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
-function $$tool(t){if(t==='member'&&!D){note('Open the scan first. A beam or column is fitted to its points.',true);tab('R');return;}if(t==='box'&&!D){note('Open the scan first. A box shows only part of it.',true);tab('R');return;}if(t==='street'&&!st.ok()){note(D?st.FAR:'Open the scan first. Street View opens at a spot in it.',true);tab('R');return;}if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM&&!sn.want())note('Run Make topo first. New lines take their elevation from the ground it finds.');setTool(t);}
+function setTool(t){tool=t;if(t!=='sel')ct.aside();draft=null;ex.clearM();sn.reset();ol.reset();md.reset();st.reset();ob.reset();tr={id:tr.id+1,past:tr.again?true:tr.past,res:null,err:'',swap:null,again:false};curs();document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));hintUp();draw();pho.marks();}
+function $$tool(t){if(t==='member'&&!D){note('Open the scan first. A beam or column is fitted to its points.',true);tab('R');return;}if(t==='box'&&!D){note('Open the scan first. A box shows only part of it.',true);tab('R');return;}if(t==='object'&&!D){note('Open the scan first. The object is cut out of it.',true);tab('R');return;}if(t==='street'&&!st.ok()){note(D?st.FAR:'Open the scan first. Street View opens at a spot in it.',true);tab('R');return;}if(t==='trace'&&!DEM){note(D?'Run Make topo first. The curb tool works on the ground it finds.':'Open the scan first. The curb tool reads the points.',true);tab('R');return;}if(t==='line'&&D&&!DEM&&!sn.want())note('Run Make topo first. New lines take their elevation from the ground it finds.');setTool(t);}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{$$tool(b.dataset.tool);cv.focus();});
 const cancel=()=>setTool('sel');
 function codeIn(k){const v=($('hc')||{value:lastCode[k]}).value.trim().toUpperCase(),c=STD.codes[v];if(!c||(k==='L')!==!!c.l){note(`${v||'That'} is not a St Paul ${k==='L'?'line':'point'} code.`,true);tab('R');return null;}lastCode[k]=v;note('');return v;}
@@ -296,6 +298,7 @@ function hintBar(){const h=$('hint');h.hidden=tool==='sel';if(tool==='sel')retur
   if(tool==='pan'||tool==='win'){h.innerHTML=`<span>${tool==='win'?'Drag a box to zoom to it.':O.on?'Drag to pan. Shift-drag orbits.':'Drag to pan.'}</span><button id="hx">Done</button>`;$('hx').onclick=cancel;return;}
   if(tool==='wall'){ol.bar(h);return;}
   if(tool==='member'){md.bar(h);return;}
+  if(tool==='object'){ob.bar(h);return;}
   if(tool==='street'){st.bar(h);return;}
   if(tool==='box'){h.innerHTML='<span>Drag a box round the part to show. Shift-drag pans.</span><button id="hx">Cancel</button>';$('hx').onclick=cancel;return;}
   if(tool==='cut'){h.innerHTML=`<span>${draft?'Click the other end of the line.':'Click one end of the line to cut along, such as the foot of a wall.'}</span><button id="hx">Cancel</button>`;$('hx').onclick=cancel;return;}
@@ -364,6 +367,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@OUTLINE@@*/
 /*@@KEEP@@*/
 /*@@EXTRAS@@*/
+/*@@OBJECT@@*/
 /*@@LOOK@@*/
 /*@@AERIAL@@*/
 /*@@STREET@@*/
@@ -373,7 +377,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select
 /*@@LOOKS@@*/
 /*@@WALLS@@*/
 /*@@DEVICE@@*/
-const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),look=pointLook(),wl=wallTool();
+const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),look=pointLook(),wl=wallTool(),ob=objectTool();
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting
@@ -399,5 +403,5 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 addEventListener('beforeunload',e=>{auto.now();if(dirty&&F.length)e.preventDefault();});
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('L').classList.toggle('on',t==='L');$('R').classList.toggle('on',t==='R');}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 for(const[c,v]of Object.entries(STD.codes))$(v.l?'dlL':'dlP').insertAdjacentHTML('beforeend',`<option value="${c}">${esc(v.n)}</option>`);
-boot();limits();ex.start();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;},get snap(){return sn;},get loupe(){return lp;},get points(){return look;},get walls(){return wl;},pick(f){sel=f;multi.clear();inspect();draw();},get outline(){return ol;},get gone(){return gone;},get keep(){return kp;},get extras(){return ex;},get look(){return lk;},get aerial(){return air;},get street(){return st;},get model(){return md;},get classes(){return ct;},get steps_(){return{undo:undo.map(u=>u.label),redo:redo.map(u=>u.label)};}};
+boot();limits();ex.start();if(DEV.was){$('wasT').hidden=false;$('wasT').textContent=`Last time the page closed while it was working, most likely for lack of memory. The limits are lower now: ${DEV.lim().max} million points${DEV.lim().best?'':' and Quick quality'}.`;}auto.offer();window.CSTP={get device(){return DEV;},outOfMemory:noRoom,get features(){return F;},get view(){return V;},get orbit(){return O;},get trace(){return tr;},toScreen:(x,y,z)=>px(x,y,z),toWorld:(a,b)=>wx(a,b),get org(){return org;},get held(){return{points:held,drawn:cloudN,levels:want&&want.L,dist:want&&want.D,tiles:D&&D.tiles};},get steps(){return steps;},get review(){return rev;},get photo(){return pho;},get snap(){return sn;},get loupe(){return lp;},get points(){return look;},get walls(){return wl;},get object(){return ob;},pick(f){sel=f;multi.clear();inspect();draw();},get outline(){return ol;},get gone(){return gone;},get keep(){return kp;},get extras(){return ex;},get look(){return lk;},get aerial(){return air;},get street(){return st;},get model(){return md;},get classes(){return ct;},get steps_(){return{undo:undo.map(u=>u.label),redo:redo.map(u=>u.label)};}};
 })();

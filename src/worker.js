@@ -1,6 +1,6 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),Cls=CSTPClassify(Eng,CLASS_NET),QUICK=1500001;let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Laz=CSTPLaz(),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),Cls=CSTPClassify(Eng,CLASS_NET),QUICK=1500001;let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 let lead='';const say=(t,p)=>{if(t)t=lead+t;const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
@@ -60,6 +60,11 @@ function classify(){const part=own.state==='ground',g=Eng.groundOf(C,part?'auto'
 const cmd={
   classify(){if(!C)return;const t=Date.now(),mine=C;classify();gen++;if(C===mine)post({m:'classed',gen,k:kinds(),ms:Date.now()-t});},
   unclass(){if(!C)return;C.K=null;gen++;post({m:'classed',gen,k:kinds(),ms:0});},
+  /* one object on its own as LAZ: every point in a box and in a strip round it. A scan that was thinned on loading is read again for it, so nothing is missing */
+  async object(d){const c=C,no=why=>post({m:'object',id:d.id,error:why});if(!c)return no('none');const{box:b,pad}=d,at=(x,y,p)=>{const X=x-b.x,Y=y-b.y,s=X*b.ux+Y*b.uy,t=Y*b.ux-X*b.uy;return s>=-p&&t>=-p&&s<=b.l+p&&t<=b.d+p;},most=3e6;let o=c;
+    if(c.info.stride>1){if(!src)return no('none');const old=src.opt.clip;try{o=await readAll(src.files,{...src.opt,clip:(E,N)=>at(E-c.ox,N-c.oy,pad)&&(!old||old.length<3||Load.inside(old,E,N)),max:most,origin:[c.ox,c.oy]},true);}catch(e){if(!/No points fall/.test(e.message))throw e;o=null;}if(C!==c)return;if(!o)return no('none');if(o.info.full||o.info.stride>1)return no('big');}
+    const L=[];let mine=0;for(let i=0;i<o.n;i++)if(at(o.x[i],o.y[i],pad)){L.push(i);if(at(o.x[i],o.y[i],0))mine++;if(L.length>most)return no('big');}if(!mine)return no('none');say('Writing the LAZ file');const q={n:L.length,ox:o.ox,oy:o.oy,rgb:null};for(const k of['x','y','z','I','C','NR'])q[k]=L.map(i=>o[k][i]);if(o.rgb){q.rgb=new Uint8Array(L.length*3);L.forEach((i,k)=>{for(let j=0;j<3;j++)q.rgb[k*3+j]=o.rgb[i*3+j];});}
+    post({m:'object',id:d.id,n:q.n,mine,blob:new Blob(Laz.write(q,d.wkt,{...d.about,points:mine}),{type:'application/octet-stream'})});},
   las(d){if(C)post({m:'las',blob:new Blob(Load.write(C,C.K||C.C,d.wkt,say,!!C.K&&own.state!=='ground'),{type:'application/octet-stream'})});},
   slice(d){slice=d.s;},
   measure(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);r=d.mode==='high'?Sn.high(S,d.a):d.mode==='tilt'?Sn.tilt(S,d.a):Sn.between(S,d.a,d.b);}}finally{post({m:'measure',id:d.id,r});}},
