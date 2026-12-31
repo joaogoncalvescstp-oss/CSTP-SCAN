@@ -5,3 +5,4 @@ node_modules/
 bin/
 obj/
 cad/out/
+py4dgeo.log
