@@ -2,18 +2,32 @@
 
 Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` in Chrome or Edge. Nothing to install, and the scan never leaves the computer. Only two things use the internet, and only when you ask for them: the **Aerial map** and **Street View**.
 
-## Four modes
+## Five modes
 
-The tabs under the title are the four ways of working. Each shows only its own tools, on the left, with what each one does and its key. The line beside the tabs says where the work stands and what comes next.
+The tabs under the title are the five ways of working. Each shows only its own tools, on the left, with what each one does and its key. The line beside the tabs says where the work stands and what comes next.
 
 - **Process** (1): open a scan, classify it, set an area, **Make topo**.
 - **Review** (2): go through the codes, look at photos and Street View, measure, save an object for training.
 - **Draft 2D** (3): building outlines, curbs, lines and points on the plan.
 - **Draft 3D** (4): solids fitted to the scan, building masses, walls with openings, beams and columns.
+- **Monitor** (5): how a structure settled or moved between scans of different dates.
 
 A shortcut works from any mode and goes to the mode that has the tool. Turning the view to 3D while drafting goes to Draft 3D, and back. **Building mass** and **Walls and openings** ask for the building: click it, or draw its outline first and they go on from there. On a phone the tabs are at the bottom and the list of tools is under **Tools**.
 
 **Settings**, at the foot of the left side, holds the viewing range, colours, units, aerial map, export options and the work file. `index.html?tools=all` opens the page the old way, with every tool at once.
+
+## Monitor settling and movement
+
+Open the latest scan, go to **Monitor**, and follow the steps on the left.
+
+1. **Scans.** Add one or more earlier scans of the same place. All need the same coordinates, within about 2 ft. A date in the file name is read; otherwise type it.
+2. **What did not move.** The earlier scan is first laid onto what stayed put. *Work it out* trusts what most of both scans agrees on, so use it when the structure is a small part of the scan. If the structure fills the scan, *mark* pavement or buildings well away from it, on more than one side. *As surveyed* moves nothing and takes your figure for how well the control ties agree.
+3. **Compare.** Red went down, blue came up. Light grey is no change that can be told from noise, dark grey was not measured. **Read a spot** gives the change at a click.
+4. **Parts to watch.** Drag a box round a footing, pier or corner. Each part is measured as a whole: up or down, east, north and lean, each with a ± that holds 19 times in 20. A direction that no face of it shows is called not seen. With more than one earlier scan there is a line for each date. Between parts the uneven settling is given as a ratio, against the usual guide values for buildings: 1/500, 1/300 and 1/150.
+
+**Report CSV** has the parts, dates, pairs and how the scans were laid together. **Save places** keeps the marked places for next time; the comparison itself is not kept when the page closes.
+
+The method is M3C2 (Lague, Brodu and Leroux 2013). Its distances match py4dgeo, the reference program. The noise is judged more strictly than in the plain method: scan lines are not spread evenly, so ninths of each patch are compared as well. In real scans split in two halves, with one part lowered on purpose, .300 ft came back as .297 ± .032 in an aerial scan and .100 ft as .100 ± .010 in a street scan. Both halves come from one survey, so scans of two dates will do somewhat worse. It does not replace leveling where thousandths of a foot or a legal limit matter.
 
 ## Solid from scan
 
@@ -487,6 +501,9 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/modes.js dir/doors.xyz outdir      # the four modes: tools, shortcuts, next steps, mass and walls, phone; doors.xyz from doors.js. The other page tests use ?tools=all
     node test/solid.js                          # best-fit solids on made scans of known size
     node test/solidui.js dir/doors.xyz outdir   # Solid from scan in the page: from above, in 3D, in perspective, on a phone, changed and exported
+    node test/monitor.js outdir                      # change between made scans of known movement
+    python3 test/check_monitor.py outdir             # the same spots measured by py4dgeo (pip install py4dgeo)
+    node test/monitorui.js outdir                    # Monitor in the page: three dates, parts, report, phone
     node test/object.js shapes.xyz outdir        # Save object in the page: plan, 3D, thinned scan, phone
     python3 test/check_object.py outdir          # the files it saved, read by other programs; needs laspy, lazrs
     node test/member.js 60 .02                   # beams and columns of known size: points per sq ft, noise in ft
