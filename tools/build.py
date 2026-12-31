@@ -11,8 +11,8 @@ js = '\n'.join(['const CSTP_STD=' + rd('data/standard.json') + ';', 'const CLASS
 # the review tool shares the page's own names, so it goes inside the page code
 js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@SNAP@@*/', rd('src/snapper.js')).replace('/*@@OUTLINE@@*/', rd('src/outliner.js')).replace('/*@@KEEP@@*/', rd('src/keep.js')).replace('/*@@EXTRAS@@*/', rd('src/extras.js')).replace('/*@@OBJECT@@*/', rd('src/object.js')).replace('/*@@SOLIDS@@*/', rd('src/solids.js')).replace('/*@@WATCH@@*/', rd('src/watcher.js')).replace('/*@@MODES@@*/', rd('src/modes.js')).replace('/*@@LOOK@@*/', rd('src/look.js')).replace('/*@@AERIAL@@*/', rd('src/aerial.js')).replace('/*@@STREET@@*/', rd('src/street.js')).replace('/*@@MODEL@@*/', rd('src/modeler.js')).replace('/*@@CLASS@@*/', rd('src/classer.js')).replace('/*@@LOUPE@@*/', rd('src/loupe.js')).replace('/*@@LOOKS@@*/', rd('src/looks.js')).replace('/*@@WALLS@@*/', rd('src/walls.js')).replace('/*@@DEVICE@@*/', rd('src/device.js'))
 # version N carries the name of the Nth US president; raise it by one for each release
-VERSION = 38
-NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland,Benjamin Harrison,Cleveland Again,McKinley,Roosevelt,Taft,Wilson,Harding,Coolidge,Hoover,Franklin Roosevelt,Truman,Eisenhower,Kennedy,Lyndon Johnson,Nixon,Ford'.split(',')
+VERSION = 39
+NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland,Benjamin Harrison,Cleveland Again,McKinley,Roosevelt,Taft,Wilson,Harding,Coolidge,Hoover,Franklin Roosevelt,Truman,Eisenhower,Kennedy,Lyndon Johnson,Nixon,Ford,Carter'.split(',')
 html = rd('src/app.html').replace('@@VERSION@@', 'v%d %s' % (VERSION, NAMES[VERSION - 1])).replace('/*@@BUNDLE@@*/', safe(js))
 open(os.path.join(R, 'index.html'), 'w', encoding='utf-8').write(html)
 print('v%d %s' % (VERSION, NAMES[VERSION - 1]), 'index.html', len(html) // 1024, 'KB')

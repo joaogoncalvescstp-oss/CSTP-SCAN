@@ -764,16 +764,19 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
     if(fac.length){const w=f=>f.v.filter(v=>nearF(v.x,v.y,1.6)).length>.5*f.v.length,gone=new Set(F.filter(w).map(f=>f.pair).filter(Boolean));F=F.filter(f=>!w(f)&&!(f.pair&&gone.has(f.pair)));}
     if(S.bmask){const inB=S.bmask,nb=S.nb,hit=f=>{let n=0;for(const v of f.v)if(inB.at(v.x,v.y))n++;return n>.5*f.v.length;},nearB=f=>{if(f.grp!=='curb')return false;let n=0;for(const v of f.v)if(nb.at(v.x,v.y)<4)n++;return n>.5*f.v.length;};F=F.filter(f=>!hit(f)&&!nearB(f));const pr={};for(const f of F)if(f.pair)pr[f.pair]=(pr[f.pair]||0)+1;F=F.filter(f=>!f.pair||pr[f.pair]===2);}F=F.concat(B);}
   const gz=(x,y)=>{const z=[];S.idx.each(x,y,Math.max(2.5,2*S.gs),p=>z.push(c.z[p]));return z.length>2?med(z):S.dem.bil(x,y);};
-  const{W,poles,chains,posts,GY}=go('trees')?once(ses,'poles',kt,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say),posts=[];
+  const{W,poles,chains,posts,GY,LN}=go('trees')?once(ses,'poles',kt,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say),posts=[];
       // what its shape says goes before what its height alone suggested
       for(const o of standing(c,b,S,W,nearP,by,say)){const p=poles.find(p=>hyp(p.x-o.x,p.y-o.y)<2.5);if(p){p.is=o;p.x=o.x;p.y=o.y;}else if(o.H>=P.poleMinH&&/^(ULP|UPP|UTS|UTSL|TFLG)$/.test(o.code))poles.push({x:o.x,y:o.y,H:o.H,cov:.9,wires:0,arm:0,dense:true,is:o});else posts.push(o);}
       const arm=new Uint8Array(c.n);for(const p of poles)if(p.is)for(const i of p.is.L)arm[i]=1;const lk=linkPoles(c,new Index(c,b,4,W.o.filter(i=>!arm[i])),poles,S);for(const e of lk.E){(poles[e.a].linked=poles[e.a].linked||[]).push(e.b);(poles[e.b].linked=poles[e.b].linked||[]).push(e.a);}
+      // the overhead lines followed through the trees: a pole the leaves hide stands where their sag says a support is
+      const LN=P.poles?GUYS().lines(c,b,S,W,poles,say):{runs:[],at:[],hidden:[]};
+      for(const h of LN.hidden){if(!h.n)continue;const q=poles.find(p=>hyp(p.x-h.px,p.y-h.py)<2.5);if(q){q.under=h;continue;}poles.push({x:h.px,y:h.py,H:Math.max(h.seen,h.att+2),cov:.5,n:h.n,wires:0,arm:0,dense:S.dens>4,hidden:h});h.pole=poles.length-1;}
       // guy wires and guy poles, and the lean of every pole
       const GY=P.guys!==false&&S.dens>=1?GUYS().find(c,b,S,P,poles,say):{guys:[],stubs:[],axes:[],upper:[]};let chains=lk.chains;
       // a span guy is not a line: a guy pole at the end of a run of overhead wires is taken off it
       if(GY.stubs.length){const st=new Set(GY.stubs.map(s=>s.pole));chains=chains.map(ch=>{ch=ch.slice();while(ch.length&&st.has(ch[ch.length-1]))ch.pop();while(ch.length&&st.has(ch[0]))ch.shift();return ch;}).filter(ch=>ch.length>1);
         poles.forEach((p,i)=>{p.spans=0;});for(const ch of chains)ch.forEach((i,k)=>{poles[i].spans+=(k>0)+(k<ch.length-1);});}
-      return{W,poles,posts,chains,GY};}):{W:{o:[]},poles:[],chains:[],posts:[],GY:{guys:[],stubs:[],axes:[],upper:[]}};
+      return{W,poles,posts,chains,GY,LN};}):{W:{o:[]},poles:[],chains:[],posts:[],GY:{guys:[],stubs:[],axes:[],upper:[]},LN:{runs:[],at:[],hidden:[]}};
   const Gy=GUYS(),role=Gy.lineRole(poles,chains),stubOf=new Map(GY.stubs.map(s=>[s.pole,s])),pf=[];
   if(P.poles)poles.forEach((p,pi)=>{const pw=p.spans>0||p.row,o=p.is,ax=GY.axes[pi],good=ax&&ax.slices>=4&&ax.rms<.12,x=good?ax.x:p.x,y=good?ax.y:p.y,mine=GY.guys.filter(g=>g.pole===pi),st=stubOf.get(pi);
     const f={kind:'point',code:pw?'UPP':'ULP',x,y,z:gz(x,y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}};
@@ -786,22 +789,28 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
     // wires to it: a span found to the next pole, or overhead wire points that come right up to it (a run the scan only partly holds)
     // (past the end of any light arm, which reads as a wire too)
     let wn=0;if(!(p.spans>0)&&W.each)W.each(x,y,20,(i,d)=>{if(d>144&&c.z[i]-gz(x,y)>.45*p.H&&c.z[i]-gz(x,y)<p.H+6)wn++;});
-    const wires=p.spans>0||wn>=12,la=GY.arms&&GY.arms[pi],armLen=o&&/An arm ([\d.]+) ft/.exec(o.why||''),lamp=o&&o.code==='ULP'&&!(armLen&&wires&&(+armLen[1]>16||+armLen[1]<5.5))&&!(wires&&/^Two arms/.test(o.why||''))&&/arm|lamp|lantern|globe|street light/i.test(o.why||'');
+    const hid=p.hidden||p.under,wires=p.spans>0||wn>=12||LN.at[pi]>0||!!hid,la=GY.arms&&GY.arms[pi],armLen=o&&/An arm ([\d.]+) ft/.exec(o.why||''),lamp=o&&o.code==='ULP'&&!(armLen&&wires&&(+armLen[1]>16||+armLen[1]<5.5))&&!(wires&&/^Two arms/.test(o.why||''))&&/arm|lamp|lantern|globe|street light/i.test(o.why||'');
     if(!/^(UTS|UTSL|TFLG|TSGN)$/.test(f.code)||!o){
       if(wires&&(lamp||la)){f.code='ULP';f.why=(la?`A light arm ${la.len.toFixed(0)} ft long, ${la.h.toFixed(0)} ft up`:o.why)+', on a pole that carries wires: a light pole';f.alt=['UPP','ULS','UTSL'];f.q=clamp(Math.max(f.q,o?o.q:.5),.4,.9);}
       else if(!wires&&lamp){f.code='ULS';f.why=o.why+'. No overhead wires run to it, so it is a light standard';f.alt=['ULP','UPP','TFLG'];f.q=clamp(o.q,.1,.95);}
       // no wires found: a pole as tall as a power pole, or one held by guys, is most likely one whose wires the scan missed;
       // the city's light standards on the plates are 32 1/2 ft or less
-      else if(!wires&&!o&&(p.H>34||mine.length)&&f.code==='ULP'){f.code='UPP';f.why=`No wires were found, but it is ${p.H.toFixed(0)} ft tall`+(mine.length?' and guy wires hold it':'')+', like a power pole. Check it';f.alt=['ULS','ULP','UTPP'];f.q=Math.min(f.q,.45);}
+      // no line, no power pole; guy wires on it say a line pulls on it that the scan does not show
+      else if(!wires&&!o&&mine.length&&f.code==='ULP'){f.code='UPP';f.why='No wires were found, but guy wires hold it, as a line would need. Check it';f.alt=['ULS','ULP','UTPP'];f.q=Math.min(f.q,.45);}
       else if(!wires&&!o&&!p.row&&f.code==='ULP'){f.code='ULS';f.why='A pole with no overhead wires to it, so most likely a light standard. The scan does not show its light well enough to be sure';f.alt=['ULP','UPP','TFLG'];}
       else if(wires&&f.code==='ULP'){f.code='UPP';f.why='Overhead wires run to it, and it has no light arm';f.alt=['ULP','UTPP','UGP'];}}
     // a pole has to be round: a piece of wall caught from one side is flat
     if(!wires&&!st&&(((p.n||(o&&o.L&&o.L.length)||0)>=60)||S.dens>=4)&&ax&&ax.flat&&!/^(UTS|UTSL|TFLG)$/.test(f.code)){f.q=Math.min(f.q,.2);f.why+='. Its sides are not round, so it may be a piece of wall';}
-    if(st){f.code='UGP';f.q=clamp(.45+.03*st.n+(st.pull?.2:0),.3,.9);f.why=`A span guy runs across to its top from the pole ${st.len.toFixed(0)} ft away`+(st.pull?', and its own down guy carries the pull on':'')+'. It carries no wires of its own, so it is a guy pole';f.alt=['UPP','ULP','UTPP'];f.info.to={x:0,y:0,pole:st.to};}
+    if(st&&!hid){f.code='UGP';f.q=clamp(.45+.03*st.n+(st.pull?.2:0),.3,.9);f.why=`A span guy runs across to its top from the pole ${st.len.toFixed(0)} ft away`+(st.pull?', and its own down guy carries the pull on':'')+'. It carries no wires of its own, so it is a guy pole';f.alt=['UPP','ULP','UTPP'];f.info.to={x:0,y:0,pole:st.to};}
     else if(mine.length&&f.code==='ULP'&&!o&&f.q>.2){f.code='UPP';f.why='Guy wires hold it';f.alt=['ULP','UGP','UTPP'];}
+    if(hid&&f.code==='UPP'){f.why=`The overhead wires need a support here: ${hid.why}, and a narrow upright stands under the leaves, seen ${hid.seen.toFixed(0)} ft up`+(mine.length?'. Guy wires hold it':'');f.q=clamp(.3+.1*hid.votes+.004*hid.n,.35,.75);f.info.hidden=true;f.info.h=p.hidden?hid.seen:f.info.h;}
     if(ax)f.info.lean={deg:+ax.lean.toFixed(2),dir:Math.round(ax.dir),off:+ax.off.toFixed(2),se:+ax.se.toFixed(2),slices:ax.slices,cov:+ax.cov.toFixed(2),seen:Math.round(ax.seen),sure:Gy.leanSure(ax)};
     if(role[pi])f.info.line={end:role[pi].end,turn:Math.round(role[pi].turn),pull:role[pi].pull===null?null:Math.round(role[pi].pull)};
     pf[pi]=f;F.push(f);});
+  // poles the trees hide: where the sag of the wires on either side says a support stands
+  if(P.poles)for(const h of LN.hidden){if(h.n||h.weak)continue;const x=h.px!==undefined?h.px:h.x,y=h.px!==undefined?h.py:h.y;if(F.some(f=>f.grp==='pole'&&Math.hypot(f.x-x,f.y-y)<(/^(UPP|ULP|UGP|UTS|UTSL)$/.test(f.code)?8:2.5)))continue;
+    F.push({kind:'point',code:'UPP',x,y,z:gz(x,y),grp:'pole',q:h.n?clamp(.3+.1*h.votes+.004*h.n,.35,.75):.22,info:{h:h.seen||0,spans:0,hidden:true},alt:['ULP','UTPP','TDTR'],
+      why:`The overhead wires need a support here: ${h.why}`+(h.n?`, and a narrow upright stands under the leaves, seen ${h.seen.toFixed(0)} ft up`:'. The scan shows no pole: check it')});}
   for(const s of GY.stubs){const f=pf[s.pole],u=pf[s.to];if(f&&u)f.info.to={x:u.x,y:u.y,code:u.code};}
   if(P.poles)for(const g of GY.guys){const p=pf[g.pole];if(!p)continue;const pc=g.boom?`from the end of an arm ${g.boom.s.toFixed(1)} ft out, ${g.boom.h.toFixed(1)} ft up`:`from ${g.att.toFixed(0)} ft up the pole`,seen=Math.round(100*g.cov);
     F.push({kind:'point',code:'UGW',x:g.x,y:g.y,z:gz(g.x,g.y),grp:'pole',q:g.q,info:{to:{x:p.x,y:p.y,code:p.code},lead:+g.lead.toFixed(1),attach:+g.att.toFixed(1),slope:+g.deg.toFixed(1),seen,wires:g.wires,sag:+g.sag.toFixed(2),boom:g.boom?{out:+g.boom.s.toFixed(1),up:+g.boom.h.toFixed(1)}:null},
@@ -813,7 +822,9 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   {const sig=F.filter(f=>f.grp==='pole'&&/^UTSL?$/.test(f.code));if(sig.length)for(const f of F){if(f.grp!=='pole'||!/^(ULP|ULS)$/.test(f.code))continue;const m=/An arm ([\d.]+) ft/.exec(f.why||'');if(!m||+m[1]<12)continue;const o=sig.find(g=>g!==f&&Math.hypot(g.x-f.x,g.y-f.y)<160);
     if(o){f.alt=[f.code].concat((f.alt||[]).filter(c=>c!=='UTS'));f.code='UTS';f.q=clamp(f.q*.85,.3,.8);f.why+=`. A traffic signal stands ${Math.hypot(o.x-f.x,o.y-f.y).toFixed(0)} ft away, so this is most likely a signal too: check it`;}}}
   if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
-  if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts.concat(GY.guys.concat(GY.upper||[]).map(g=>({L:g.pts}))))))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
+  if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts.concat(GY.guys.concat(GY.upper||[]).map(g=>({L:g.pts}))))))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;
+    // the trunk the wires say is a pole under the leaves
+    if(F.some(f=>f.info&&f.info.hidden&&f.info.h>0&&Math.hypot(f.x-t.x,f.y-t.y)<2.5))continue;t.z=gz(t.x,t.y);F.push(t);}
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
     S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}

@@ -72,6 +72,13 @@ function make(seed,o={}){
   for(let x=60;x<W-40;x+=U(70,120)){const y=U(12,20),z=gz(x,y),[nm,h]=LS[Math.floor(R()*LS.length)],a=R()*6.283;box(x,y,z,.3,1.6,1.6,1.7,C.pole);cyl(x,y,z+1.7,.3,h-1.7,.18,C.pole);
     if(/arm/.test(nm)){for(const g of /twin/.test(nm)?[a,a+Math.PI]:[a]){rod([x,y,z+h-.5],[x+Math.cos(g)*6,y+Math.sin(g)*6,z+h],.15,C.pole);box(x+Math.cos(g)*6,y+Math.sin(g)*6,z+h,g,2,.9,.35,C.pole);}}
     else blob(x,y,z+h+.6,.7,.8,D*7,C.pole);T.lights.push({x,y,H:h,code:'ULS',type:nm});}
+  // ---- tree canopy over the line: a crown over a pole top and one over a span. What is behind the leaves is not scanned,
+  // so the pole shows only below the crown and the wires only in pieces either side
+  const occ=[];if(o.canopy!==false){const inner=[...Array(nP).keys()].slice(1,-1).filter(k=>k!==lightAt);
+    for(const k of inner.slice(0,1+Math.floor(R()*Math.min(2,inner.length)))){const p=T.poles[k],r=U(11,16),z=gz(p.x,p.y),h=p.H+U(-2,5),cx=p.x+U(-4,4),cy=p.y+U(-4,4),base=U(13,18);
+      occ.push([cx,cy,z+(base+h)/2,r,(h-base)/2+2]);blob(cx,cy,z+(base+h)/2,r,(h-base)/2+1,r*r*D*1.2,C.plants);cyl(cx+U(-2,2)+6,cy+U(-2,2),z,.6,base,.4,C.plants);p.canopy=true;}
+    if(nP>2){const k=Math.floor(R()*(nP-1)),A=T.poles[k],B=T.poles[k+1],t=U(.3,.7),cx=A.x+(B.x-A.x)*t,cy=A.y+(B.y-A.y)*t,z=gz(cx,cy),r=U(14,22);occ.push([cx,cy,z+30,r,14]);blob(cx,cy,z+30,r,13,r*r*D*1.2,C.plants);cyl(cx+8,cy+3,z,.7,17,.5,C.plants);}}
+  if(occ.length){const keep=[],kl=[];for(let i=0;i<P.length;i++){const q=P[i],l=L[i];if((l===C.pole||l===C.wire)&&occ.some(([x,y,z,r,rz])=>((q[0]-x)/r)**2+((q[1]-y)/r)**2+((q[2]-z)/rz)**2<1)&&R()<.97)continue;keep.push(q);kl.push(l);}P.length=0;L.length=0;P.push(...keep);L.push(...kl);}
   // ---- what must not be taken for a guy wire
   for(const p of T.poles.slice(0,nP))if(R()<.45){const a=R()*6.283,d=U(9,22),x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d,z=gz(x,y),h=U(22,40),r=U(7,12);cyl(x,y,z,U(.4,.8),h*.4,.4,C.plants);blob(x,y,z+h*.65,r,h*.33,r*r*D*1.2,C.plants);for(let k=0;k<5;k++){const b=R()*6.283,l=r*.7;rod([x,y,z+h*.35],[x+Math.cos(b)*l,y+Math.sin(b)*l,z+h*.35+U(2,9)],.12,C.plants);}}
   {const x=U(100,W-100),y=U(120,180),z=gz(x,y);box(x,y,z,0,40,30,22,C.building);const sx=x-10,sy=y-16;rod([sx,sy,z+3],[sx+8,sy,z+3+5.6],.06,C.fence);rod([sx,sy-3,z+3],[sx+8,sy-3,z+3+5.6],.06,C.fence);}

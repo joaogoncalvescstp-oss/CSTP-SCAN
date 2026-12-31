@@ -183,11 +183,96 @@ function lineRole(poles,chains){const role=poles.map(()=>null);
     const bx=Math.sin(ba*D2R)+Math.sin(bb*D2R),by=Math.cos(ba*D2R)+Math.cos(bb*D2R);role[ch[k]]={end:false,turn:t,pull:t>2?bearing(-bx,-by):null};}}
   return role;}
 
+/* ---------- overhead lines carried through the trees ----------
+   A conductor hangs in a parabola between its supports: midspan sag D = W S² / (8 T) (RUS Bulletin 1724E-152, sec. 2.3.1),
+   so its height along the line is z = zv + C (s - sv)², with C = W / (2 T). The tension is about the same along a stringing
+   section, so every span of one conductor has about the same C, and sag grows with the square of the span (sec. 2.3.1:
+   D = Dr (S / Sr)²). From a piece of wire seen between the trees, its lowest point and its C say where it rises to the
+   height it is fixed at on the poles: there are the supports, whether the poles show or not. Unguyed poles take a line
+   angle of 5° at most (RUS Bulletin 1724E-150, sec. 1b), so the line runs straight from support to support.
+   W = the wire points (an Index), poles = the poles found. Returns the lines, the supports they put at known poles, and
+   supports where no pole was found, with what the scan shows there. */
+function lines(c,b,S,W,poles,say){const hg=S.hg,out={runs:[],at:poles.map(()=>0),hidden:[]};if(!W||!W.o||W.o.length<40)return out;say('Following overhead lines through the trees');
+  // one point per foot cube
+  const seen=new Set(),P=[];for(const i of W.o){const h=hg[i];if(!(h>12&&h<90))continue;const k=(Math.floor(h)*1e6+Math.floor(c.y[i]-b.y0))*1e5+Math.floor(c.x[i]-b.x0);if(seen.has(k))continue;seen.add(k);P.push(i);}
+  if(P.length<40)return out;
+  const NT=180,RB=1.5,used=new Uint8Array(P.length),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,RM=Math.ceil(hyp(b.x1-b.x0,b.y1-b.y0)/2/RB)+2,ca=[],sa=[];for(let t=0;t<NT;t++){ca.push(Math.cos(t*Math.PI/NT));sa.push(Math.sin(t*Math.PI/NT));}
+  for(let run=0;run<24;run++){const acc=new Uint16Array(NT*(2*RM+1));let bv=0,bk=-1;
+    for(let j=0;j<P.length;j++){if(used[j])continue;const x=c.x[P[j]]-cx,y=c.y[P[j]]-cy;for(let t=0;t<NT;t++){const r=Math.round((x*ca[t]+y*sa[t])/RB)+RM,k=t*(2*RM+1)+r;if(++acc[k]>bv){bv=acc[k];bk=k;}}}
+    if(bv<25)break;const t=Math.floor(bk/(2*RM+1)),rho=(bk%(2*RM+1)-RM)*RB,nx=ca[t],ny=sa[t],ux=-ny,uy=nx,L=[];
+    for(let j=0;j<P.length;j++){if(used[j])continue;const x=c.x[P[j]]-cx,y=c.y[P[j]]-cy;if(Math.abs(x*nx+y*ny-rho)<RB*1.3){L.push(j);}}
+    for(const j of L)used[j]=1;if(L.length<25)continue;
+    const Q=L.map(j=>{const i=P[j],x=c.x[i]-cx,y=c.y[i]-cy;return[x*ux+y*uy,hg[i],c.z[i]];}).sort((p,q)=>p[0]-q[0]);
+    const o={x:cx+nx*rho,y:cy+ny*rho},R={o,ux,uy,n:Q.length,s0:Q[0][0],s1:Q[Q.length-1][0],pieces:[]};out.runs.push(R);
+    // known poles on this line, and the height above the ground the wire is fixed at on them
+    const on=[];poles.forEach((p,pi)=>{const s=(p.x-o.x)*ux+(p.y-o.y)*uy,e=Math.abs(-(p.x-o.x)*uy+(p.y-o.y)*ux);if(e<4&&s>R.s0-40&&s<R.s1+40)on.push([s,pi,p]);});
+    // a pole carries this line when the wire goes on from it, 10 to 40 ft along and no higher than its top (a light arm is
+    // shorter, and reads as wire too; a line passing over a shorter pole is not on it)
+    const att=[];for(const[s,pi,p]of on){const go=Q.filter(q=>{const d=Math.abs(q[0]-s);return d>=10&&d<=40&&q[1]<p.H+3&&q[1]>p.H-12;}).length;if(go>=4)out.at[pi]++;const z=Q.filter(q=>Math.abs(q[0]-s)<4).map(q=>q[1]);if(z.length>=2&&go>=4)att.push(med(z));}
+    // pieces: a parabola that opens upward through the wire points, between gaps of more than the trees can hide
+    let k0=0;for(let k=1;k<=Q.length;k++){if(k<Q.length&&Q[k][0]-Q[k-1][0]<15)continue;const seg=Q.slice(k0,k);k0=k;if(seg.length<8||seg[seg.length-1][0]-seg[0][0]<12)continue;
+      // split at the supports already known, so each piece is one span
+      const cuts=on.map(v=>v[0]).filter(s=>s>seg[0][0]+5&&s<seg[seg.length-1][0]-5).sort((a,b)=>a-b),parts=[];let a=0;for(const cs of cuts){const i=seg.findIndex(q=>q[0]>cs);if(i>a){parts.push(seg.slice(a,i));a=i;}}parts.push(seg.slice(a));
+      for(const g of parts){if(g.length<8||g[g.length-1][0]-g[0][0]<12)continue;const f=fitSag(g);if(f){f.g=g;R.pieces.push(f);}}}
+    if(!R.pieces.length)continue;
+    const goodC=R.pieces.filter(f=>f.good).map(f=>f.C);if(!goodC.length)continue;const Cm=med(goodC),ha=att.length?med(att):med(R.pieces.map(f=>f.top));
+    R.C=Cm;R.att=ha;
+    // a piece that shows one side of its span only: the same C as the rest of the line, and its lowest point from that
+    for(const f of R.pieces)if(!f.good){const q=ls(f.g.map(p=>p[0]),f.g.map(p=>p[1]-Cm*p[0]*p[0]),false);if(!q)continue;f.sv=-q[1]/(2*Cm);f.zv=q[0]-q[1]*q[1]/(4*Cm);f.fixed=true;}
+    // A support is where two spans meet: the wire rises into it from both sides, so the curves of the pieces either side
+    // of a gap cross there. Under a tree over the middle of a span the two pieces are one curve and do not cross.
+    const ps=R.pieces.slice().sort((p,q)=>p.s0-q.s0),z=(f,s)=>f.zv+(f.good?f.C:Cm)*(s-f.sv)**2,dz=(f,s)=>2*(f.good?f.C:Cm)*(s-f.sv);
+    const add=(s,votes,win,why,weak)=>{const x=o.x+ux*s,y=o.y+uy*s;if(x<b.x0||y<b.y0||x>b.x1||y>b.y1)return;if(poles.some(p=>p.H>ha-8&&hyp(p.x-x,p.y-y)<Math.max(10,win)))return;
+      const h=out.hidden.find(h=>hyp(h.x-x,h.y-y)<Math.max(12,win));if(h){h.votes+=votes;h.at.push([x,y,votes,!!weak]);if(!weak&&h.weak){h.weak=false;h.win=win;h.lat=0;}return;}if(S.bmask&&S.bmask.at(x,y)>0)return;
+      out.hidden.push({x,y,votes,win,why,run:out.runs.length-1,ux,uy,az:bearing(ux,uy),att:ha,at:[[x,y,votes,!!weak]],weak:!!weak});};
+    // a pole found in the gap that stands well below the wire is the bottom of a pole under the leaves, or something else
+    // under the line: it does not hold the line up as far as the scan shows, so the curves still decide
+    for(let k=0;k+1<ps.length;k++){const A=ps[k],B=ps[k+1];if(B.s0-A.s1<10)continue;if(on.some(v=>v[0]>A.s1-5&&v[0]<B.s0+5&&v[2].H>ha-8))continue;
+      let best=null;for(let s=A.s1-5;s<=B.s0+5;s+=.5){const d=Math.abs(z(A,s)-z(B,s));if(dz(A,s)>.01&&dz(B,s)<-.01&&(!best||d<best.d))best={s,d};}
+      if(best&&best.d<1.5&&Math.abs(z(A,best.s)-ha)<8){
+        add(best.s,2,12,'the wires either side rise into it');continue;}
+      // A piece that shows little of its span sags too little to tell which way it slopes. When the piece on the other side
+      // shows its whole curve and rises into the gap from a low point well back from it, the support is in the gap; only
+      // kept where an upright stands there
+      if(B.s0-A.s1>60||A.good===B.good)continue;const G=A.good?A:B,rise=A.good?dz(A,A.s1)>.004&&A.sv<A.s1-15:dz(B,B.s0)<-.004&&B.sv>B.s0+15;
+      if(rise&&Math.abs(z(G,A.good?A.s1:B.s0)-ha)<10)add((A.s1+B.s0)/2,1,(B.s0-A.s1)/2+3,'the wire rises into a gap in the scan under the leaves',true);}
+    // the end of the line as the scan sees it, still rising: the next support is ahead, where it reaches the height it is fixed at
+    for(const f of[ps[0],ps[ps.length-1]]){const right=f===ps[ps.length-1],e=right?f.s1:f.s0,sl=dz(f,e)*(right?1:-1);if(sl<.04||ha-z(f,e)<.5)continue;
+      if(on.some(v=>Math.abs(v[0]-e)<15))continue;const C=f.good?f.C:Cm,half=Math.sqrt(Math.max(0,ha-f.zv)/C),s=f.sv+(right?half:-half);if(!(Math.abs(s-e)<150))continue;add(s,1,30,'the wire is still rising where the scan loses it');}}
+  // A line turns at a pole, so the run of wire ends on each side of a pole hidden at the turn, and the two runs meet there.
+  // Where the two runs cross, and each shows wire up to 40 ft short of the crossing, is a support; only kept where an upright
+  // stands there, since the crossarm puts each wire up to a few feet off the pole and so moves the crossing
+  const RS=out.runs.filter(R=>R.pieces.length&&R.att);
+  for(let i=0;i<RS.length;i++)for(let j=i+1;j<RS.length;j++){const A=RS[i],B=RS[j],cr=A.ux*B.uy-A.uy*B.ux,ang=Math.asin(Math.min(1,Math.abs(cr)))*180/Math.PI;if(ang<4||ang>60||Math.abs(A.att-B.att)>10)continue;
+    const dx=B.o.x-A.o.x,dy=B.o.y-A.o.y,ta=(dx*B.uy-dy*B.ux)/cr,x=A.o.x+A.ux*ta,y=A.o.y+A.uy*ta,tb=((x-B.o.x)*B.ux+(y-B.o.y)*B.uy);
+    if(x<b.x0||y<b.y0||x>b.x1||y>b.y1)continue;
+    const end=(R,t)=>{let d=1e9;for(const f of R.pieces){if(t>f.s0+5&&t<f.s1-5)return -1;d=Math.min(d,Math.abs(t-f.s0),Math.abs(t-f.s1));}return d;},ea=end(A,ta),eb=end(B,tb);
+    if(ea<0||eb<0||ea>40||eb>40)continue;const ha=(A.att+B.att)/2;if(poles.some(p=>p.H>ha-8&&hyp(p.x-x,p.y-y)<15))continue;if(S.bmask&&S.bmask.at(x,y)>0)continue;
+    const h=out.hidden.find(h=>hyp(h.x-x,h.y-y)<20);if(h){h.votes+=1;h.at.push([x,y,1,true]);if(h.weak){h.lat=Math.max(h.lat||0,8);h.win=Math.max(h.win,20);}continue;}
+    out.hidden.push({x,y,votes:1,win:20,lat:8,why:'two runs of wire meet here, where the line turns',ux:A.ux,uy:A.uy,az:bearing(A.ux,A.uy),att:ha,at:[[x,y,1,true]],weak:true});}
+  // what stands at each support no pole was found at: a narrow upright under the leaves, as high as the scan sees it
+  if(out.hidden.length){const ids=[];for(const i of S.up){const h=hg[i];if(h>.8&&h<14&&!S.roof[i])ids.push(i);}const I=new Index(c,b,2,ids);
+    for(const h of out.hidden){// the wires on a crossarm sit either side of the pole: it stands in the middle of where they say
+      {const A=h.weak?h.at:h.at.filter(a=>!a[3]);if(A.length>1){let w=0,sx=0,sy=0;for(const[x,y,v]of A){sx+=x*v;sy+=y*v;w+=v;}h.x=sx/w;h.y=sy/w;}}let best=null;const W2=Math.max(6,h.win);for(let a=-W2;a<=W2;a+=1)for(let e=-(h.lat||5);e<=(h.lat||5);e+=.5){const x=h.x+h.ux*a-h.uy*e,y=h.y+h.uy*a+h.ux*e;let n1=0,n2=0;const lv=new Set();I.each(x,y,2.5,(i,d)=>{if(d<.81){n1++;lv.add(Math.floor(hg[i]/2));}else n2++;});if(n1<10||lv.size<4)continue;const sc=lv.size*n1/(n1+n2)/(1+.15*Math.abs(a)+.3*Math.abs(e));if(!best||sc>best.sc)best={sc,x,y,n1,n2,lv:lv.size};}
+      if(best){const col=[];I.each(best.x,best.y,.9,i=>col.push(i));h.px=med(col.map(i=>c.x[i]));h.py=med(col.map(i=>c.y[i]));h.seen=Math.max(...col.map(i=>hg[i]));h.n=best.n1;}}}
+  return out;}
+/* a parabola z = zv + C (s - sv)² through the points [s, height, z] of one piece of wire: least squares, then the points
+   off it dropped and fitted again. Good when it opens upward by a sag of 0.5% to 6% of a 60 to 400 ft span */
+function fitSag(g){let pts=g,f=null;for(let it=0;it<3;it++){const q=ls(pts.map(p=>p[0]),pts.map(p=>p[1]),false),S0=pts.map(p=>p[0]),m=S0.reduce((a,v)=>a+v,0)/S0.length;
+    // full quadratic about the middle, so the numbers stay small
+    let s1=0,s2=0,s3=0,s4=0,z0=0,z1=0,z2=0;const n=pts.length;for(const p of pts){const s=p[0]-m,z=p[1];s1+=s;s2+=s*s;s3+=s*s*s;s4+=s*s*s*s;z0+=z;z1+=s*z;z2+=s*s*z;}
+    const M=[[n,s1,s2],[s1,s2,s3],[s2,s3,s4]],v=[z0,z1,z2],det=A=>A[0][0]*(A[1][1]*A[2][2]-A[1][2]*A[2][1])-A[0][1]*(A[1][0]*A[2][2]-A[1][2]*A[2][0])+A[0][2]*(A[1][0]*A[2][1]-A[1][1]*A[2][0]),D=det(M);if(Math.abs(D)<1e-9)return null;
+    const r=[0,1,2].map(k=>det(M.map((row,i)=>row.map((x,j)=>j===k?v[i]:x)))/D);f={a:r[0],b:r[1],C:r[2],m};const e=pts.map(p=>Math.abs(p[1]-r[0]-r[1]*(p[0]-m)-r[2]*(p[0]-m)**2));const t=Math.max(.35,2.5*med(e));const np=pts.filter((p,i)=>e[i]<=t);if(np.length<10)return null;pts=np;if(!q)break;}
+  const s0=pts[0][0],s1=pts[pts.length-1][0],sv=f.C>1e-6?f.m-f.b/(2*f.C):NaN,zv=f.C>1e-6?f.a-f.b*f.b/(4*f.C):NaN,len=s1-s0;
+  // the lowest point has to be on the piece or near it, or the curve says too little
+  const good=f.C>4e-5&&f.C<6e-3&&sv>s0-.6*len&&sv<s1+.6*len&&pts.length>=15;if(!(f.C>0))return null;
+  return{C:f.C,sv,zv,s0,s1,n:pts.length,good,top:Math.max(...pts.map(p=>p[1]))};}
+
 /* the rotation the FBK Checker writes after a guy wire, and that Civil 3D turns the symbol by: the bearing from the guy wire
    to its pole, counted from west and the other way round (west 0, south 90, east 180, north 270). The same formula as
    bearingFromWest in FBK Checker (build 61, checked there against a field book of the owner's). */
 const fromWest=(dE,dN)=>(630-bearing(dE,dN))%360;
 
-return{find,axis,leanSure,lineRole,fromWest,bearing,turn};
+return{find,axis,leanSure,lineRole,fromWest,bearing,turn,lines,fitSag};
 }
 if(typeof module!=='undefined')module.exports=CSTPGuys;
