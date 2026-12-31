@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v34 Eisenhower</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v35 Kennedy</title>
 <style>
 :root{--ink:#e9eef5;--mut:#9fb0c4;--bg:#101a29;--pan:#17243a;--ln:#2b3c56;--ac:#7cc0f5;--go:#f2b632;--bad:#ff9384;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto 1fr/290px 1fr 300px;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -28,10 +28,10 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 @media(min-width:1001px){.modes .dup{display:none}}
 @media(max-width:1000px){body.modes{grid-template:auto auto 1fr auto/1fr}.modes #modes{grid-row:4;display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 env(safe-area-inset-bottom);border:0;border-top:1px solid var(--ln);gap:0}#modes>button{flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;font-size:12px;min-height:52px;border-bottom:0;border-top:3px solid transparent}#modes>button[aria-pressed=true]{border-top-color:var(--go)}#guide{grid-column:1/-1;grid-row:1;margin:0;padding:6px 12px;justify-content:space-between;min-height:44px}#guide button{min-height:36px}.card{min-height:52px}.modes .bar{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none;right:0;padding-right:10px}.modes .bar>*{flex:none}.modes[data-mode=proc] header :is(#xcsv,#xdxf,#xmore){display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small id="tag">point cloud to topo</small> <small id="ver">v34 Eisenhower</small></h1>
+<header><h1>CSTP Scan<small id="tag">point cloud to topo</small> <small id="ver">v35 Kennedy</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz,.jpg,.jpeg,.png" hidden></label>
 <button class="main" id="run" data-in="proc" disabled>Make topo</button><select id="qual" data-in="proc" aria-label="Quality of Make topo" title="Quick: one pass. Best: every loaded point, a second look for missed curbs, and a cross-check. Ultra fine: every point in the file, block by block, and smaller items too. It takes the longest"><option value="best">Best quality</option><option value="fine">Ultra fine</option><option value="quick">Quick</option></select><select id="cat" data-in="proc" aria-label="What to process" title="Everything, or one kind of item at a time"></select><span style="flex:1"></span>
-<button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option><option value="las">Classified scan, LAS</option><option value="obj">OBJ (surfaces of modelled parts)</option><option value="sdxf">Snapped items only, DXF</option><option value="sxml">Snapped items only, LandXML</option></select></header>
+<button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option><option value="pcsv">Pole report CSV (lean, guys)</option><option value="phtml">Pole report to print</option><option value="las">Classified scan, LAS</option><option value="obj">OBJ (surfaces of modelled parts)</option><option value="sdxf">Snapped items only, DXF</option><option value="sxml">Snapped items only, LandXML</option></select></header>
 <nav id="modes" aria-label="Mode"><p id="guide" role="status"></p></nav>
 <div class="tabs"><button data-t="" aria-pressed="true">Drawing</button><button data-t="L" aria-pressed="false">Settings</button><button data-t="R" aria-pressed="false">Layers</button></div>
 <aside id="L"><div id="modeP"></div><div data-in="proc">
@@ -49,7 +49,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 <h2>Colours</h2><select id="pal" aria-label="Colours on the screen"></select><p class="mut" style="margin-top:6px">For the screen only. Exports keep the city's layer colours. <b>Legend</b>, over the drawing, says what each one means.</p>
 <h2>Units</h2><label class="chk"><input type="checkbox" id="ftin" checked>Show feet and inches too</label><p class="mut">Everything is in feet. This adds the same size in feet and inches, to 1/16 in, such as 3.61 ft (3'-7 5/16").</p>
 <h2>Aerial map</h2><select id="airY" aria-label="Which aerial map"></select><div class="g2" style="margin-top:8px"><button id="airL" disabled>Load the map</button><label class="chk" style="margin:0"><input type="checkbox" id="airU">Show it under the points</label><button id="airC" disabled aria-pressed="false">Colour points from it</button><button id="airR" disabled>Original colours</button></div><p class="mut" id="airT" role="status" style="margin:8px 0"></p><p class="mut">Needs the internet. The map server is told which area to send, and nothing else. The colours in your scan stay as they are.</p>
-<h2>Export</h2><div class="row"><label for="start">First point number</label><input id="start" type="number" min="1" value="1000"></div><div class="row"><label for="scale">Drawing scale 1" =</label><select id="scale"><option>10</option><option selected>20</option><option>30</option><option>40</option><option>50</option><option>100</option></select></div>
+<h2>Export</h2><div class="row"><label for="start">First point number</label><input id="start" type="number" min="1" value="1000"></div><div class="row"><label for="leanmax">Pole lean limit, ft at the top</label><input id="leanmax" type="number" min="0.1" step="0.1" value="1"></div><div class="row"><label for="scale">Drawing scale 1" =</label><select id="scale"><option>10</option><option selected>20</option><option>30</option><option>40</option><option>50</option><option>100</option></select></div>
 <label class="chk"><input type="checkbox" id="oflat">DXF lines as 2D with true arcs</label><label class="chk"><input type="checkbox" id="osym" checked>DXF symbols and labels</label><label class="chk"><input type="checkbox" id="omesh" checked>DXF surfaces of modelled parts</label><label class="chk"><input type="checkbox" id="onum">DXF point numbers</label><label class="chk"><input type="checkbox" id="overt">DXF nodes on line shots</label><label class="chk"><input type="checkbox" id="ohead">Header row in the CSV</label>
 <p class="mut">Lines are 3D unless you choose 2D. In Civil 3D, import the CSV as PNEZD (comma) and the city description keys turn it into styled COGO points. If you do that, untick DXF symbols so points are not doubled.</p>
 <h2>Work file</h2><div class="g2"><button id="save" disabled>Save work</button><label class="btn" tabindex="0" style="justify-content:center">Open work<input id="wfile" type="file" accept=".json" hidden></label></div><p class="mut" id="auto" style="margin:8px 0">Your work is also kept in this browser as you go, in case the page is refreshed.</p><button id="reset">Reset and start fresh</button></details></aside>
@@ -866,6 +866,200 @@ return{find,ALT};
 }
 if(typeof module!=='undefined')module.exports=CSTPStand;
 
+/* Guy wires, guy poles, and how a pole leans. H = helpers shared by engine.js. Pure computation, no DOM. Units: US survey feet.
+
+   A down guy runs from high on a pole to an anchor in the ground, straight or drooping a little. A scan often holds only pieces
+   of one, so a line is fitted through the pieces there are and carried on, up to the pole and down to the ground: the anchor is
+   where it meets it. A guy can also come down from the tip of a short arm (a sidewalk guy), or run across from the top of a
+   power pole to a guy pole, which has its own down guy.
+
+   Guying practice it goes by, from RUS Bulletin 1724E-153 (USDA Rural Utilities Service):
+   - a 1:1 lead to height (45°) is preferred, and the angle between guy and pole should be 45° or more (sec. 8.1, 12);
+   - leads under 15 ft are not recommended (sec. 14.16);
+   - a dead-end guy is in line with the conductors, on the far side; a line-angle guy is on the bisector (sec. 5.4.1, 5.4.4);
+   - anchors are at least 5 ft apart in soil (sec. 13).
+   A guy pole carries no conductors, only the span guy from the top of the line pole (Clark Public Utilities guying standard 0700). */
+function CSTPGuys(H){
+'use strict';
+const{Index,med,clamp,circleLS}=H,hyp=Math.hypot,D2R=Math.PI/180,TAU=2*Math.PI;
+
+/* survey bearing, 0 north, clockwise, degrees */
+const bearing=(dx,dy)=>(Math.atan2(dx,dy)/D2R+360)%360;
+const turn=(a,b)=>{const d=Math.abs(((a-b)%360+540)%360-180);return d;};
+
+/* ---------- the lean of a pole, from the side of it the scanner saw ----------
+   Slices 2 ft apart, from 2 ft up to below the crossarm. In each a circle is fitted to the arc that was scanned, usually a third
+   to a half of the way round. The radius is then held to one that tapers evenly up the pole, which steadies a centre seen from
+   one side only, and a straight axis is fitted through the centres. */
+function axis(c,S,I,p){
+  const hg=S.hg,top=Math.max(6,Math.min(p.H-4,p.H*.82)),C=[];let x0=p.x,y0=p.y,ax=0,ay=0;
+  const fitAxis=()=>{let w=0,sh=0,shh=0,sx=0,sy=0,shx=0,shy=0;for(const s of C){const q=s.n*s.cov;w+=q;sh+=q*s.h;shh+=q*s.h*s.h;sx+=q*s.x;sy+=q*s.y;shx+=q*s.h*s.x;shy+=q*s.h*s.y;}
+    const d=w*shh-sh*sh;if(C.length<2||d<1e-6){if(C.length){x0=sx/w;y0=sy/w;}return;}ax=(w*shx-sh*sx)/d;ay=(w*shy-sh*sy)/d;x0=(sx-ax*sh)/w;y0=(sy-ay*sh)/w;};
+  for(let h=2;h<=top;h+=2){const px=x0+ax*h,py=y0+ay*h,sl=[];I.each(px,py,1.4,i=>{if(hg[i]>=h-.9&&hg[i]<h+.9)sl.push([c.x[i],c.y[i]]);});
+    if(sl.length<8)continue;let f=null,s=sl;for(let it=0;it<4&&s.length>=8;it++){f=circleLS(s,0,s.length-1);if(!f)break;const e=s.map(q=>Math.abs(hyp(q[0]-f.x,q[1]-f.y)-f.r)),t=Math.max(.05,2.5*med(e));s=s.filter((_,i)=>e[i]<=t);}
+    if(!f||f.r<.18||f.r>1.15||hyp(f.x-px,f.y-py)>1.2||s.length<8)continue;
+    const a=s.map(q=>Math.atan2(q[1]-f.y,q[0]-f.x)).sort((u,v)=>u-v);let gap=a[0]+TAU-a[a.length-1];for(let i=1;i<a.length;i++)gap=Math.max(gap,a[i]-a[i-1]);const cov=(TAU-gap)/TAU;
+    if(cov<.18)continue;
+    // how far the middle of the arc bulges from the line between its ends: a pole bulges, a flat piece of wall does not
+    const ia=s.map(q=>Math.atan2(q[1]-f.y,q[0]-f.x)),lo=s[ia.indexOf(Math.min(...ia))],hi=s[ia.indexOf(Math.max(...ia))],cl=hyp(hi[0]-lo[0],hi[1]-lo[1])||1,sg=s.map(q=>Math.abs((q[0]-lo[0])*(hi[1]-lo[1])-(q[1]-lo[1])*(hi[0]-lo[0]))/cl).sort((u,v)=>u-v)[Math.floor(s.length*.9)];
+    C.push({h,x:f.x,y:f.y,r:f.r,n:s.length,cov,pts:s,sag:sg});if(C.length%3===0)fitAxis();}
+  if(C.length<3)return null;
+  // one radius that tapers evenly up the pole
+  {const rs=C.map(s=>[s.h,s.r]),mh=rs.reduce((a,q)=>a+q[0],0)/rs.length,mr=med(rs.map(q=>q[1]));let num=0,den=0;for(const[h,r]of rs){num+=(h-mh)*(r-mr);den+=(h-mh)*(h-mh);}const k=clamp(den?num/den:0,-.02,0);
+    for(const s of C){const r=clamp(mr+k*(s.h-mh),.18,1.15);let cx=s.x,cy=s.y;
+      for(let it=0;it<6;it++){let gx=0,gy=0,n=0;for(const q of s.pts){const dx=cx-q[0],dy=cy-q[1],d=hyp(dx,dy)||1e-6,e=d-r;gx+=e*dx/d;gy+=e*dy/d;n++;}cx-=gx/n;cy-=gy/n;}
+      s.x=cx;s.y=cy;s.r=r;s.e=Math.sqrt(s.pts.reduce((a,q)=>a+(hyp(q[0]-cx,q[1]-cy)-r)**2,0)/s.pts.length);}}
+  fitAxis();
+  // drop slices off the axis (a bracket, a sign, a guy) and fit again
+  {const off=C.map(s=>hyp(s.x-x0-ax*s.h,s.y-y0-ay*s.h)),t=Math.max(.08,3*med(off));for(let i=C.length-1;i>=0;i--)if(off[i]>t)C.splice(i,1);if(C.length<3)return null;fitAxis();}
+  const res=C.map(s=>hyp(s.x-x0-ax*s.h,s.y-y0-ay*s.h)),rms=Math.sqrt(res.reduce((a,v)=>a+v*v,0)/res.length),hs=C.map(s=>s.h),span=Math.max(...hs)-Math.min(...hs);
+  const mh=hs.reduce((a,v)=>a+v,0)/hs.length,sxx=hs.reduce((a,v)=>a+(v-mh)**2,0),se=C.length>2&&sxx>0?rms/Math.sqrt(sxx)*Math.sqrt(C.length/(C.length-2)):1;
+  // which side the scanner saw: from the centre towards the middle of the points
+  let vx=0,vy=0;for(const s of C)for(const q of s.pts){vx+=q[0]-s.x;vy+=q[1]-s.y;}
+  const t=hyp(ax,ay),cov=med(C.map(s=>s.cov));
+  const sag=med(C.map(s=>s.sag)),flat=sag<.2&&sag<.35*med(C.map(s=>s.r));
+  return{flat,sag,x:x0,y:y0,ax,ay,lean:Math.atan(t)/D2R,dir:t>1e-6?bearing(ax,ay):0,off:t*p.H,se:Math.atan(se)/D2R,rms,slices:C.length,span,cov,r:med(C.map(s=>s.r)),seen:bearing(vx,vy)};}
+
+/* how sure the lean is: Good, Fair or Low. A lean towards or away from the scanner is told less well than one across its view */
+function leanSure(a){if(!a)return'none';if(a.flat)return'Low';const s=a.slices>=8&&a.cov>=.3&&a.se<.35&&a.span>=14?'Good':a.slices>=5&&a.se<.8&&a.span>=8?'Fair':'Low';return s;}
+
+/* ---------- guy wires ---------- */
+function find(c,b,S,P,poles,say){
+  const hg=S.hg,out={guys:[],stubs:[],axes:[]};if(!poles.length)return out;say('Looking for guy wires and how poles lean');
+  // one point in each half-foot cell is enough to find a wire, and keeps a dense scan quick
+  const seen=new Set(),one=[],all=[],K=(x,y,z)=>(Math.floor(z*2)*1e6+Math.floor((y-b.y0)*2))*1e5+Math.floor((x-b.x0)*2);
+  for(const i of S.up){const h=hg[i];if(!(h>.2&&h<120)||S.roof[i]||(S.bldg&&S.bldg(c.x[i],c.y[i],h)===1))continue;all.push(i);const k=K(c.x[i],c.y[i],h);if(seen.has(k))continue;seen.add(k);one.push(i);}
+  const I=new Index(c,b,4,one),IA=new Index(c,b,2,all),own=new Uint8Array(c.n),taken=new Uint8Array(c.n);
+  // the pole itself is not a wire
+  for(const p of poles){const a=axis(c,S,IA,p);out.axes.push(a);const x=a?a.x:p.x,y=a?a.y:p.y,r=(a?a.r:.6)+.45;I.each(x,y,r+3.5,i=>{const h=hg[i],cx=x+(a?a.ax*h:0),cy=y+(a?a.ay*h:0);if(hyp(c.x[i]-cx,c.y[i]-cy)<r&&h<p.H+1.5)own[i]=1;});if(p.is&&p.is.L)for(const i of p.is.L)own[i]=1;}
+  const PHI=[];for(let a=14;a<=86;a+=4)PHI.push(Math.tan(a*D2R));const NP=PHI.length,NT=360;
+  const cand=[];
+  poles.forEach((p,pi)=>{const ax=out.axes[pi],px=ax?ax.x:p.x,py=ax?ax.y:p.y,Ht=p.H+3,R=Math.min(95,2.2*p.H+15),pts=[];if(ax&&ax.flat&&!(p.spans>0))return;
+    I.each(px,py,R,(i,d)=>{if(own[i]||hg[i]>Ht)return;if(d<1)return;pts.push(i);});if(pts.length<5)return;
+    const n=pts.length,PS=new Float32Array(n),PT=new Float32Array(n);for(let j=0;j<n;j++){const i=pts[j];PS[j]=hyp(c.x[i]-px,c.y[i]-py);PT[j]=Math.atan2(c.y[i]-py,c.x[i]-px);}
+    // every point votes for the lines through it that come from the pole: which way, how steep, how high on the pole
+    // a steep wire from the tip of an arm points far above the pole, so the height on the pole goes well past its top
+    const NA=Math.ceil(Ht)+62,acc=new Uint16Array(NT*NP*NA);
+    for(let j=0;j<n;j++){const r=PS[j];if(r<2.5)continue;const w=Math.asin(Math.min(1,.65/r)),t0=Math.floor((PT[j]-w)/TAU*NT),t1=Math.floor((PT[j]+w)/TAU*NT),h=hg[pts[j]];
+      for(let k=0;k<NP;k++){const a=h+r*PHI[k];if(a<5||a>=NA-1)continue;const ai=Math.round(a);for(let t=t0;t<=t1;t++){const q=(((t%NT)+NT)%NT*NP+k)*NA+ai;if(acc[q]<65535)acc[q]++;}}}
+    const peaks=[];for(let t=0;t<NT;t++)for(let k=0;k<NP;k++)for(let a=5;a<NA;a++){const v=acc[(t*NP+k)*NA+a];if(v<5)continue;let top=true;
+        for(let dt=-1;dt<=1&&top;dt++)for(let dk=-1;dk<=1&&top;dk++)for(let da=-1;da<=1;da++){if(!dt&&!dk&&!da)continue;const tt=(t+dt+NT)%NT,kk=k+dk,aa=a+da;if(kk<0||kk>=NP||aa<0||aa>=NA)continue;const u=acc[(tt*NP+kk)*NA+aa];if(u>v||u===v&&(dt*NP*NA+dk*NA+da)>0){top=false;break;}}
+        if(top)peaks.push([v,t,k,a]);}
+    peaks.sort((u,v)=>v[0]-u[0]);
+    for(const[,t,k,a]of peaks.slice(0,40)){const g=fit(c,S,P,p,px,py,pts,PS,(t+.5)/NT*TAU,PHI[k],a,taken,IA);if(!g)continue;g.pole=pi;for(const i of g.pts)taken[i]=1;cand.push(g);}});
+  // the upper half of a sidewalk guy, from high on the pole down to the tip of its arm, has no anchor of its own
+  for(const g of cand)if(g.boom)for(const u of cand){if(u===g||u.pole!==g.pole||u.boom||turn(u.az,g.az)>6)continue;const z=u.f(g.boom.s);if(Math.abs(z-g.boom.h)<1.4&&u.lo>g.boom.h-1)u.upper=g;}
+  // two guys to one anchor make one anchor; so does a guy found from two poles
+  // anchors of one pole are at least 5 ft apart (RUS 1724E-153 sec. 13), so two closer than that are one; where they differ the
+  // wire seen nearest the ground says best where it goes in
+  const kept=[];for(const g of cand.filter(g=>!g.upper).sort((u,v)=>v.q-u.q)){const o=kept.find(k=>hyp(k.x-g.x,k.y-g.y)<(k.pole===g.pole?4.5:2.5));
+    if(o){o.wires++;o.more.push(g);if(g.lo<o.lo-1.5&&g.n>=6){for(const k of['x','y','lead','att','deg','boom','lo','f'])o[k]=g[k];o.cov=Math.max(o.cov,g.cov);}continue;}g.wires=1;g.more=[];kept.push(g);}
+  out.guys=kept;out.cand=cand;out.upper=cand.filter(g=>g.upper);
+  // a light on an arm off the pole, high up but below the wires, to one side: it makes a light pole of a pole with wires (the city's rule)
+  poles.forEach((p,pi)=>{const a=out.axes[pi];out.arms=out.arms||[];out.arms[pi]=lightArm(c,S,I,own,taken,a?a.x:p.x,a?a.y:p.y,p,kept.filter(g=>g.pole===pi&&g.boom));});
+  // a guy pole: no conductors of its own, a span guy across from the top of a line pole, and a down guy that carries the pull on
+  poles.forEach((g,gi)=>{if(g.spans>1||g.row)return;const ga=out.axes[gi],gx=ga?ga.x:g.x,gy=ga?ga.y:g.y,down=kept.filter(k=>k.pole===gi);let best=null;
+    poles.forEach((u,ui)=>{if(ui===gi)return;const ua=out.axes[ui],ux=ua?ua.x:u.x,uy=ua?ua.y:u.y,D=hyp(gx-ux,gy-uy);if(D<12||D>130)return;
+      if(g.spans===1&&!g.linked?.includes(ui))return;
+      // the guy pole carries the pull on with a down guy of its own, on the far side from the line pole
+      const az=bearing(gx-ux,gy-uy),pull=down.filter(k=>turn(bearing(k.x-gx,k.y-gy),az)<40);if(!pull.length||D>80)return;
+      const s=span(c,S,I,own,taken,ux,uy,u.H,gx,gy,g.H,D);if(!s)return;if(!pull.length&&s.n<8)return;const sc=s.n+(pull.length?20:0)+(u.spans>0?5:0);if(!best||sc>best.sc)best={sc,ui,D,s,pull:pull.length,az};});
+    if(best)out.stubs.push({pole:gi,to:best.ui,len:best.D,n:best.s.n,hi:best.s.hi,lo:best.s.lo,pull:best.pull});});
+  return out;}
+
+/* the wire that the peak (direction T, slope tan, height a on the pole) stands for: fitted, carried to the pole and the ground,
+   and checked to be a thin wire with clear air round it. Returns null when it is not one. */
+function fit(c,S,P,p,px,py,pts,PS,T,tan,a,taken){
+  const hg=S.hg,ux=Math.cos(T),uy=Math.sin(T),Q=[];
+  for(let j=0;j<pts.length;j++){const i=pts[j];if(taken[i])continue;const dx=c.x[i]-px,dy=c.y[i]-py,s=dx*ux+dy*uy,e=-dx*uy+dy*ux;if(s<.4||Math.abs(e)>1)continue;const z=hg[i];if(Math.abs(z-(a-s*tan))>1.6)continue;Q.push([s,e,z,i]);}
+  if(Q.length<5)return null;
+  // the best straight line through two of them, then a slight droop if that fits better
+  let best=null;const tries=Math.min(140,Q.length*(Q.length-1)/2);let seed=Q.length*7919+Math.round(T*1e4);const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  for(let t=0;t<tries;t++){const A=Q[Math.floor(rnd()*Q.length)],B=Q[Math.floor(rnd()*Q.length)];const ds=B[0]-A[0];if(Math.abs(ds)<.8)continue;const m=(B[2]-A[2])/ds,me=(B[1]-A[1])/ds;if(m>-.2||m<-14)continue;
+    const cs=1/Math.sqrt(1+m*m);let n=0;for(const q of Q){const r=hyp((q[2]-A[2]-m*(q[0]-A[0]))*cs,q[1]-A[1]-me*(q[0]-A[0]));if(r<.32)n++;}if(!best||n>best.n)best={n,A,m,me};}
+  if(!best||best.n<5)return null;
+  let L=Q.filter(q=>hyp((q[2]-best.A[2]-best.m*(q[0]-best.A[0]))/Math.sqrt(1+best.m*best.m),q[1]-best.A[1]-best.me*(q[0]-best.A[0]))<.32),f,g,cq=0;
+  for(let it=0;it<3;it++){const z=ls(L.map(q=>q[0]),L.map(q=>q[2]),true),e=ls(L.map(q=>q[0]),L.map(q=>q[1]),false);if(!z||!e)return null;cq=z[2];f=s=>z[0]+z[1]*s+z[2]*s*s;g=s=>e[0]+e[1]*s;
+    const sl=s=>Math.sqrt(1+(z[1]+2*z[2]*s)**2);L=Q.filter(q=>hyp((q[2]-f(q[0]))/sl(q[0]),q[1]-g(q[0]))<.3);if(L.length<5)return null;}
+  const s0=Math.min(...L.map(q=>q[0])),s1=Math.max(...L.map(q=>q[0])),z0=f(s0),z1=f(s1),len=hyp(s1-s0,z1-z0);if(len<2.5)return null;
+  const lo=Math.min(...L.map(q=>q[2])),hi=Math.max(...L.map(q=>q[2]));
+  // a wire has clear air beside it, which a branch, a crown, a roof or a fence does not
+  let side=0;for(const q of Q)if(q[0]>s0-1&&q[0]<s1+1){const r=hyp(q[2]-f(q[0]),q[1]-g(q[0]));if(r>=.45&&r<1.6)side++;}
+  if(side>1.2*L.length+5)return null;
+  // straight on along the end of the wire when the scan stops short
+  const dz0=cq?(f(s0+.01)-z0)/.01:(f(s0+1)-z0),dz1=(z1-f(s1-.01))/.01,F=s=>s<s0?z0+dz0*(s-s0):s>s1?z1+dz1*(s-s1):f(s);
+  const deg=Math.atan((z0-z1)/(s1-s0))/D2R;if(deg<30||deg>87)return null;
+  // up to the pole, or to the tip of an arm off it
+  let boom=null,att=F(.5);const reach=Math.abs(g(.5))<1.9&&att>=Math.max(7,.28*p.H)&&att<=p.H+3;
+  if(!reach){boom=arm(c,S,pts,px,py,ux,uy,F,p,taken);if(!boom)return null;att=boom.h;}
+  if(!boom&&deg>76)return null;
+  // and down to where it meets the ground
+  let sa=null;for(let s=Math.max(s1,boom?boom.s:0);s<s1+120;s+=.1)if(F(s)<=0){sa=s;break;}if(sa===null)return null;
+  const lead=sa,ex=sa-s1;if(lead<1.5||lead>1.6*att+2||ex>Math.max(40,3*len))return null;
+  const x=px+ux*sa-uy*g(sa),y=py+uy*sa+ux*g(sa);if(S.bmask&&S.bmask.at(x,y)>0)return null;
+  const whole=hyp(sa-(boom?boom.s:.5),att),cov=clamp(len/whole,0,1),sag=cq>0?cq*(s1-s0)*(s1-s0)/4:0;
+  const q=clamp(.3+.35*Math.min(1,cov*2.2)+.2*Math.min(1,L.length/25)-.25*Math.min(1,side/(L.length+3))+(boom?-.05:0),.15,.92);
+  return{x,y,az:bearing(Math.cos(T),Math.sin(T)),T,lead,att,deg,cov,len,n:L.length,sag,lo,hi,boom,f:F,q,pts:L.map(q=>q[3])};}
+
+/* a short level arm from the pole, in the same direction, at the height where the guy would meet it */
+function arm(c,S,pts,px,py,ux,uy,F,p,taken){const hg=S.hg;let best=null;
+  for(let h=6;h<=p.H-3;h+=.5){let sb=null;for(let s=1;s<14;s+=.1)if(F(s)<=h){sb=s;break;}if(sb===null||sb<2.5||sb>13)continue;
+    const bins=new Uint8Array(Math.ceil(sb)+1);let n=0;for(const i of pts){if(taken[i])continue;const dx=c.x[i]-px,dy=c.y[i]-py,s=dx*ux+dy*uy,e=-dx*uy+dy*ux;if(Math.abs(e)>.7||s<.8||s>sb+.6||Math.abs(hg[i]-h)>.35)continue;bins[Math.min(bins.length-1,Math.floor(s))]=1;n++;}
+    let k=0;for(let i=1;i<bins.length;i++)k+=bins[i];const cv=k/Math.max(1,bins.length-1);if(n>=6&&cv>=.6&&(!best||cv*n>best.v))best={h,s:sb,v:cv*n,n};}
+  return best;}
+
+/* a light arm: points strung out level from the pole on one side, 4 to 15 ft, between half way up and below the crossarm,
+   with no guy from its tip (that would be the strut of a sidewalk guy) */
+function lightArm(c,S,I,own,taken,px,py,p,booms){const hg=S.hg,Q=[];
+  I.each(px,py,22,(i,d)=>{if(own[i]||taken[i])return;const h=hg[i];if(h<Math.max(12,.42*p.H)||h>p.H-5.5)return;const r=Math.sqrt(d);if(r<1.6)return;Q.push([c.x[i]-px,c.y[i]-py,h,r]);});
+  let best=null;for(let k=0;k<72;k++){const t=k/72*TAU,ux=Math.cos(t),uy=Math.sin(t),q=[];for(const v of Q){const s=v[0]*ux+v[1]*uy,e=Math.abs(-v[0]*uy+v[1]*ux);if(s>0&&e<.6)q.push([s,v[2]]);}
+    if(q.length<8)continue;const rs=q.map(v=>v[0]).sort((u,v)=>u-v);let L=rs[0];if(L>3)continue;for(const r of rs){if(r-L>2.5)break;L=r;}if(L<4||L>14)continue;
+    // a wire goes on past the end; an arm stops at its light
+    if(rs.filter(r=>r>L+1).length>2)continue;const hs=q.filter(v=>v[0]<=L).map(v=>v[1]),spread=Math.max(...hs)-Math.min(...hs);
+    const one=new Uint8Array(Math.ceil(L));for(const r of rs)if(r<=L)one[Math.min(one.length-1,Math.floor(r))]=1;let n=0;for(let i=2;i<one.length;i++)n+=one[i];const cv=n/Math.max(1,one.length-2);
+    if(cv<.6||spread>3.2)continue;const az=bearing(ux,uy);if(booms.some(g=>turn(g.az,az)<15))continue;if(!best||q.length*cv>best.v)best={v:q.length*cv,len:L,h:med(hs),az};}
+  return best;}
+
+/* least squares: z = a + b s (+ c s^2 when it droops, c >= 0) */
+function ls(S,Z,droop){const n=S.length;if(n<2)return null;let s1=0,s2=0,s3=0,s4=0,z0=0,z1=0,z2=0;for(let i=0;i<n;i++){const s=S[i],z=Z[i];s1+=s;s2+=s*s;s3+=s*s*s;s4+=s*s*s*s;z0+=z;z1+=s*z;z2+=s*s*z;}
+  const lin=()=>{const d=n*s2-s1*s1;if(Math.abs(d)<1e-9)return null;const b=(n*z1-s1*z0)/d;return[(z0-b*s1)/n,b,0];};
+  if(!droop||n<8)return lin();
+  const M=[[n,s1,s2],[s1,s2,s3],[s2,s3,s4]],v=[z0,z1,z2],det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]),D=det(M);
+  if(Math.abs(D)<1e-9)return lin();const r=[0,1,2].map(k=>det(M.map((row,i)=>row.map((x,j)=>j===k?v[i]:x)))/D);
+  // a guy droops a little; it never bows up, and never sags like a slack span
+  if(!(r[2]>0)||r[2]>.06)return lin();const l=lin();if(!l)return r;
+  const e=(q)=>{let t=0;for(let i=0;i<n;i++)t+=(Z[i]-q[0]-q[1]*S[i]-q[2]*S[i]*S[i])**2;return t;};return e(r)<.8*e(l)?r:l;}
+
+/* a span guy from high on the line pole u across to the top of the guy pole g */
+function span(c,S,I,own,taken,ux,uy,uH,gx,gy,gH,D){const hg=S.hg,vx=(gx-ux)/D,vy=(gy-uy)/D,Q=[];
+  I.each((ux+gx)/2,(uy+gy)/2,D/2+1,i=>{if(own[i]||taken[i])return;const dx=c.x[i]-ux,dy=c.y[i]-uy,s=dx*vx+dy*vy,e=-dx*vy+dy*vx;if(s<1.5||s>D-1.2||Math.abs(e)>.8)return;const z=hg[i];if(z<.4*Math.min(uH,gH)||z>uH+3)return;Q.push([s,z,e]);});
+  if(Q.length<4)return null;let best=null;
+  for(let a=0;a<Q.length;a++)for(let b=a+1;b<Q.length&&b<a+60;b++){const A=Q[a],B=Q[b],ds=B[0]-A[0];if(Math.abs(ds)<1)continue;const m=(B[1]-A[1])/ds;if(Math.abs(m)>.6)continue;const z0=A[1]-m*A[0],zD=z0+m*D;
+    if(z0<.45*uH||z0>uH+2||zD<.5*gH||zD>gH+2.5)continue;let n=0;for(const q of Q)if(Math.abs(q[1]-z0-m*q[0])<.35)n++;if(!best||n>best.n)best={n,z0,zD,m};}
+  if(!best||best.n<4)return null;const L=Q.filter(q=>Math.abs(q[1]-best.z0-best.m*q[0])<.35),s=L.map(q=>q[0]);if(Math.max(...s)-Math.min(...s)<2)return null;
+  let side=0;for(const q of Q){const r=Math.abs(q[1]-best.z0-best.m*q[0]);if(r>.45&&r<1.5)side++;}if(side>L.length+3)return null;
+  return{n:L.length,hi:best.z0,lo:best.zD};}
+
+/* ---------- what each pole is for on its line: the end, an angle, or a straight run ----------
+   With the overhead lines found, a pole at the end of a line pulls one way and wants a guy in line with the wires, on the far
+   side; a pole where the line turns wants one on the bisector, on the outside of the turn (RUS 1724E-153, sec. 5.4). */
+function lineRole(poles,chains){const role=poles.map(()=>null);
+  for(const ch of chains){for(let k=0;k<ch.length;k++){const p=poles[ch[k]],a=k>0?poles[ch[k-1]]:null,b=k<ch.length-1?poles[ch[k+1]]:null;
+    if(!a||!b){const o=a||b;role[ch[k]]={end:true,turn:0,pull:bearing(p.x-o.x,p.y-o.y)};continue;}
+    const ba=bearing(a.x-p.x,a.y-p.y),bb=bearing(b.x-p.x,b.y-p.y),t=180-turn(ba,bb);
+    // the outside of the turn is opposite the bisector of the two wires
+    const bx=Math.sin(ba*D2R)+Math.sin(bb*D2R),by=Math.cos(ba*D2R)+Math.cos(bb*D2R);role[ch[k]]={end:false,turn:t,pull:t>2?bearing(-bx,-by):null};}}
+  return role;}
+
+/* the rotation the FBK Checker writes after a guy wire, and that Civil 3D turns the symbol by: the bearing from the guy wire
+   to its pole, counted from west and the other way round (west 0, south 90, east 180, north 270). The same formula as
+   bearingFromWest in FBK Checker (build 61, checked there against a field book of the owner's). */
+const fromWest=(dE,dN)=>(630-bearing(dE,dN))%360;
+
+return{find,axis,leanSure,lineRole,fromWest,bearing,turn};
+}
+if(typeof module!=='undefined')module.exports=CSTPGuys;
+
 /* Iron set flush in the street: manhole covers and drain grates. A small network looks at a picture of the ground made from the points.
    Trained by tools/castings.py on SUD-ROAD (Santiago Urban Dataset, CC BY 4.0), where 124 covers and 109 drains were marked by hand.
    What a cover carries (storm, sanitary, water) cannot be told from above, so it is coded as an unknown manhole. Pure computation, no DOM. */
@@ -1588,7 +1782,7 @@ function thin(Q,tol){const keep=new Uint8Array(Q.length);keep[0]=keep[Q.length-1
 
 /* ---------- run everything ---------- */
 const DEFAULTS={ground:'auto',maxBldg:120,slope:.15,curbs:true,curbMin:.22,wallMin:1.1,edgeH:.45,curbTop:.5,minCurb:15,minWall:8,bridge:30,tol:.12,ztol:.08,maxShot:50,
-  breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,posts:true,poleMinH:14,wires:true,surface:true,marks:true,fences:true,structures:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
+  breaks:true,breakSlope:.22,minBreak:25,buildings:true,bldgMinH:7,bldgMinA:120,bldgJog:3,roofRough:.27,minQ:.3,minFacade:8,poles:true,posts:true,guys:true,poleMinH:14,wires:true,surface:true,marks:true,fences:true,structures:true,trees:true,treeMinH:10,shotGrid:25,contour:1,minContour:20};
 // Ultra fine: smaller things count, and lines follow the points more closely. A smaller number set by hand stays
 const FINE={minCurb:8,minWall:5,minFacade:6,bldgMinA:60,treeMinH:7,minBreak:15,tol:.07,ztol:.05,maxShot:25,shotGrid:10,minContour:10};
 /* ---------- Best quality: going back over the first result ---------- */
@@ -1645,6 +1839,7 @@ function uprights(ses,by,max){const{c,b,S}=ses,hg=S.hg,free=i=>!S.roof[i]&&!(S.b
   for(const comp of components(foot,g.nx,g.ny).out){if(comp.length>20)continue;let x=0,y=0;for(const k of comp){x+=g.cx(k%g.nx)/comp.length;y+=g.cy((k/g.nx)|0)/comp.length;}if(comp.some(k=>hyp(g.cx(k%g.nx)-x,g.cy((k/g.nx)|0)-y)>4))continue;put(disc(x,y,4.5));}
   return{at:(x,y)=>x>=b.x0&&y>=b.y0&&x<=b.x1&&y<=b.y1&&m[g.k(x,y)]===1,est,cut};}
 // what stands on the ground, on the loaded points or, where the file was read again, on all of them
+let GUY=null;const GUYS=()=>GUY||(GUY=(typeof CSTPGuys!=='undefined'?CSTPGuys:require('./guys.js'))({Index,med,clamp,circleLS}));
 function standing(c,b,S,W,near,by,say){const St=(typeof CSTPStand!=='undefined'?CSTPStand:require('./stand.js'))({Index,Grid,components,morph,med,quant,density});const part=S.bldg?joins(c,b,S,new Index(c,b,4,S.up)):null;if(!near)return St.find(c,b,{...S,part,lab:LAB(c)},W,say);
   const a=[];for(const i of S.up)if(!near.at(c.x[i],c.y[i]))a.push(i);const n=a.length+near.n,m={n,labels:c.labels,x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),C:new Uint8Array(n)},hg=new Float32Array(n),roof=new Uint8Array(n),up=[];
   a.forEach((p,i)=>{m.x[i]=c.x[p];m.y[i]=c.y[p];m.z[i]=c.z[p];m.C[i]=c.C[p];hg[i]=S.hg[p];roof[i]=S.roof[p];up.push(i);});for(let i=0,k=a.length;i<near.n;i++,k++){m.x[k]=near.x[i];m.y[k]=near.y[i];m.z[k]=near.z[i];m.C[k]=near.C[i];hg[k]=near.z[i]-S.dem.bil(near.x[i],near.y[i]);if(hg[k]>.3&&m.C[k]!==7&&m.C[k]!==18)up.push(k);}
@@ -1668,8 +1863,8 @@ function castings(c,b,S,ses,kb,F,by,say,note){const Ca=(typeof CSTPCastings!=='u
    PARTS: the settings each step owns. CODES: the items each step answers for. NEEDS: steps it cannot do without. FEEDS: steps to look at again after it. */
 const STEPS=['buildings','curbs','trees','surface','fences','slopes'];
 const PARTS={ground:['ground','maxBldg','slope'],buildings:['buildings','structures','bldgMinH','bldgMinA','bldgJog','roofRough','minFacade'],curbs:['curbs','curbMin','wallMin','edgeH','curbTop','minCurb','minWall','bridge','best_curbs'],
-  trees:['trees','poles','wires','posts','treeMinH','poleMinH','best_trees'],surface:['surface','marks','castings'],fences:['fences'],slopes:['breaks','breakSlope','minBreak','shotGrid','contour','minContour']};
-const CODES={buildings:'BLD BGCR BCAN BDEC RSTP OBDK OABT OPRP OPIR OCOL RR TWE TPLTR',curbs:'RBCB RCFL RTOC RBTC RAMP TTW TBW',trees:'TDTR TCTR UPP ULP UOHE UOHT TSGN TPST WHYD UPD MAIL UTS UTSL USLPD TFLG UPED UEBX UBX',
+  trees:['trees','poles','wires','posts','guys','treeMinH','poleMinH','best_trees'],surface:['surface','marks','castings'],fences:['fences'],slopes:['breaks','breakSlope','minBreak','shotGrid','contour','minContour']};
+const CODES={buildings:'BLD BGCR BCAN BDEC RSTP OBDK OABT OPRP OPIR OCOL RR TWE TPLTR',curbs:'RBCB RCFL RTOC RBTC RAMP TTW TBW',trees:'TDTR TCTR UPP ULP ULS UGP UGW UOHE UOHT TSGN TPST WHYD UPD MAIL UTS UTSL USLPD TFLG UPED UEBX UBX',
   surface:'RBIT RCED RBRK RGED RDRA RDRC RDRB RDRG RWLK RWBK RMONO TGDN RBCL RCCL RPCL RGCL RWCL RTW UEL UGAS UTEL WML SANL WIRL UMH STCB',fences:'TFNC RGR BHR THDG TBSH TRL',slopes:'TOP TMS TOE TGB TGS'};
 const NEEDS={buildings:['curbs'],curbs:['buildings'],trees:['buildings'],surface:['buildings','curbs'],fences:['buildings','curbs','trees','surface'],slopes:['buildings','curbs','trees','surface','fences']};
 const FEEDS={buildings:['curbs','trees','surface','fences','slopes'],curbs:['surface','slopes'],trees:['fences'],surface:['fences','slopes'],fences:['slopes'],slopes:[]};
@@ -1700,16 +1895,50 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
     if(fac.length){const w=f=>f.v.filter(v=>nearF(v.x,v.y,1.6)).length>.5*f.v.length,gone=new Set(F.filter(w).map(f=>f.pair).filter(Boolean));F=F.filter(f=>!w(f)&&!(f.pair&&gone.has(f.pair)));}
     if(S.bmask){const inB=S.bmask,nb=S.nb,hit=f=>{let n=0;for(const v of f.v)if(inB.at(v.x,v.y))n++;return n>.5*f.v.length;},nearB=f=>{if(f.grp!=='curb')return false;let n=0;for(const v of f.v)if(nb.at(v.x,v.y)<4)n++;return n>.5*f.v.length;};F=F.filter(f=>!hit(f)&&!nearB(f));const pr={};for(const f of F)if(f.pair)pr[f.pair]=(pr[f.pair]||0)+1;F=F.filter(f=>!f.pair||pr[f.pair]===2);}F=F.concat(B);}
   const gz=(x,y)=>{const z=[];S.idx.each(x,y,Math.max(2.5,2*S.gs),p=>z.push(c.z[p]));return z.length>2?med(z):S.dem.bil(x,y);};
-  const{W,poles,chains,posts}=go('trees')?once(ses,'poles',kt,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say),posts=[];
+  const{W,poles,chains,posts,GY}=go('trees')?once(ses,'poles',kt,()=>{const W=findWires(c,b,S,say),poles=findPoles(c,b,S,P,W,say),posts=[];
       // what its shape says goes before what its height alone suggested
       for(const o of standing(c,b,S,W,nearP,by,say)){const p=poles.find(p=>hyp(p.x-o.x,p.y-o.y)<2.5);if(p){p.is=o;p.x=o.x;p.y=o.y;}else if(o.H>=P.poleMinH&&/^(ULP|UPP|UTS|UTSL|TFLG)$/.test(o.code))poles.push({x:o.x,y:o.y,H:o.H,cov:.9,wires:0,arm:0,dense:true,is:o});else posts.push(o);}
-      const arm=new Uint8Array(c.n);for(const p of poles)if(p.is)for(const i of p.is.L)arm[i]=1;return{W,poles,posts,chains:linkPoles(c,new Index(c,b,4,W.o.filter(i=>!arm[i])),poles,S).chains};}):{W:{o:[]},poles:[],chains:[],posts:[]};
-  if(P.poles)for(const p of poles){const pw=p.spans>0||p.row,o=p.is,f={kind:'point',code:pw?'UPP':'ULP',x:p.x,y:p.y,z:gz(p.x,p.y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}};
-    f.why=p.spans?'Overhead wires run to it':p.row?'Stands in a row at power pole spacing':'A pole with no wires found. The scan does not show its shape well enough to say more';f.alt=pw?['UTPP','ULP','UGP']:['UPP','UTS','UTSL','TFLG','TSGN'];if(!pw&&!o)f.q=Math.min(f.q,.45);
-    if(o){f.shape=o.shape;f.info.h=o.H;if(!pw||/^UTS/.test(o.code)&&o.q>.6){f.code=o.code;f.q=clamp(o.q,.1,.95);f.why=o.why;f.alt=o.alt;}}F.push(f);}
+      const arm=new Uint8Array(c.n);for(const p of poles)if(p.is)for(const i of p.is.L)arm[i]=1;const lk=linkPoles(c,new Index(c,b,4,W.o.filter(i=>!arm[i])),poles,S);for(const e of lk.E){(poles[e.a].linked=poles[e.a].linked||[]).push(e.b);(poles[e.b].linked=poles[e.b].linked||[]).push(e.a);}
+      // guy wires and guy poles, and the lean of every pole
+      const GY=P.guys!==false&&S.dens>=1?GUYS().find(c,b,S,P,poles,say):{guys:[],stubs:[],axes:[],upper:[]};let chains=lk.chains;
+      // a span guy is not a line: a guy pole at the end of a run of overhead wires is taken off it
+      if(GY.stubs.length){const st=new Set(GY.stubs.map(s=>s.pole));chains=chains.map(ch=>{ch=ch.slice();while(ch.length&&st.has(ch[ch.length-1]))ch.pop();while(ch.length&&st.has(ch[0]))ch.shift();return ch;}).filter(ch=>ch.length>1);
+        poles.forEach((p,i)=>{p.spans=0;});for(const ch of chains)ch.forEach((i,k)=>{poles[i].spans+=(k>0)+(k<ch.length-1);});}
+      return{W,poles,posts,chains,GY};}):{W:{o:[]},poles:[],chains:[],posts:[],GY:{guys:[],stubs:[],axes:[],upper:[]}};
+  const Gy=GUYS(),role=Gy.lineRole(poles,chains),stubOf=new Map(GY.stubs.map(s=>[s.pole,s])),pf=[];
+  if(P.poles)poles.forEach((p,pi)=>{const pw=p.spans>0||p.row,o=p.is,ax=GY.axes[pi],good=ax&&ax.slices>=4&&ax.rms<.12,x=good?ax.x:p.x,y=good?ax.y:p.y,mine=GY.guys.filter(g=>g.pole===pi),st=stubOf.get(pi);
+    const f={kind:'point',code:pw?'UPP':'ULP',x,y,z:gz(x,y),grp:'pole',q:clamp((p.dense?.6:p.top?.3:.35)+(p.spans?.25:pw?.12:0)+.2*(p.cov-.5),.1,.97),info:{h:p.H,spans:p.spans}};
+    f.why=p.spans?'Overhead wires run to it':p.row?'Stands in a row at power pole spacing':'A pole with no wires found. The scan does not show its shape well enough to say more';f.alt=pw?['UTPP','ULP','UGP']:['UPP','UTS','UTSL','TFLG','TSGN','ULS'];if(!pw&&!o)f.q=Math.min(f.q,.45);
+    if(o){f.shape=o.shape;f.info.h=o.H;if(!pw||/^UTS/.test(o.code)&&o.q>.6){f.code=o.code;f.q=clamp(o.q,.1,.95);f.why=o.why;f.alt=o.alt;}
+      // a light arm makes it a light pole, also with wires on it; a light with no overhead wires is a light standard
+      else if(o.code==='ULP'&&o.lamp!==false&&/arm|lamp|lantern|globe|street light/i.test(o.why||'')){f.code='ULP';f.q=clamp(Math.max(o.q,.5),.1,.95);f.why=o.why+'. Wires run to it as well, and a light arm on a pole that carries wires makes it a light pole';f.alt=['UPP','ULS','UTSL'];}}
+    // what the city calls it: a light arm on a pole that carries wires makes a light pole; a light with no wires to it is a
+    // light standard; wires and no light, a power pole
+    const wires=p.spans>0,la=GY.arms&&GY.arms[pi],armLen=o&&/An arm ([\d.]+) ft/.exec(o.why||''),lamp=o&&o.code==='ULP'&&!(armLen&&wires&&(+armLen[1]>16||+armLen[1]<5.5))&&!(wires&&/^Two arms/.test(o.why||''))&&/arm|lamp|lantern|globe|street light/i.test(o.why||'');
+    if(!/^(UTS|UTSL|TFLG|TSGN)$/.test(f.code)||!o){
+      if(wires&&(lamp||la)){f.code='ULP';f.why=(la?`A light arm ${la.len.toFixed(0)} ft long, ${la.h.toFixed(0)} ft up`:o.why)+', on a pole that carries wires: a light pole';f.alt=['UPP','ULS','UTSL'];f.q=clamp(Math.max(f.q,o?o.q:.5),.4,.9);}
+      else if(!wires&&lamp){f.code='ULS';f.why=o.why+'. No overhead wires run to it, so it is a light standard';f.alt=['ULP','UPP','TFLG'];f.q=clamp(o.q,.1,.95);}
+      // no wires found: a pole as tall as a power pole, or one held by guys, is most likely one whose wires the scan missed;
+      // the city's light standards on the plates are 32 1/2 ft or less
+      else if(!wires&&!o&&(p.H>34||mine.length)&&f.code==='ULP'){f.code='UPP';f.why=`No wires were found, but it is ${p.H.toFixed(0)} ft tall`+(mine.length?' and guy wires hold it':'')+', like a power pole. Check it';f.alt=['ULS','ULP','UTPP'];f.q=Math.min(f.q,.45);}
+      else if(!wires&&!o&&!p.row&&f.code==='ULP'){f.code='ULS';f.why='A pole with no overhead wires to it, so most likely a light standard. The scan does not show its light well enough to be sure';f.alt=['ULP','UPP','TFLG'];}
+      else if(wires&&f.code==='ULP'){f.code='UPP';f.why='Overhead wires run to it, and it has no light arm';f.alt=['ULP','UTPP','UGP'];}}
+    // a pole has to be round: a piece of wall caught from one side is flat
+    if(!wires&&!st&&(((p.n||(o&&o.L&&o.L.length)||0)>=60)||S.dens>=4)&&(!ax||ax.slices<3||ax.flat)&&!/^(UTS|UTSL|TFLG)$/.test(f.code)){f.q=Math.min(f.q,.2);f.why+='. Its sides are not round, so it may be a piece of wall';}
+    if(st){f.code='UGP';f.q=clamp(.45+.03*st.n+(st.pull?.2:0),.3,.9);f.why=`A span guy runs across to its top from the pole ${st.len.toFixed(0)} ft away`+(st.pull?', and its own down guy carries the pull on':'')+'. It carries no wires of its own, so it is a guy pole';f.alt=['UPP','ULP','UTPP'];f.info.to={x:0,y:0,pole:st.to};}
+    else if(mine.length&&f.code==='ULP'&&!o&&f.q>.2){f.code='UPP';f.why='Guy wires hold it';f.alt=['ULP','UGP','UTPP'];}
+    if(ax)f.info.lean={deg:+ax.lean.toFixed(2),dir:Math.round(ax.dir),off:+ax.off.toFixed(2),se:+ax.se.toFixed(2),slices:ax.slices,cov:+ax.cov.toFixed(2),seen:Math.round(ax.seen),sure:Gy.leanSure(ax)};
+    if(role[pi])f.info.line={end:role[pi].end,turn:Math.round(role[pi].turn),pull:role[pi].pull===null?null:Math.round(role[pi].pull)};
+    pf[pi]=f;F.push(f);});
+  for(const s of GY.stubs){const f=pf[s.pole],u=pf[s.to];if(f&&u)f.info.to={x:u.x,y:u.y,code:u.code};}
+  if(P.poles)for(const g of GY.guys){const p=pf[g.pole];if(!p)continue;const pc=g.boom?`from the end of an arm ${g.boom.s.toFixed(1)} ft out, ${g.boom.h.toFixed(1)} ft up`:`from ${g.att.toFixed(0)} ft up the pole`,seen=Math.round(100*g.cov);
+    F.push({kind:'point',code:'UGW',x:g.x,y:g.y,z:gz(g.x,g.y),grp:'pole',q:g.q,info:{to:{x:p.x,y:p.y,code:p.code},lead:+g.lead.toFixed(1),attach:+g.att.toFixed(1),slope:+g.deg.toFixed(1),seen,wires:g.wires,sag:+g.sag.toFixed(2),boom:g.boom?{out:+g.boom.s.toFixed(1),up:+g.boom.h.toFixed(1)}:null},
+      why:`A guy wire runs down ${pc}, at ${g.deg.toFixed(0)}° to the ground; ${seen}% of it is in the scan, and its line meets the ground ${g.lead.toFixed(1)} ft from the pole`+(g.wires>1?`. ${g.wires} wires come to this anchor`:''),alt:['UGP','TPST','UPP']});}
+  // a light on a post with no wires to it is a light standard
+  for(const o of posts)if(o.code==='ULP'){o.code='ULS';o.why+=', with no overhead wires to it: a light standard';o.alt=['ULP','TPST','TFLG'];}
   if(P.posts!==false)for(const o of posts)F.push({kind:'point',code:o.code,x:o.x,y:o.y,z:gz(o.x,o.y),grp:'pole',q:clamp(o.q,.1,.95),info:{h:o.H},why:o.why,alt:o.alt,shape:o.shape});
   if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
-  if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts)))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
+  if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts.concat(GY.guys.concat(GY.upper||[]).map(g=>({L:g.pts}))))))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;t.z=gz(t.x,t.y);F.push(t);}
   {const tr=F.filter(f=>f.grp==='tree'||f.grp==='pole'),q=new Map();for(const t of tr){for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++){const k=(Math.floor(t.x/4)+a)*100003+Math.floor(t.y/4)+d;if(!q.has(k))q.set(k,[]);q.get(k).push(t);}}
     const L=(typeof CSTPLines!=='undefined'?CSTPLines:require('./lines.js'))({Grid,Index,gauss,distTo,components,morph,ring,dpRing,resample,smoothPath,normals,line,sharpen,planeRms,med,quant,clamp,density,strips,findBuildings,inpaint,extrema,ridgeBreaks:(c,S,P,F)=>S.dens<.25?[]:findBreaks(c,S,P,say,F.filter(f=>f.kind==='line'&&!['marks','wire'].includes(f.grp)&&!['RWCL','TRL','TBSH'].includes(f.code)),true)});
     S.tops=f=>L.curbTops(c,S,P,S.X||null,f);F=L.run(c,b,S,P,F,{W,poles,chains,mats:f=>once(ses,'mats',kb,f),trunk:(x,y)=>q.get(Math.floor(x/4)*100003+Math.floor(y/4))||[]},say,note);}
@@ -3007,7 +3236,21 @@ function path(f,step){const V=f.closed?f.v.concat([f.v[0]]):f.v,B=bulges(f),o=[]
 
 /* ---------- points ---------- */
 function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.round(f.info.dbh));if(f.note)d+=' '+f.note.trim();return d;}
-function points(feats,o){let no=o.start||1;const out=[],num={};
+/* A guy wire, and a guy pole, carry the rotation and the pole they are tied to, as FBK Checker's UGW→CPN writes them:
+   "UGW 179.61 CPN11258". The rotation is the bearing from the point to its pole, counted from west the other way round
+   (west 0, south 90, east 180, north 270), so Civil 3D turns the symbol by it and draws the line to point 11258.
+   The pole is the one the guy was found on, wherever it is now; a guy added by hand takes the nearest pole, as FBK Checker does.
+   A guy pole is tied to its power pole the same way (a rule of this app, so CAD draws power pole, guy pole, anchor). */
+const GUY_POLES=['ULP','UPP','UGP'],LINE_POLES=['UPP','ULP'];
+const fromWest=(dE,dN)=>(630-((Math.atan2(dE,dN)*180/Math.PI+360)%360))%360;
+function tieGuys(out){const pole=out.filter(p=>p.f.kind==='point'&&GUY_POLES.includes(p.f.code));
+  for(const p of out){const f=p.f;if(f.kind!=='point'||(f.code!=='UGW'&&f.code!=='UGP')||/\bCPN\S+/i.test(p.d))continue;const ok=f.code==='UGW'?GUY_POLES:LINE_POLES,to=f.info&&f.info.to;
+    let best=null,bd=Infinity;for(const q of pole){if(q===p||!ok.includes(q.f.code))continue;const d=to&&to.x!==undefined&&!(to.x===0&&to.y===0)?Math.hypot(q.x-to.x,q.y-to.y):Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q;}}
+    // a guy pole added by hand with no power pole near is left alone
+    if(!best||f.code==='UGP'&&!to&&bd>150)continue;p.d+=' '+fromWest(best.x-p.x,best.y-p.y).toFixed(2)+' CPN'+best.no;}
+  return out;}
+function points(feats,o){return tieGuys(points0(feats,o));}
+function points0(feats,o){let no=o.start||1;const out=[],num={};
   for(const f of feats){if(!f.on)continue;
     // model lines are for CAD: they get no survey points of their own
     if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'||f.mem.role==='rim'?' edge '+(f.mem.i+1):f.mem.role==='open'?' '+f.mem.what+' '+f.mem.no:' centerline');continue;}
@@ -3017,6 +3260,38 @@ function points(feats,o){let no=o.start||1;const out=[],num={};
   return out;}
 const q=s=>/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
 function csv(feats,org,o){const R=points(feats,o).map(p=>[p.no,(p.y+org.oy).toFixed(3),(p.x+org.ox).toFixed(3),p.z.toFixed(3),q(p.d)].join(','));if(o.header)R.unshift('Point,Northing,Easting,Elevation,Description');return R.join('\r\n')+'\r\n';}
+/* ---------- power pole report ----------
+   One row for each pole, light pole, light standard, guy pole and telephone pole: where it is, how tall, how it leans, what
+   it is on its line, and each guy with its anchor point. The lean limit is a setting (1 ft at the top unless changed): the
+   Navy's electric distribution maintenance manual (NAVFAC MO-322 vol. 2) has a pole straightened, and guyed if need be, when
+   it leans more than 1 ft at the top. The guy checks are from RUS Bulletin 1724E-153: 45° or more between guy and pole
+   (sec. 8.1), no lead under 15 ft (sec. 14.16), a dead-end guy in line with the wires, a line-angle guy on the bisector. */
+const POLES=['UPP','ULP','ULS','UGP','UTPP'],compass=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8],angOff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+function poleRows(feats,org,o){const P=points(feats,o),lim=o.leanMax>0?o.leanMax:1,pole=P.filter(p=>p.f.kind==='point'&&POLES.includes(p.f.code)),guy=P.filter(p=>p.f.kind==='point'&&p.f.code==='UGW');
+  const own=new Map(pole.map(p=>[p,[]]));for(const g of guy){const m=/CPN(\d+)/.exec(g.d),q=m&&pole.find(p=>String(p.no)===m[1]);if(q)own.get(q).push(g);}
+  return pole.map(p=>{const f=p.f,i=f.info||{},L=i.lean,G=own.get(p),n=[];let over=false;
+    if(L&&L.sure!=='none'){over=L.off>lim&&L.sure!=='Low';if(L.off>lim)n.push(`Leans ${L.off.toFixed(2)} ft at the top, more than the ${lim} ft limit`+(over?'':', but the scan shows too little of the pole to be sure'));
+      if(L.off>.25&&(angOff(L.dir,L.seen)<35||angOff(L.dir,(L.seen+180)%360)<35))n.push('Leans towards or away from the scanner, which the scan tells less well');}
+    const guys=G.map(g=>{const k=g.f.info||{},b=(Math.atan2(g.x-p.x,g.y-p.y)*180/Math.PI+360)%360,lead=Math.hypot(g.x-p.x,g.y-p.y),att=k.attach||0,toPole=att?Math.atan2(lead,att)*180/Math.PI:null,rot=/ (\d+\.\d+) CPN/.exec(g.d);
+      if(toPole!==null&&toPole<45)n.push(`Guy to point ${g.no} is ${toPole.toFixed(0)}° from the pole, under the 45° RUS 1724E-153 prefers`);if(lead<15&&!(k.boom))n.push(`Guy to point ${g.no} has a ${lead.toFixed(1)} ft lead, under the 15 ft RUS 1724E-153 recommends`);
+      return{no:g.no,b,lead,att,toPole,rot:rot?rot[1]:'',seen:k.seen,boom:k.boom,wires:k.wires||1};});
+    const ln=i.line;if(ln&&ln.pull!==null&&(ln.end||ln.turn>=5)&&f.code!=='ULS'){const ok=guys.some(g=>angOff(g.b,ln.pull)<30)||(f.code==='UPP'&&feats.some(q=>q.code==='UGP'&&q.info&&q.info.to&&Math.hypot(q.info.to.x-f.x,q.info.to.y-f.y)<1));if(!ok)n.push((ln.end?'End of the line':`The line turns ${ln.turn}° here`)+`: no guy found towards ${compass(ln.pull)} (${ln.pull}°), where one would take the pull. The scan may not show it`);}
+    if(f.code==='UGP'&&i.to){const t=pole.find(q=>Math.hypot(q.x-i.to.x,q.y-i.to.y)<1);if(t)n.push(`Guy pole for point ${t.no}`);}
+    return{no:p.no,code:f.code,N:p.y+org.oy,E:p.x+org.ox,Z:p.z,h:i.h,L,over,role:ln?ln.end?'End of line':ln.turn>=5?`Line turns ${ln.turn}°`:'Straight run':'',guys,notes:n,q:f.manual?null:Math.round(f.q*100)};});}
+function poleCsv(feats,org,o){const n=(v,d)=>v===undefined||v===null||Number.isNaN(v)?'':(+v).toFixed(d),R=['Point,Code,Northing,Easting,Ground elevation,Height ft,Lean deg,Leans toward deg,Leans toward,Top offset ft,Lean sure,Over lean limit,Seen from deg,On its line,Guys,Guy points,Guy rotations (FBK),Guy leads ft,Guy heights on pole ft,Guy angles from pole deg,Confidence %,Notes'];
+  for(const r of poleRows(feats,org,o)){const L=r.L||{},g=r.guys;R.push([r.no,r.code,n(r.N,3),n(r.E,3),n(r.Z,2),n(r.h,1),r.L?n(L.deg,2):'',r.L?L.dir:'',r.L?compass(L.dir):'',r.L?n(L.off,2):'',r.L?L.sure:'none',r.over?'YES':'',r.L?L.seen:'',r.role,g.length,g.map(x=>x.no).join(' '),g.map(x=>x.rot).join(' '),g.map(x=>x.lead.toFixed(1)).join(' '),g.map(x=>x.att?x.att.toFixed(1):'').join(' '),g.map(x=>x.toPole===null?'':x.toPole.toFixed(0)).join(' '),r.q===null?'':r.q,q(r.notes.join('; '))].join(','));}
+  return R.join('\r\n')+'\r\n';}
+function poleHtml(feats,org,o){const rows=poleRows(feats,org,o),e=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),lim=o.leanMax>0?o.leanMax:1,over=rows.filter(r=>r.over).length,noted=rows.filter(r=>r.notes.length).length,n=(v,d)=>v===undefined||v===null?'':(+v).toFixed(d);
+  const tr=rows.map(r=>{const L=r.L;return`<tr${r.over?' class="over"':''}><td>${r.no}</td><td>${e(r.code)}</td><td>${n(r.N,2)}<br>${n(r.E,2)}</td><td>${n(r.h,1)}</td><td>${L?`${n(L.deg,2)}° toward ${compass(L.dir)} (${L.dir}°)<br>${n(L.off,2)} ft at the top`:'not measured'}</td><td>${L?L.sure:'—'}${r.over?'<br><b>⚠ Over the limit</b>':''}</td><td>${e(r.role)}</td><td>${r.guys.map(g=>`Point ${g.no}: ${g.rot}° (FBK), lead ${g.lead.toFixed(1)} ft${g.att?`, ${g.att.toFixed(0)} ft up`:''}${g.toPole!==null?`, ${g.toPole.toFixed(0)}° from the pole`:''}${g.boom?', from an arm':''}`).join('<br>')||'none found'}</td><td>${r.notes.map(t=>'⚠ '+e(t)).join('<br>')}</td></tr>`;}).join('');
+  return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Pole report ${e(o.name||'')}</title><style>
+body{font:13px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:24px}header{background:#071D49;color:#fff;padding:14px 18px;border-bottom:5px solid #F1B434}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#dfe6f5}
+table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border:1px solid #9aa5b8;padding:5px 7px;vertical-align:top;text-align:left}th{background:#e8ecf4}tr.over td{background:#fff6dc}tr.over td:first-child{border-left:5px solid #071D49}
+.sum{margin:12px 0;font-size:14px}.mut{color:#444;font-size:12px}@media print{body{margin:10mm}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}</style></head><body>
+<header><h1>Saint Paul Public Works · Survey · Pole report</h1><p>${e(o.name||'')} · made by CSTP Scan from the scan, ${new Date().toLocaleDateString()}</p></header>
+<p class="sum">${rows.length} poles. ${over} lean more than ${lim} ft at the top. ${noted} have notes to check.</p>
+<table><thead><tr><th>Point</th><th>Code</th><th>Northing<br>Easting</th><th>Height ft</th><th>Lean</th><th>Lean sure</th><th>On its line</th><th>Guys</th><th>Notes</th></tr></thead><tbody>${tr}</tbody></table>
+<p class="mut">Lean is the slope of the pole's centre line, fitted to circles through the side of the pole the scanner saw, in 2 ft slices from 2 ft up to below the crossarm. Good: 8 or more slices over 14 ft or more and a third of the way round. A lean towards or away from the scanner is told less well than one across its view. Rows over the limit have a bar at the left and the words ⚠ Over the limit.</p>
+<p class="mut">The lean limit, ${lim} ft at the top, is a setting. 1 ft is where NAVFAC MO-322 vol. 2 (Electric distribution systems maintenance) has a pole straightened and, if need be, guyed. Guy checks follow RUS Bulletin 1724E-153: a guy 45° or more from the pole (sec. 8.1), a lead of 15 ft or more (sec. 14.16), dead-end guys in line with the wires, line-angle guys on the bisector (sec. 5.4). A guy rotation is the angle FBK Checker writes after UGW (west 0, south 90, east 180, north 270). This is a draft from a scan, to be checked in the field; it is not a pole inspection.</p></body></html>`;}
 function report(feats,org,o){const by=new Map();for(const p of points(feats,o)){const e=by.get(p.f);if(e)e[1]=p.no;else by.set(p.f,[p.no,p.no]);}
   const R=['Points,Code,Layer,Confidence,Northing,Easting,Elevation,Height ft,Crown ft,Trunk in,Length ft,Curb or wall height ft,Bridged gap ft,Area sq ft,Source'];
   for(const f of feats){const e=by.get(f);if(!e)continue;const i=f.info||{},p=f.kind==='point'?f:f.v[0],n=(v,d)=>v==null||!isFinite(v)?'':(+v).toFixed(d);
@@ -3100,9 +3375,9 @@ function geojson(feats,org,o){feats=feats.filter(f=>!f.mem);const no=new Map();f
 const ACI={1:'ff4b4b',2:'ffe94d',3:'4be36b',4:'4fe3e3',5:'6a8cff',6:'f066f0',7:'ffffff',8:'8f98a3',9:'c6ccd4'};
 function kml(feats,org,o){feats=feats.filter(f=>!f.mem);const by=new Map(),N=points(feats,o),no=new Map();for(const p of N)if(!no.has(p.f))no.set(p.f,p);for(const f of feats)if(f.on){const l=layerOf(f);if(!by.has(l))by.set(l,[]);by.get(l).push(f);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>v.toFixed(8)).join(',')+',0',R=['<?xml version="1.0" encoding="UTF-8"?>','<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>CSTP Scan</name>'],ls=[...by.keys()].sort();
   for(const l of ls){const k=ACI[(layers[l]||[7])[0]]||'dddddd',c='ff'+k.slice(4)+k.slice(2,4)+k.slice(0,2);R.push(`<Style id="${x(l)}"><LineStyle><color>${c}</color><width>2</width></LineStyle><IconStyle><color>${c}</color><scale>.5</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>${l==='V-NODE-TOPO-MRKR'?0:.7}</scale></LabelStyle></Style>`);}
-  for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?ptDesc(f):f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
+  for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?p.d:f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
   R.push('</Document></kml>');return R.join('\n')+'\n';}
-return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc};
+return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc,poleRows,poleCsv,poleHtml,fromWest};
 }
 if(typeof module!=='undefined')module.exports=CSTPExport;
 
@@ -3468,8 +3743,8 @@ function drawSection(m){const c=$('sec');if(!c)return;const W=c.clientWidth,H=c.
 const base=()=>((files[0]&&files[0].name)||workName||'topo').replace(/(\.copc)?\.[a-z0-9]+(\.gz)?$/i,'').replace(/[^\w.-]+/g,'_');let workName='';
 function out(t,n,ty){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
 const live=()=>F.filter(f=>f.on&&!hidden.has(f.code)),eo=()=>({start:Math.max(1,Math.round(num('start',1000))),scale:num('scale',20),flat:$('oflat').checked,symbols:$('osym').checked,numbers:$('onum').checked,verts:$('overt').checked,header:$('ohead').checked,contours:!hidden.has('contour'),meshes:$('omesh').checked?md.meshes():[]});
-$('xcsv').onclick=()=>out(X.csv(live(),org,eo()),base()+'_PNEZD.csv','text/csv');$('xdxf').onclick=()=>out(X.dxf(live(),K,org,eo()),base()+'_topo.dxf','application/dxf');const LL=CSTPCrs(),lonLat=(E,N)=>{const p=LL.surveyToLL(E,N);return[p[1],p[0]];},MORE={obj:['_model.obj','model/obj',()=>md.obj()],xml:['_landxml.xml','application/xml',()=>X.landxml(live(),org,eo())],geojson:['.geojson','application/geo+json',()=>X.geojson(live(),org,{...eo(),ll:lonLat})],kml:['.kml','application/vnd.google-earth.kml+xml',()=>X.kml(live(),org,{...eo(),ll:lonLat})],rep:['_report.csv','text/csv',()=>X.report(live(),org,eo())]};
-$('xmore').onchange=e=>{if(e.target.value==='las'){e.target.value='';ct.save();return;}if(/^s/.test(e.target.value)){const k=e.target.value;e.target.value='';ex.exportOnly(k);return;}const m=MORE[e.target.value];e.target.value='';if(!m||m===MORE.obj&&!md.any())return;const c=B?[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy]:[0,0];if(m!==MORE.obj&&m!==MORE.rep&&m!==MORE.xml&&!onEarth(...c)){note('GeoJSON and KML need to know where the scan is, and this one does not say. Set the position first, or export DXF, CSV or LandXML.',true);tab('R');return;}out(m[2](),base()+m[0],m[1]);};
+$('xcsv').onclick=()=>out(X.csv(live(),org,eo()),base()+'_PNEZD.csv','text/csv');$('xdxf').onclick=()=>out(X.dxf(live(),K,org,eo()),base()+'_topo.dxf','application/dxf');const LL=CSTPCrs(),lonLat=(E,N)=>{const p=LL.surveyToLL(E,N);return[p[1],p[0]];},MORE={obj:['_model.obj','model/obj',()=>md.obj()],xml:['_landxml.xml','application/xml',()=>X.landxml(live(),org,eo())],geojson:['.geojson','application/geo+json',()=>X.geojson(live(),org,{...eo(),ll:lonLat})],kml:['.kml','application/vnd.google-earth.kml+xml',()=>X.kml(live(),org,{...eo(),ll:lonLat})],rep:['_report.csv','text/csv',()=>X.report(live(),org,eo())],pcsv:['_poles.csv','text/csv',()=>X.poleCsv(live(),org,{...eo(),leanMax:num('leanmax',1)})],phtml:['_poles.html','text/html',()=>X.poleHtml(live(),org,{...eo(),leanMax:num('leanmax',1),name:base()})]};
+$('xmore').onchange=e=>{if(e.target.value==='las'){e.target.value='';ct.save();return;}if(/^s/.test(e.target.value)){const k=e.target.value;e.target.value='';ex.exportOnly(k);return;}const m=MORE[e.target.value];e.target.value='';if(!m||m===MORE.obj&&!md.any())return;const c=B?[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy]:[0,0];if(m!==MORE.obj&&m!==MORE.rep&&m!==MORE.xml&&m!==MORE.pcsv&&m!==MORE.phtml&&!onEarth(...c)){note('GeoJSON and KML need to know where the scan is, and this one does not say. Set the position first, or export DXF, CSV or LandXML.',true);tab('R');return;}out(m[2](),base()+m[0],m[1]);};
 /* ---------- kept in this browser, so a refresh loses nothing ----------
    IndexedDB on this computer: 'scan' holds the files, 'work' the drawing and settings. Nothing is sent anywhere. */
 const SET=[...document.querySelectorAll('#L input[id]:not([type=file]),#L select[id]')].map(e=>e.id).concat('minq','qual','cat');

@@ -22,7 +22,21 @@ function path(f,step){const V=f.closed?f.v.concat([f.v[0]]):f.v,B=bulges(f),o=[]
 
 /* ---------- points ---------- */
 function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.round(f.info.dbh));if(f.note)d+=' '+f.note.trim();return d;}
-function points(feats,o){let no=o.start||1;const out=[],num={};
+/* A guy wire, and a guy pole, carry the rotation and the pole they are tied to, as FBK Checker's UGW→CPN writes them:
+   "UGW 179.61 CPN11258". The rotation is the bearing from the point to its pole, counted from west the other way round
+   (west 0, south 90, east 180, north 270), so Civil 3D turns the symbol by it and draws the line to point 11258.
+   The pole is the one the guy was found on, wherever it is now; a guy added by hand takes the nearest pole, as FBK Checker does.
+   A guy pole is tied to its power pole the same way (a rule of this app, so CAD draws power pole, guy pole, anchor). */
+const GUY_POLES=['ULP','UPP','UGP'],LINE_POLES=['UPP','ULP'];
+const fromWest=(dE,dN)=>(630-((Math.atan2(dE,dN)*180/Math.PI+360)%360))%360;
+function tieGuys(out){const pole=out.filter(p=>p.f.kind==='point'&&GUY_POLES.includes(p.f.code));
+  for(const p of out){const f=p.f;if(f.kind!=='point'||(f.code!=='UGW'&&f.code!=='UGP')||/\bCPN\S+/i.test(p.d))continue;const ok=f.code==='UGW'?GUY_POLES:LINE_POLES,to=f.info&&f.info.to;
+    let best=null,bd=Infinity;for(const q of pole){if(q===p||!ok.includes(q.f.code))continue;const d=to&&to.x!==undefined&&!(to.x===0&&to.y===0)?Math.hypot(q.x-to.x,q.y-to.y):Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q;}}
+    // a guy pole added by hand with no power pole near is left alone
+    if(!best||f.code==='UGP'&&!to&&bd>150)continue;p.d+=' '+fromWest(best.x-p.x,best.y-p.y).toFixed(2)+' CPN'+best.no;}
+  return out;}
+function points(feats,o){return tieGuys(points0(feats,o));}
+function points0(feats,o){let no=o.start||1;const out=[],num={};
   for(const f of feats){if(!f.on)continue;
     // model lines are for CAD: they get no survey points of their own
     if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'||f.mem.role==='rim'?' edge '+(f.mem.i+1):f.mem.role==='open'?' '+f.mem.what+' '+f.mem.no:' centerline');continue;}
@@ -32,6 +46,38 @@ function points(feats,o){let no=o.start||1;const out=[],num={};
   return out;}
 const q=s=>/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
 function csv(feats,org,o){const R=points(feats,o).map(p=>[p.no,(p.y+org.oy).toFixed(3),(p.x+org.ox).toFixed(3),p.z.toFixed(3),q(p.d)].join(','));if(o.header)R.unshift('Point,Northing,Easting,Elevation,Description');return R.join('\r\n')+'\r\n';}
+/* ---------- power pole report ----------
+   One row for each pole, light pole, light standard, guy pole and telephone pole: where it is, how tall, how it leans, what
+   it is on its line, and each guy with its anchor point. The lean limit is a setting (1 ft at the top unless changed): the
+   Navy's electric distribution maintenance manual (NAVFAC MO-322 vol. 2) has a pole straightened, and guyed if need be, when
+   it leans more than 1 ft at the top. The guy checks are from RUS Bulletin 1724E-153: 45° or more between guy and pole
+   (sec. 8.1), no lead under 15 ft (sec. 14.16), a dead-end guy in line with the wires, a line-angle guy on the bisector. */
+const POLES=['UPP','ULP','ULS','UGP','UTPP'],compass=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8],angOff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+function poleRows(feats,org,o){const P=points(feats,o),lim=o.leanMax>0?o.leanMax:1,pole=P.filter(p=>p.f.kind==='point'&&POLES.includes(p.f.code)),guy=P.filter(p=>p.f.kind==='point'&&p.f.code==='UGW');
+  const own=new Map(pole.map(p=>[p,[]]));for(const g of guy){const m=/CPN(\d+)/.exec(g.d),q=m&&pole.find(p=>String(p.no)===m[1]);if(q)own.get(q).push(g);}
+  return pole.map(p=>{const f=p.f,i=f.info||{},L=i.lean,G=own.get(p),n=[];let over=false;
+    if(L&&L.sure!=='none'){over=L.off>lim&&L.sure!=='Low';if(L.off>lim)n.push(`Leans ${L.off.toFixed(2)} ft at the top, more than the ${lim} ft limit`+(over?'':', but the scan shows too little of the pole to be sure'));
+      if(L.off>.25&&(angOff(L.dir,L.seen)<35||angOff(L.dir,(L.seen+180)%360)<35))n.push('Leans towards or away from the scanner, which the scan tells less well');}
+    const guys=G.map(g=>{const k=g.f.info||{},b=(Math.atan2(g.x-p.x,g.y-p.y)*180/Math.PI+360)%360,lead=Math.hypot(g.x-p.x,g.y-p.y),att=k.attach||0,toPole=att?Math.atan2(lead,att)*180/Math.PI:null,rot=/ (\d+\.\d+) CPN/.exec(g.d);
+      if(toPole!==null&&toPole<45)n.push(`Guy to point ${g.no} is ${toPole.toFixed(0)}° from the pole, under the 45° RUS 1724E-153 prefers`);if(lead<15&&!(k.boom))n.push(`Guy to point ${g.no} has a ${lead.toFixed(1)} ft lead, under the 15 ft RUS 1724E-153 recommends`);
+      return{no:g.no,b,lead,att,toPole,rot:rot?rot[1]:'',seen:k.seen,boom:k.boom,wires:k.wires||1};});
+    const ln=i.line;if(ln&&ln.pull!==null&&(ln.end||ln.turn>=5)&&f.code!=='ULS'){const ok=guys.some(g=>angOff(g.b,ln.pull)<30)||(f.code==='UPP'&&feats.some(q=>q.code==='UGP'&&q.info&&q.info.to&&Math.hypot(q.info.to.x-f.x,q.info.to.y-f.y)<1));if(!ok)n.push((ln.end?'End of the line':`The line turns ${ln.turn}° here`)+`: no guy found towards ${compass(ln.pull)} (${ln.pull}°), where one would take the pull. The scan may not show it`);}
+    if(f.code==='UGP'&&i.to){const t=pole.find(q=>Math.hypot(q.x-i.to.x,q.y-i.to.y)<1);if(t)n.push(`Guy pole for point ${t.no}`);}
+    return{no:p.no,code:f.code,N:p.y+org.oy,E:p.x+org.ox,Z:p.z,h:i.h,L,over,role:ln?ln.end?'End of line':ln.turn>=5?`Line turns ${ln.turn}°`:'Straight run':'',guys,notes:n,q:f.manual?null:Math.round(f.q*100)};});}
+function poleCsv(feats,org,o){const n=(v,d)=>v===undefined||v===null||Number.isNaN(v)?'':(+v).toFixed(d),R=['Point,Code,Northing,Easting,Ground elevation,Height ft,Lean deg,Leans toward deg,Leans toward,Top offset ft,Lean sure,Over lean limit,Seen from deg,On its line,Guys,Guy points,Guy rotations (FBK),Guy leads ft,Guy heights on pole ft,Guy angles from pole deg,Confidence %,Notes'];
+  for(const r of poleRows(feats,org,o)){const L=r.L||{},g=r.guys;R.push([r.no,r.code,n(r.N,3),n(r.E,3),n(r.Z,2),n(r.h,1),r.L?n(L.deg,2):'',r.L?L.dir:'',r.L?compass(L.dir):'',r.L?n(L.off,2):'',r.L?L.sure:'none',r.over?'YES':'',r.L?L.seen:'',r.role,g.length,g.map(x=>x.no).join(' '),g.map(x=>x.rot).join(' '),g.map(x=>x.lead.toFixed(1)).join(' '),g.map(x=>x.att?x.att.toFixed(1):'').join(' '),g.map(x=>x.toPole===null?'':x.toPole.toFixed(0)).join(' '),r.q===null?'':r.q,q(r.notes.join('; '))].join(','));}
+  return R.join('\r\n')+'\r\n';}
+function poleHtml(feats,org,o){const rows=poleRows(feats,org,o),e=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),lim=o.leanMax>0?o.leanMax:1,over=rows.filter(r=>r.over).length,noted=rows.filter(r=>r.notes.length).length,n=(v,d)=>v===undefined||v===null?'':(+v).toFixed(d);
+  const tr=rows.map(r=>{const L=r.L;return`<tr${r.over?' class="over"':''}><td>${r.no}</td><td>${e(r.code)}</td><td>${n(r.N,2)}<br>${n(r.E,2)}</td><td>${n(r.h,1)}</td><td>${L?`${n(L.deg,2)}° toward ${compass(L.dir)} (${L.dir}°)<br>${n(L.off,2)} ft at the top`:'not measured'}</td><td>${L?L.sure:'—'}${r.over?'<br><b>⚠ Over the limit</b>':''}</td><td>${e(r.role)}</td><td>${r.guys.map(g=>`Point ${g.no}: ${g.rot}° (FBK), lead ${g.lead.toFixed(1)} ft${g.att?`, ${g.att.toFixed(0)} ft up`:''}${g.toPole!==null?`, ${g.toPole.toFixed(0)}° from the pole`:''}${g.boom?', from an arm':''}`).join('<br>')||'none found'}</td><td>${r.notes.map(t=>'⚠ '+e(t)).join('<br>')}</td></tr>`;}).join('');
+  return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Pole report ${e(o.name||'')}</title><style>
+body{font:13px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:24px}header{background:#071D49;color:#fff;padding:14px 18px;border-bottom:5px solid #F1B434}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#dfe6f5}
+table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border:1px solid #9aa5b8;padding:5px 7px;vertical-align:top;text-align:left}th{background:#e8ecf4}tr.over td{background:#fff6dc}tr.over td:first-child{border-left:5px solid #071D49}
+.sum{margin:12px 0;font-size:14px}.mut{color:#444;font-size:12px}@media print{body{margin:10mm}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}</style></head><body>
+<header><h1>Saint Paul Public Works · Survey · Pole report</h1><p>${e(o.name||'')} · made by CSTP Scan from the scan, ${new Date().toLocaleDateString()}</p></header>
+<p class="sum">${rows.length} poles. ${over} lean more than ${lim} ft at the top. ${noted} have notes to check.</p>
+<table><thead><tr><th>Point</th><th>Code</th><th>Northing<br>Easting</th><th>Height ft</th><th>Lean</th><th>Lean sure</th><th>On its line</th><th>Guys</th><th>Notes</th></tr></thead><tbody>${tr}</tbody></table>
+<p class="mut">Lean is the slope of the pole's centre line, fitted to circles through the side of the pole the scanner saw, in 2 ft slices from 2 ft up to below the crossarm. Good: 8 or more slices over 14 ft or more and a third of the way round. A lean towards or away from the scanner is told less well than one across its view. Rows over the limit have a bar at the left and the words ⚠ Over the limit.</p>
+<p class="mut">The lean limit, ${lim} ft at the top, is a setting. 1 ft is where NAVFAC MO-322 vol. 2 (Electric distribution systems maintenance) has a pole straightened and, if need be, guyed. Guy checks follow RUS Bulletin 1724E-153: a guy 45° or more from the pole (sec. 8.1), a lead of 15 ft or more (sec. 14.16), dead-end guys in line with the wires, line-angle guys on the bisector (sec. 5.4). A guy rotation is the angle FBK Checker writes after UGW (west 0, south 90, east 180, north 270). This is a draft from a scan, to be checked in the field; it is not a pole inspection.</p></body></html>`;}
 function report(feats,org,o){const by=new Map();for(const p of points(feats,o)){const e=by.get(p.f);if(e)e[1]=p.no;else by.set(p.f,[p.no,p.no]);}
   const R=['Points,Code,Layer,Confidence,Northing,Easting,Elevation,Height ft,Crown ft,Trunk in,Length ft,Curb or wall height ft,Bridged gap ft,Area sq ft,Source'];
   for(const f of feats){const e=by.get(f);if(!e)continue;const i=f.info||{},p=f.kind==='point'?f:f.v[0],n=(v,d)=>v==null||!isFinite(v)?'':(+v).toFixed(d);
@@ -115,8 +161,8 @@ function geojson(feats,org,o){feats=feats.filter(f=>!f.mem);const no=new Map();f
 const ACI={1:'ff4b4b',2:'ffe94d',3:'4be36b',4:'4fe3e3',5:'6a8cff',6:'f066f0',7:'ffffff',8:'8f98a3',9:'c6ccd4'};
 function kml(feats,org,o){feats=feats.filter(f=>!f.mem);const by=new Map(),N=points(feats,o),no=new Map();for(const p of N)if(!no.has(p.f))no.set(p.f,p);for(const f of feats)if(f.on){const l=layerOf(f);if(!by.has(l))by.set(l,[]);by.get(l).push(f);}const g=(a,b)=>o.ll(a+org.ox,b+org.oy).map(v=>v.toFixed(8)).join(',')+',0',R=['<?xml version="1.0" encoding="UTF-8"?>','<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>CSTP Scan</name>'],ls=[...by.keys()].sort();
   for(const l of ls){const k=ACI[(layers[l]||[7])[0]]||'dddddd',c='ff'+k.slice(4)+k.slice(2,4)+k.slice(0,2);R.push(`<Style id="${x(l)}"><LineStyle><color>${c}</color><width>2</width></LineStyle><IconStyle><color>${c}</color><scale>.5</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>${l==='V-NODE-TOPO-MRKR'?0:.7}</scale></LabelStyle></Style>`);}
-  for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?ptDesc(f):f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
+  for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?p.d:f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
   R.push('</Document></kml>');return R.join('\n')+'\n';}
-return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc};
+return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc,poleRows,poleCsv,poleHtml,fromWest};
 }
 if(typeof module!=='undefined')module.exports=CSTPExport;

@@ -20,7 +20,7 @@ const MAKE={
  'feed cabinet'(x,y,z){box(x,y,z,U(0,3),2,1.5,4.17);},
  'water marker'(x,y,z){cyl(x,y,z,.14,U(3,4));}};
 Object.assign(MAKE,{person(x,y,z){blob(x,y,z+3,.75,3,D*14);},shrub(x,y,z){blob(x,y,z+1.8,U(1.2,2),1.9,D*20);},'post in grass'(x,y,z){cyl(x,y,z,.15,U(4.2,5.8));blob(x,y,z+.3,.9,.45,D*3);},'mailbox'(x,y,z){cyl(x,y,z,.17,3.5);box(x,y-.3,z+3.4,U(-.4,.4),.65,1.7,.75);},'mail drop'(x,y,z){box(x,y,z+.3,U(0,3),1.7,1.7,3.6);}});
-const ANS={'L10 lantern':'ULP','L14 lantern':'ULP','L10 globe':'ULP','2L14 twin':'ULP','straw 22.5':'ULP','straw 32.5':'ULP','straw twin':'ULP','mast arm':'UTS','push button':'UPED','feed cabinet':'UEBX','water marker':'TPST',person:'none',shrub:'none','post in grass':'TPST',mailbox:'MAIL','mail drop':'UBX'};
+const ANS={'L10 lantern':'ULS','L14 lantern':'ULS','L10 globe':'ULS','2L14 twin':'ULS','straw 22.5':'ULS','straw 32.5':'ULS','straw twin':'ULS','mast arm':'UTS','push button':'UPED','feed cabinet':'UEBX','water marker':'TPST',person:'none',shrub:'none','post in grass':'TPST',mailbox:'MAIL','mail drop':'UBX'};
 const kinds=Object.keys(ANS),T=[],N=11;let k=0;for(let r=0;r<N;r++)for(let q=0;q<kinds.length;q++){const x=30+(k%14)*47+U(-3,3),y=25+(k/14|0)*41+U(-4,4);k++;const code=kinds[q],n0=P.length;MAKE[code](x,y,gz(x,y));T.push({code,x,y,n:P.length-n0});}
 for(let i=0;i<W*H*10;i++){const x=R()*W,y=R()*H;add(x,y,gz(x,y));}
 // a chain link fence and its posts must not turn into a row of posts

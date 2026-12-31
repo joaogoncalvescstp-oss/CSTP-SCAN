@@ -10,7 +10,7 @@ const blob=(x,y,z,r,rz,n)=>{for(let i=0;i<n;i++){const u=R()*6.283,v=Math.acos(2
 const MAKE={TSGN(x,y,z){const h=U(6.5,10),w=U(1,3),a=U(-.7,.7);cyl(x,y,z,.1,h);pan(x-Math.sin(a)*-.0,y-.12,z+h-w*U(.9,1.2),a,w,w);},
   TPST(x,y,z){cyl(x,y,z,U(.1,.33),U(3,7));},
   WHYD(x,y,z){const h=U(2.2,3);cyl(x,y,z,.3,h*.55);cyl(x,y,z+h*.55,.52,h*.18);cyl(x,y,z+h*.73,.36,h*.27,.12);box(x+.5,y,z+h*.55,0,.35,.35,.35);},
-  ULP(x,y,z){const h=U(18,36),a=U(0,6.28),l=U(4,10);cyl(x,y,z,.4,h,.22);if(R()<.7){bar(x,y,z+h-1,a,l,.12,1);box(x+Math.cos(a)*l,y+Math.sin(a)*l,z+h-.3,a,2,.9,.45);}else blob(x,y,z+h,.9,.8,D*8);},
+  ULS(x,y,z){const h=U(18,36),a=U(0,6.28),l=U(4,10);cyl(x,y,z,.4,h,.22);if(R()<.7){bar(x,y,z+h-1,a,l,.12,1);box(x+Math.cos(a)*l,y+Math.sin(a)*l,z+h-.3,a,2,.9,.45);}else blob(x,y,z+h,.9,.8,D*8);},
   UTS(x,y,z){const h=U(18,22),a=U(0,6.28),l=U(18,38);cyl(x,y,z,.5,h,.35);bar(x,y,z+h-1.5,a,l,.25,1);for(let q=l-1;q>9;q-=U(9,12))box(x+Math.cos(a)*q,y+Math.sin(a)*q,z+h-3.6,a+1.57,1,.8,3.4);},
   UTSL(x,y,z){const h=U(28,34),t=U(18,21),a=U(0,6.28),l=U(18,36),g=a+U(-.2,.2);cyl(x,y,z,.5,h,.25);bar(x,y,z+t-1.5,a,l,.25,1);for(let q=l-1;q>9;q-=U(9,12))box(x+Math.cos(a)*q,y+Math.sin(a)*q,z+t-3.6,a+1.57,1,.8,3.4);bar(x,y,z+h-1,g,9,.12,1);box(x+Math.cos(g)*9,y+Math.sin(g)*9,z+h-.2,g,2,.9,.45);},
   UPP(x,y,z){const h=U(32,44),a=U(0,3.14);cyl(x,y,z,.55,h,.35);bar(x-Math.cos(a)*4,y-Math.sin(a)*4,z+h-1.5,a,8,.17);if(R()<.5)cyl(x+.9,y,z+h-9,.6,3);},

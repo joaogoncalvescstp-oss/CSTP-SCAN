@@ -266,6 +266,19 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 
 A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
+## Guy wires, poles and the pole report
+
+**Trees, poles and wires** also looks for guy wires. A scan often holds only pieces of a guy, so a line is fitted through the pieces there are, allowed to droop a little, and carried on up to the pole and down to the ground. A **UGW** point goes where it meets the ground, and the CSV writes it the way FBK Checker's UGW→CPN does: `UGW 179.61 CPN1012`, the rotation (west 0, south 90, east 180, north 270) and the point number of its pole, so Civil 3D turns the symbol and draws the line to the pole. Two wires to one anchor make one point.
+
+- **Sidewalk guys**: a guy that comes down from the tip of a short arm off the pole is followed to the arm; the anchor still points to the pole.
+- **Guy poles**: a pole with no wires of its own, a span guy across to it from the top of a line pole, and its own down guy carrying the pull on, is coded **UGP** and written `UGP <rotation> CPN<power pole>`. Its down guy points to the guy pole, so CAD draws power pole, guy pole, anchor. This tie from the guy pole to the power pole is this app's rule; change it if the office wants another.
+- **Which pole is which**: wires and no light make a power pole (UPP); wires and a light arm, a light pole (ULP); a light with no overhead wires, a light standard (ULS). A pole with no wires found that is taller than 34 ft, or is guyed, stays UPP and says to check it.
+- **Lean**: each pole is cut in 2 ft slices and a circle is fitted to the side the scanner saw, usually a third to a half of the way round; the centre line through them gives the lean, which way, and how far the top is off. A slice that is flat, like a piece of wall, does not count, and a "pole" with no round slices in a dense scan is left out.
+
+**Other formats › Pole report CSV** and **Pole report to print** list every pole with its height, lean, how sure the lean is, what it is on its line (end, a turn, a straight run) and each guy with its anchor point, rotation, lead and angle from the pole. A pole leaning more than the limit in Settings (1 ft at the top unless changed, where NAVFAC MO-322 vol. 2 has a pole straightened) is marked ⚠ Over the limit. It also notes a guy under 45° from the pole or with a lead under 15 ft, and an end or turn of the line with no guy found where one would take the pull (RUS Bulletin 1724E-153, sec. 5.4, 8.1, 14.16). A lean towards or away from the scanner is told less well than one across its view.
+
+On made-up streets it was not tuned on (`node test/guys.js 8 101`), it found 13 of 18 guys whose pole was found and that had a quarter or more of the wire in the scan, with the anchor a median 0.16 ft off and the rotation within 0.1°; lean came within 0.15° for 9 poles in 10 rated Good or Fair. It finds few guy poles yet (4 of 8), and sidewalk guys poorly. No real Saint Paul scan with surveyed guys has been tried.
+
 ## Save one object for training
 
 **Save object** (A), over the drawing, cuts one object out of the scan and saves it as a small LAZ file. Files like these are what the app is trained on.
@@ -430,7 +443,8 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | Slope breaks | TOP, TMS, TOE, TGB | V-BRKL-TOP, V-BRKL-MID, V-BRKL-TOE, V-BRKL |
 | Buildings | BLD | V-BLDG-OTLN |
 | Trees | TDTR, TCTR | V-NODE-TREE-SYMB |
-| Power and light poles | UPP, ULP | V-NODE-POLE-SYMB |
+| Power and light poles, light standards | UPP, ULP, ULS | V-NODE-POLE-SYMB |
+| Guy wires and guy poles | UGW, UGP | V-NODE-ELEC-SYMB |
 | Signs, signals, pedestals, flag poles, hydrants, mailboxes, posts | TSGN, UTS, UTSL, USLPD, TFLG, WHYD, UPD, MAIL, TPST, UPED, UEBX, UBX | the city layer for each code |
 | Manhole covers and drains | UMH, STCB | V-NODE-UNKN-SYMB, V-NODE-STRM-SYMB |
 | Overhead lines | UOHE, UOHT | V-UTIL-ELEC-OVHD, V-UTIL-TELE-OVHD |
@@ -468,6 +482,8 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 tools/build.py                       # src + vendor + data -> index.html
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
     node test/posts.js                           # signs, signals, poles, hydrants, trees: right codes
+    node test/make_guys.js dir [n] [seed]        # the guy wire training set: made-up streets with poles, guys, guy poles, lights, walls
+    node test/guys.js [n] [seed]                 # guy wires, guy poles, pole codes and lean on them; seeds from 101 were not tuned on
     node test/plates.js                          # lights, signals, button posts and cabinets at the sizes on the Saint Paul standard plates
     node test/castings.js                        # manhole covers and drain grates in a made street
     node test/make_street.js street.ply 7 17 glass  # a made-up city street in the Toronto-3D layout: seed, turn, shop fronts
