@@ -783,7 +783,10 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
       else if(o.code==='ULP'&&o.lamp!==false&&/arm|lamp|lantern|globe|street light/i.test(o.why||'')){f.code='ULP';f.q=clamp(Math.max(o.q,.5),.1,.95);f.why=o.why+'. Wires run to it as well, and a light arm on a pole that carries wires makes it a light pole';f.alt=['UPP','ULS','UTSL'];}}
     // what the city calls it: a light arm on a pole that carries wires makes a light pole; a light with no wires to it is a
     // light standard; wires and no light, a power pole
-    const wires=p.spans>0,la=GY.arms&&GY.arms[pi],armLen=o&&/An arm ([\d.]+) ft/.exec(o.why||''),lamp=o&&o.code==='ULP'&&!(armLen&&wires&&(+armLen[1]>16||+armLen[1]<5.5))&&!(wires&&/^Two arms/.test(o.why||''))&&/arm|lamp|lantern|globe|street light/i.test(o.why||'');
+    // wires to it: a span found to the next pole, or overhead wire points that come right up to it (a run the scan only partly holds)
+    // (past the end of any light arm, which reads as a wire too)
+    let wn=0;if(!(p.spans>0)&&W.each)W.each(x,y,20,(i,d)=>{if(d>144&&c.z[i]-gz(x,y)>.45*p.H&&c.z[i]-gz(x,y)<p.H+6)wn++;});
+    const wires=p.spans>0||wn>=12,la=GY.arms&&GY.arms[pi],armLen=o&&/An arm ([\d.]+) ft/.exec(o.why||''),lamp=o&&o.code==='ULP'&&!(armLen&&wires&&(+armLen[1]>16||+armLen[1]<5.5))&&!(wires&&/^Two arms/.test(o.why||''))&&/arm|lamp|lantern|globe|street light/i.test(o.why||'');
     if(!/^(UTS|UTSL|TFLG|TSGN)$/.test(f.code)||!o){
       if(wires&&(lamp||la)){f.code='ULP';f.why=(la?`A light arm ${la.len.toFixed(0)} ft long, ${la.h.toFixed(0)} ft up`:o.why)+', on a pole that carries wires: a light pole';f.alt=['UPP','ULS','UTSL'];f.q=clamp(Math.max(f.q,o?o.q:.5),.4,.9);}
       else if(!wires&&lamp){f.code='ULS';f.why=o.why+'. No overhead wires run to it, so it is a light standard';f.alt=['ULP','UPP','TFLG'];f.q=clamp(o.q,.1,.95);}
@@ -793,7 +796,7 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
       else if(!wires&&!o&&!p.row&&f.code==='ULP'){f.code='ULS';f.why='A pole with no overhead wires to it, so most likely a light standard. The scan does not show its light well enough to be sure';f.alt=['ULP','UPP','TFLG'];}
       else if(wires&&f.code==='ULP'){f.code='UPP';f.why='Overhead wires run to it, and it has no light arm';f.alt=['ULP','UTPP','UGP'];}}
     // a pole has to be round: a piece of wall caught from one side is flat
-    if(!wires&&!st&&(((p.n||(o&&o.L&&o.L.length)||0)>=60)||S.dens>=4)&&(!ax||ax.slices<3||ax.flat)&&!/^(UTS|UTSL|TFLG)$/.test(f.code)){f.q=Math.min(f.q,.2);f.why+='. Its sides are not round, so it may be a piece of wall';}
+    if(!wires&&!st&&(((p.n||(o&&o.L&&o.L.length)||0)>=60)||S.dens>=4)&&ax&&ax.flat&&!/^(UTS|UTSL|TFLG)$/.test(f.code)){f.q=Math.min(f.q,.2);f.why+='. Its sides are not round, so it may be a piece of wall';}
     if(st){f.code='UGP';f.q=clamp(.45+.03*st.n+(st.pull?.2:0),.3,.9);f.why=`A span guy runs across to its top from the pole ${st.len.toFixed(0)} ft away`+(st.pull?', and its own down guy carries the pull on':'')+'. It carries no wires of its own, so it is a guy pole';f.alt=['UPP','ULP','UTPP'];f.info.to={x:0,y:0,pole:st.to};}
     else if(mine.length&&f.code==='ULP'&&!o&&f.q>.2){f.code='UPP';f.why='Guy wires hold it';f.alt=['ULP','UGP','UTPP'];}
     if(ax)f.info.lean={deg:+ax.lean.toFixed(2),dir:Math.round(ax.dir),off:+ax.off.toFixed(2),se:+ax.se.toFixed(2),slices:ax.slices,cov:+ax.cov.toFixed(2),seen:Math.round(ax.seen),sure:Gy.leanSure(ax)};

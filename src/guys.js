@@ -29,7 +29,7 @@ function axis(c,S,I,p){
     const d=w*shh-sh*sh;if(C.length<2||d<1e-6){if(C.length){x0=sx/w;y0=sy/w;}return;}ax=(w*shx-sh*sx)/d;ay=(w*shy-sh*sy)/d;x0=(sx-ax*sh)/w;y0=(sy-ay*sh)/w;};
   for(let h=2;h<=top;h+=2){const px=x0+ax*h,py=y0+ay*h,sl=[];I.each(px,py,1.4,i=>{if(hg[i]>=h-.9&&hg[i]<h+.9)sl.push([c.x[i],c.y[i]]);});
     if(sl.length<8)continue;let f=null,s=sl;for(let it=0;it<4&&s.length>=8;it++){f=circleLS(s,0,s.length-1);if(!f)break;const e=s.map(q=>Math.abs(hyp(q[0]-f.x,q[1]-f.y)-f.r)),t=Math.max(.05,2.5*med(e));s=s.filter((_,i)=>e[i]<=t);}
-    if(!f||f.r<.18||f.r>1.15||hyp(f.x-px,f.y-py)>1.2||s.length<8)continue;
+    if(!f||f.r<.1||f.r>1.15||hyp(f.x-px,f.y-py)>1.2||s.length<8)continue;
     const a=s.map(q=>Math.atan2(q[1]-f.y,q[0]-f.x)).sort((u,v)=>u-v);let gap=a[0]+TAU-a[a.length-1];for(let i=1;i<a.length;i++)gap=Math.max(gap,a[i]-a[i-1]);const cov=(TAU-gap)/TAU;
     if(cov<.18)continue;
     // how far the middle of the arc bulges from the line between its ends: a pole bulges, a flat piece of wall does not
@@ -38,7 +38,7 @@ function axis(c,S,I,p){
   if(C.length<3)return null;
   // one radius that tapers evenly up the pole
   {const rs=C.map(s=>[s.h,s.r]),mh=rs.reduce((a,q)=>a+q[0],0)/rs.length,mr=med(rs.map(q=>q[1]));let num=0,den=0;for(const[h,r]of rs){num+=(h-mh)*(r-mr);den+=(h-mh)*(h-mh);}const k=clamp(den?num/den:0,-.02,0);
-    for(const s of C){const r=clamp(mr+k*(s.h-mh),.18,1.15);let cx=s.x,cy=s.y;
+    for(const s of C){const r=clamp(mr+k*(s.h-mh),.1,1.15);let cx=s.x,cy=s.y;
       for(let it=0;it<6;it++){let gx=0,gy=0,n=0;for(const q of s.pts){const dx=cx-q[0],dy=cy-q[1],d=hyp(dx,dy)||1e-6,e=d-r;gx+=e*dx/d;gy+=e*dy/d;n++;}cx-=gx/n;cy-=gy/n;}
       s.x=cx;s.y=cy;s.r=r;s.e=Math.sqrt(s.pts.reduce((a,q)=>a+(hyp(q[0]-cx,q[1]-cy)-r)**2,0)/s.pts.length);}}
   fitAxis();

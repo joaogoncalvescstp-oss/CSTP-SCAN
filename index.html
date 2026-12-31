@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v37 Nixon</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v38 Ford</title>
 <style>
 :root{--ink:#e9eef5;--mut:#9fb0c4;--bg:#101a29;--pan:#17243a;--ln:#2b3c56;--ac:#7cc0f5;--go:#f2b632;--bad:#ff9384;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto 1fr/290px 1fr 300px;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -28,7 +28,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 @media(min-width:1001px){.modes .dup{display:none}}
 @media(max-width:1000px){body.modes{grid-template:auto auto 1fr auto/1fr}.modes #modes{grid-row:4;display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 env(safe-area-inset-bottom);border:0;border-top:1px solid var(--ln);gap:0}#modes>button{flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;font-size:12px;min-height:52px;border-bottom:0;border-top:3px solid transparent}#modes>button[aria-pressed=true]{border-top-color:var(--go)}#guide{grid-column:1/-1;grid-row:1;margin:0;padding:6px 12px;justify-content:space-between;min-height:44px}#guide button{min-height:36px}.card{min-height:52px}.modes .bar{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none;right:0;padding-right:10px}.modes .bar>*{flex:none}.modes[data-mode=proc] header :is(#xcsv,#xdxf,#xmore){display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small id="tag">point cloud to topo</small> <small id="ver">v37 Nixon</small></h1>
+<header><h1>CSTP Scan<small id="tag">point cloud to topo</small> <small id="ver">v38 Ford</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz,.jpg,.jpeg,.png" hidden></label>
 <button class="main" id="run" data-in="proc" disabled>Make topo</button><select id="qual" data-in="proc" aria-label="Quality of Make topo" title="Quick: one pass. Best: every loaded point, a second look for missed curbs, and a cross-check. Ultra fine: every point in the file, block by block, and smaller items too. It takes the longest"><option value="best">Best quality</option><option value="fine">Ultra fine</option><option value="quick">Quick</option></select><select id="cat" data-in="proc" aria-label="What to process" title="Everything, or one kind of item at a time"></select><span style="flex:1"></span>
 <button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option><option value="pcsv">Pole report CSV (lean, guys)</option><option value="phtml">Pole report to print</option><option value="las">Classified scan, LAS</option><option value="obj">OBJ (surfaces of modelled parts)</option><option value="sdxf">Snapped items only, DXF</option><option value="sxml">Snapped items only, LandXML</option></select></header>
@@ -900,7 +900,7 @@ function axis(c,S,I,p){
     const d=w*shh-sh*sh;if(C.length<2||d<1e-6){if(C.length){x0=sx/w;y0=sy/w;}return;}ax=(w*shx-sh*sx)/d;ay=(w*shy-sh*sy)/d;x0=(sx-ax*sh)/w;y0=(sy-ay*sh)/w;};
   for(let h=2;h<=top;h+=2){const px=x0+ax*h,py=y0+ay*h,sl=[];I.each(px,py,1.4,i=>{if(hg[i]>=h-.9&&hg[i]<h+.9)sl.push([c.x[i],c.y[i]]);});
     if(sl.length<8)continue;let f=null,s=sl;for(let it=0;it<4&&s.length>=8;it++){f=circleLS(s,0,s.length-1);if(!f)break;const e=s.map(q=>Math.abs(hyp(q[0]-f.x,q[1]-f.y)-f.r)),t=Math.max(.05,2.5*med(e));s=s.filter((_,i)=>e[i]<=t);}
-    if(!f||f.r<.18||f.r>1.15||hyp(f.x-px,f.y-py)>1.2||s.length<8)continue;
+    if(!f||f.r<.1||f.r>1.15||hyp(f.x-px,f.y-py)>1.2||s.length<8)continue;
     const a=s.map(q=>Math.atan2(q[1]-f.y,q[0]-f.x)).sort((u,v)=>u-v);let gap=a[0]+TAU-a[a.length-1];for(let i=1;i<a.length;i++)gap=Math.max(gap,a[i]-a[i-1]);const cov=(TAU-gap)/TAU;
     if(cov<.18)continue;
     // how far the middle of the arc bulges from the line between its ends: a pole bulges, a flat piece of wall does not
@@ -909,7 +909,7 @@ function axis(c,S,I,p){
   if(C.length<3)return null;
   // one radius that tapers evenly up the pole
   {const rs=C.map(s=>[s.h,s.r]),mh=rs.reduce((a,q)=>a+q[0],0)/rs.length,mr=med(rs.map(q=>q[1]));let num=0,den=0;for(const[h,r]of rs){num+=(h-mh)*(r-mr);den+=(h-mh)*(h-mh);}const k=clamp(den?num/den:0,-.02,0);
-    for(const s of C){const r=clamp(mr+k*(s.h-mh),.18,1.15);let cx=s.x,cy=s.y;
+    for(const s of C){const r=clamp(mr+k*(s.h-mh),.1,1.15);let cx=s.x,cy=s.y;
       for(let it=0;it<6;it++){let gx=0,gy=0,n=0;for(const q of s.pts){const dx=cx-q[0],dy=cy-q[1],d=hyp(dx,dy)||1e-6,e=d-r;gx+=e*dx/d;gy+=e*dy/d;n++;}cx-=gx/n;cy-=gy/n;}
       s.x=cx;s.y=cy;s.r=r;s.e=Math.sqrt(s.pts.reduce((a,q)=>a+(hyp(q[0]-cx,q[1]-cy)-r)**2,0)/s.pts.length);}}
   fitAxis();
@@ -1917,7 +1917,10 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
       else if(o.code==='ULP'&&o.lamp!==false&&/arm|lamp|lantern|globe|street light/i.test(o.why||'')){f.code='ULP';f.q=clamp(Math.max(o.q,.5),.1,.95);f.why=o.why+'. Wires run to it as well, and a light arm on a pole that carries wires makes it a light pole';f.alt=['UPP','ULS','UTSL'];}}
     // what the city calls it: a light arm on a pole that carries wires makes a light pole; a light with no wires to it is a
     // light standard; wires and no light, a power pole
-    const wires=p.spans>0,la=GY.arms&&GY.arms[pi],armLen=o&&/An arm ([\d.]+) ft/.exec(o.why||''),lamp=o&&o.code==='ULP'&&!(armLen&&wires&&(+armLen[1]>16||+armLen[1]<5.5))&&!(wires&&/^Two arms/.test(o.why||''))&&/arm|lamp|lantern|globe|street light/i.test(o.why||'');
+    // wires to it: a span found to the next pole, or overhead wire points that come right up to it (a run the scan only partly holds)
+    // (past the end of any light arm, which reads as a wire too)
+    let wn=0;if(!(p.spans>0)&&W.each)W.each(x,y,20,(i,d)=>{if(d>144&&c.z[i]-gz(x,y)>.45*p.H&&c.z[i]-gz(x,y)<p.H+6)wn++;});
+    const wires=p.spans>0||wn>=12,la=GY.arms&&GY.arms[pi],armLen=o&&/An arm ([\d.]+) ft/.exec(o.why||''),lamp=o&&o.code==='ULP'&&!(armLen&&wires&&(+armLen[1]>16||+armLen[1]<5.5))&&!(wires&&/^Two arms/.test(o.why||''))&&/arm|lamp|lantern|globe|street light/i.test(o.why||'');
     if(!/^(UTS|UTSL|TFLG|TSGN)$/.test(f.code)||!o){
       if(wires&&(lamp||la)){f.code='ULP';f.why=(la?`A light arm ${la.len.toFixed(0)} ft long, ${la.h.toFixed(0)} ft up`:o.why)+', on a pole that carries wires: a light pole';f.alt=['UPP','ULS','UTSL'];f.q=clamp(Math.max(f.q,o?o.q:.5),.4,.9);}
       else if(!wires&&lamp){f.code='ULS';f.why=o.why+'. No overhead wires run to it, so it is a light standard';f.alt=['ULP','UPP','TFLG'];f.q=clamp(o.q,.1,.95);}
@@ -1927,7 +1930,7 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
       else if(!wires&&!o&&!p.row&&f.code==='ULP'){f.code='ULS';f.why='A pole with no overhead wires to it, so most likely a light standard. The scan does not show its light well enough to be sure';f.alt=['ULP','UPP','TFLG'];}
       else if(wires&&f.code==='ULP'){f.code='UPP';f.why='Overhead wires run to it, and it has no light arm';f.alt=['ULP','UTPP','UGP'];}}
     // a pole has to be round: a piece of wall caught from one side is flat
-    if(!wires&&!st&&(((p.n||(o&&o.L&&o.L.length)||0)>=60)||S.dens>=4)&&(!ax||ax.slices<3||ax.flat)&&!/^(UTS|UTSL|TFLG)$/.test(f.code)){f.q=Math.min(f.q,.2);f.why+='. Its sides are not round, so it may be a piece of wall';}
+    if(!wires&&!st&&(((p.n||(o&&o.L&&o.L.length)||0)>=60)||S.dens>=4)&&ax&&ax.flat&&!/^(UTS|UTSL|TFLG)$/.test(f.code)){f.q=Math.min(f.q,.2);f.why+='. Its sides are not round, so it may be a piece of wall';}
     if(st){f.code='UGP';f.q=clamp(.45+.03*st.n+(st.pull?.2:0),.3,.9);f.why=`A span guy runs across to its top from the pole ${st.len.toFixed(0)} ft away`+(st.pull?', and its own down guy carries the pull on':'')+'. It carries no wires of its own, so it is a guy pole';f.alt=['UPP','ULP','UTPP'];f.info.to={x:0,y:0,pole:st.to};}
     else if(mine.length&&f.code==='ULP'&&!o&&f.q>.2){f.code='UPP';f.why='Guy wires hold it';f.alt=['ULP','UGP','UTPP'];}
     if(ax)f.info.lean={deg:+ax.lean.toFixed(2),dir:Math.round(ax.dir),off:+ax.off.toFixed(2),se:+ax.se.toFixed(2),slices:ax.slices,cov:+ax.cov.toFixed(2),seen:Math.round(ax.seen),sure:Gy.leanSure(ax)};
