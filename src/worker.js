@@ -1,5 +1,5 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
-function CSTPWorker(post,getLazPerf){
+function CSTPWorker(post,getLazPerf,getManifold){
 const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Laz=CSTPLaz(),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),Cls=CSTPClassify(Eng,CLASS_NET),QUICK=1500001;let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 let lead='';const say=(t,p)=>{if(t)t=lead+t;const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
@@ -113,6 +113,11 @@ const cmd={
   slab(d){let p=null;try{if(C&&view){Sn=Sn||CSTPSnap();p=CSTPMember(Sn).slab(part(d),d);}}finally{post({m:'slab',id:d.id,key:d.key,p});}},
   // doors and windows in the walls along a line
   openings(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=CSTPOpenings(Sn).find(part(d),d);}}finally{post({m:'openings',id:d.id,r});}},
+  // boxes, round shapes and slopes fitted to a part of the scan and joined to one solid; and the shapes of a solid joined again
+  async solid(d){let r=null;const c=C;try{if(C&&view){const S=part(d),So=CSTPSolid(getManifold),b=d.box,e=d.eye,K=C.K||C.C,on=b?(x,y)=>{const X=x-b.x,Y=y-b.y,s=X*b.ux+Y*b.uy,t=Y*b.ux-X*b.uy;return s>=0&&t>=0&&s<=b.l&&t<=b.d;}:(x,y,z)=>{const f=q=>q[0]*x+q[1]*y+q[2]*z+q[3],w=f(e.w);if(w<=.02)return false;const u=f(e.u)/w,v=f(e.v)/w;return u>=e.r[0]&&u<=e.r[1]&&v>=e.r[2]&&v<=e.r[3];};
+    // what is hidden or cut off by the Box is left out, and so are plants, noise and the ground
+    const g=So.gather(C,on,(i,low)=>K[i]===7||K[i]===18||(low?K[i]>=3&&K[i]<=5:K[i]>=2&&K[i]<=5||S.cls(i)===2),d.lo,d.hi,!!e);r=g.error?g:await So.fit(g.P,{floor:g.floor,under:g.under,detail:d.detail,one:!!e},say);if(C!==c)r=null;}}finally{post({m:'solid',id:d.id,r});}},
+  async join(d){let r=null;try{r=await CSTPSolid(getManifold).again(d.shapes,d.floor);}finally{post({m:'join',id:d.id,r});}},
   tall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=CSTPMember(Sn).tall(part(d),d.P);}}finally{post({m:'tall',id:d.id,r});}},
   foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot(part(d),d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
   // the trunk of a tree at breast height, on every point there is near it

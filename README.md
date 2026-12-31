@@ -9,11 +9,19 @@ The tabs under the title are the four ways of working. Each shows only its own t
 - **Process** (1): open a scan, classify it, set an area, **Make topo**.
 - **Review** (2): go through the codes, look at photos and Street View, measure, save an object for training.
 - **Draft 2D** (3): building outlines, curbs, lines and points on the plan.
-- **Draft 3D** (4): building masses, walls with openings, beams and columns.
+- **Draft 3D** (4): solids fitted to the scan, building masses, walls with openings, beams and columns.
 
 A shortcut works from any mode and goes to the mode that has the tool. Turning the view to 3D while drafting goes to Draft 3D, and back. **Building mass** and **Walls and openings** ask for the building: click it, or draw its outline first and they go on from there. On a phone the tabs are at the bottom and the list of tools is under **Tools**.
 
 **Settings**, at the foot of the left side, holds the viewing range, colours, units, aerial map, export options and the work file. `index.html?tools=all` opens the page the old way, with every tool at once.
+
+## Solid from scan
+
+In Draft 3D, press **Solid from scan** (S) and drag a box round one part: a building, a pier, an abutment, a tank. In 3D it takes what you see inside the box; from above, everything in it. The ground and the plants are left out.
+
+The app fills the scanned surface in, then fits boxes, turned boxes, cylinders, balls and slopes to it. Some are added and some are cut out, each time the one that takes away the most error. Every face is then moved onto the scan points. At the end all that is added is joined, and all that is cut out is taken away, so the result is one closed solid with a true volume. It says how close the points lie to it, and which sides the scan never saw and were closed straight across.
+
+**Detail** sets how small a shape may be. **From** and **to** set the bottom and leave out what is above. After **Make it**, the panel on the right lists the shapes: change a size, move or turn one, switch it between Added and Cut out, take it away, or add a box. The solid goes out in the DXF as a mesh with its edges, and in the OBJ. It is a best fit to simple shapes, not a survey of every detail.
 
 ## On a phone or tablet
 
@@ -477,6 +485,8 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/laz.js outdir                      # LAZ files the app writes: read back point for point
     python3 test/check_laz.py outdir             # the same with another LAZ reader; needs laspy, lazrs
     node test/modes.js dir/doors.xyz outdir      # the four modes: tools, shortcuts, next steps, mass and walls, phone; doors.xyz from doors.js. The other page tests use ?tools=all
+    node test/solid.js                          # best-fit solids on made scans of known size
+    node test/solidui.js dir/doors.xyz outdir   # Solid from scan in the page: from above, in 3D, in perspective, on a phone, changed and exported
     node test/object.js shapes.xyz outdir        # Save object in the page: plan, 3D, thinned scan, phone
     python3 test/check_object.py outdir          # the files it saved, read by other programs; needs laspy, lazrs
     node test/member.js 60 .02                   # beams and columns of known size: points per sq ft, noise in ft

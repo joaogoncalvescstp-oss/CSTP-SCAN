@@ -25,7 +25,7 @@ function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.rou
 function points(feats,o){let no=o.start||1;const out=[],num={};
   for(const f of feats){if(!f.on)continue;
     // model lines are for CAD: they get no survey points of their own
-    if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'?' edge '+(f.mem.i+1):f.mem.role==='open'?' '+f.mem.what+' '+f.mem.no:' centerline');continue;}
+    if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'||f.mem.role==='rim'?' edge '+(f.mem.i+1):f.mem.role==='open'?' '+f.mem.what+' '+f.mem.no:' centerline');continue;}
     if(f.kind==='point'){out.push({no:no++,x:f.x,y:f.y,z:f.z,d:ptDesc(f),f});continue;}
     const n=num[f.code]=(num[f.code]||0)+1,name=f.code+n,L=f.v.length-1;f.name=name;
     f.v.forEach((v,i)=>{const t=v.t||[],w=[name];if(i===0)w.push('B');for(const k of['EC','PCC','PRC','OC','BC'])if(t.includes(k))w.push(k);if(i===L)w.push(f.closed?'CLS':'E');if(i===0&&f.note)w.push(f.note.trim());out.push({no:no++,x:v.x,y:v.y,z:v.z,d:w.join(' '),f,i});});}
