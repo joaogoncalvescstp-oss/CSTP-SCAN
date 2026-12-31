@@ -87,7 +87,8 @@ function make(seed,o={}){
   {const x=U(80,W-80),y=U(70,100),z=gz(x,y);rod([x,y,z],[x+3,y+.5,z+8],.25,C.fence);}   // a leaning post
   // short pieces of wall, a corner and a square column, caught from one side: they are not poles
   for(let k=0;k<4;k++){const x=U(40,W-40),y=U(65,110),z=gz(x,y),a=R()*6.283,w=U(1.5,5),h=U(8,26);if(k===1){box(x,y,z,a,w,.1,h,C.building);box(x+Math.cos(a)*w/2,y+Math.sin(a)*w/2,z,a+Math.PI/2,U(1,3),.1,h,C.building);}else if(k===2)box(x,y,z,a,1.2,1.2,h,C.building);else box(x,y,z,a,w,.1,h,C.building);T.walls=(T.walls||[]).concat([{x,y,h}]);}
-  for(let i=0,n=W*H*Math.min(5,D*.25);i<n;i++){const x=R()*W,y=R()*H;add(x,y,gz(x,y),C.ground);}
+  // the ground runs on past the street, so a guy pole beyond the end of the line stands on scanned ground
+  for(let i=0,n=(W+160)*(H+160)*Math.min(5,D*.25);i<n;i++){const x=R()*(W+160)-80,y=R()*(H+160)-80;add(x,y,gz(x,y),C.ground);}
   return{P,L,T,W,H};}
 if(require.main===module){const fs=require('fs'),path=require('path'),[,,dir='guys',N='8',S='1']=process.argv;fs.mkdirSync(dir,{recursive:true});
   for(let k=0;k<+N;k++){const seed=+S+k,{P,L,T}=make(seed),n=P.length,b=Buffer.alloc(4+14*n);b.writeUInt32LE(n,0);

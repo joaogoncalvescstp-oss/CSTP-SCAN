@@ -94,9 +94,16 @@ function find(c,b,S,P,poles,say){
     poles.forEach((u,ui)=>{if(ui===gi)return;const ua=out.axes[ui],ux=ua?ua.x:u.x,uy=ua?ua.y:u.y,D=hyp(gx-ux,gy-uy);if(D<12||D>130)return;
       if(g.spans===1&&!g.linked?.includes(ui))return;
       // the guy pole carries the pull on with a down guy of its own, on the far side from the line pole
-      const az=bearing(gx-ux,gy-uy),pull=down.filter(k=>turn(bearing(k.x-gx,k.y-gy),az)<40);if(!pull.length||D>80)return;
-      const s=span(c,S,I,own,taken,ux,uy,u.H,gx,gy,g.H,D);if(!s)return;if(!pull.length&&s.n<8)return;const sc=s.n+(pull.length?20:0)+(u.spans>0?5:0);if(!best||sc>best.sc)best={sc,ui,D,s,pull:pull.length,az};});
+      const az=bearing(gx-ux,gy-uy),pull=down.filter(k=>turn(bearing(k.x-gx,k.y-gy),az)<40);if(D>80)return;
+      // with no down guy seen, the span guy has to show well, the guy pole has to be the shorter, and it has to stand off the end
+      // of the line the line pole carries (RUS 1724E-153: a dead-end guy is in line with the conductors)
+      if(!pull.length){if(g.spans>1||g.H>u.H-4||!(u.spans>0)||g.is&&/^(ULP|ULS)$/.test(g.is.code)&&/lamp|lantern|globe/i.test(g.is.why||''))return;const nb=(u.linked||[]).filter(k=>k!==gi);if(nb.length!==1)return;const n=poles[nb[0]];if(turn(az,bearing(ux-n.x,uy-n.y))>30)return;}
+      const s=span(c,S,I,own,taken,ux,uy,u.H,gx,gy,g.H,D);if(!s)return;if(!pull.length&&s.n<12)return;const sc=s.n+(pull.length?20:0)+(u.spans>0?5:0);if(!best||sc>best.sc)best={sc,ui,D,s,pull:pull.length,az};});
     if(best)out.stubs.push({pole:gi,to:best.ui,len:best.D,n:best.s.n,hi:best.s.hi,lo:best.s.lo,pull:best.pull});});
+  // the span guy itself is not a down guy: on the line pole, a wire towards the guy pole whose line meets the ground near or past it
+  if(out.stubs.length){const gone=new Set();for(const st of out.stubs){const u=poles[st.to],g=poles[st.pole],ua=out.axes[st.to],ux=ua?ua.x:u.x,uy=ua?ua.y:u.y,az=bearing(g.x-ux,g.y-uy);
+      for(const k of out.guys){if(k.pole===st.to&&turn(bearing(k.x-ux,k.y-uy),az)<15&&k.lead>.5*st.len)gone.add(k);if(k.pole===st.pole&&turn(bearing(k.x-g.x,k.y-g.y),(az+180)%360)<15)gone.add(k);}}
+    out.guys=out.guys.filter(k=>!gone.has(k));}
   return out;}
 
 /* the wire that the peak (direction T, slope tan, height a on the pole) stands for: fitted, carried to the pole and the ground,
@@ -166,7 +173,7 @@ function ls(S,Z,droop){const n=S.length;if(n<2)return null;let s1=0,s2=0,s3=0,s4
 function span(c,S,I,own,taken,ux,uy,uH,gx,gy,gH,D){const hg=S.hg,vx=(gx-ux)/D,vy=(gy-uy)/D,Q=[];
   I.each((ux+gx)/2,(uy+gy)/2,D/2+1,i=>{if(own[i]||taken[i])return;const dx=c.x[i]-ux,dy=c.y[i]-uy,s=dx*vx+dy*vy,e=-dx*vy+dy*vx;if(s<1.5||s>D-1.2||Math.abs(e)>.8)return;const z=hg[i];if(z<.4*Math.min(uH,gH)||z>uH+3)return;Q.push([s,z,e]);});
   if(Q.length<4)return null;let best=null;
-  for(let a=0;a<Q.length;a++)for(let b=a+1;b<Q.length&&b<a+60;b++){const A=Q[a],B=Q[b],ds=B[0]-A[0];if(Math.abs(ds)<1)continue;const m=(B[1]-A[1])/ds;if(Math.abs(m)>.6)continue;const z0=A[1]-m*A[0],zD=z0+m*D;
+  for(let a=0;a<Q.length;a++)for(let b=a+1;b<Q.length&&b<a+60;b++){const A=Q[a],B=Q[b],ds=B[0]-A[0];if(Math.abs(ds)<1)continue;const m=(B[1]-A[1])/ds;if(Math.abs(m)>1)continue;const z0=A[1]-m*A[0],zD=z0+m*D;
     if(z0<.45*uH||z0>uH+2||zD<.5*gH||zD>gH+2.5)continue;let n=0;for(const q of Q)if(Math.abs(q[1]-z0-m*q[0])<.35)n++;if(!best||n>best.n)best={n,z0,zD,m};}
   if(!best||best.n<4)return null;const L=Q.filter(q=>Math.abs(q[1]-best.z0-best.m*q[0])<.35),s=L.map(q=>q[0]);if(Math.max(...s)-Math.min(...s)<2)return null;
   let side=0;for(const q of Q){const r=Math.abs(q[1]-best.z0-best.m*q[0]);if(r>.45&&r<1.5)side++;}if(side>L.length+3)return null;
