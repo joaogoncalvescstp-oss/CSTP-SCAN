@@ -35,7 +35,24 @@ In Draft 3D, press **Solid from scan** (S) and drag a box round one part: a buil
 
 The app fills the scanned surface in, then fits boxes, turned boxes, cylinders, balls and slopes to it. Some are added and some are cut out, each time the one that takes away the most error. Every face is then moved onto the scan points. At the end all that is added is joined, and all that is cut out is taken away, so the result is one closed solid with a true volume. It says how close the points lie to it, and which sides the scan never saw and were closed straight across.
 
-**Detail** sets how small a shape may be. **From** and **to** set the bottom and leave out what is above. After **Make it**, the panel on the right lists the shapes: change a size, move or turn one, switch it between Added and Cut out, take it away, or add a box. The solid goes out in the DXF as a mesh with its edges, and in the OBJ. It is a best fit to simple shapes, not a survey of every detail.
+When plain boxes and upright or level cylinders do not lie right on the points, it also looks for shapes that lean, taper or curve:
+
+| Name in the list | What it is for |
+|---|---|
+| Leaning round | A battered pile, a raking leg, a brace, a leaning trunk, a hole drilled at an angle |
+| Cone | A tapered pier or pole, a hopper, a pointed roof |
+| Ring, Pipe bend | A torus, or part of the way round one |
+| Ellipsoid | A tank end, a boulder that is nearly regular |
+| Rounded box | Anything between a box and an ellipsoid (a superquadric) |
+| Turned shape | Any outline turned about an axis: a cooling tower, a bell, a bottle-shaped pier |
+
+Leaning cylinders and cones are found by guessing from two or three points and the way the surface faces there, and keeping the guess most points agree with. The method is from R. Schnabel, R. Wahl and R. Klein, [Efficient RANSAC for Point-Cloud Shape Detection](https://cg.cs.uni-bonn.de/research/point-cloud-processing-with-primitive-shapes), 2007; the code here is our own.
+
+**Shape: Free shape** is for rock, rubble, a pile or a worn surface, which no simple shape fits. It lays one closed skin over the points, so the volume is true to the scan. It also says how rough the surface is, as a fractal dimension: 2.0 is smooth, and the higher the number, the rougher at every size. On made ground of known dimension it reads up to about 0.15 too low, so use it to compare surfaces, not as an exact figure. A free shape has no sizes to change.
+
+A thin scan from the air (points a foot or more apart) is too coarse to tell these shapes apart; use a ground scan.
+
+**Detail** sets how small a shape may be. **From** and **to** set the bottom and leave out what is above. After **Make it**, the panel on the right lists the shapes: change a size or the lean, move or turn one, switch it between Added and Cut out, take it away, or add a box. The solid goes out in the DXF as a mesh with its edges, and in the OBJ. It is a best fit to simple shapes, not a survey of every detail.
 
 ## On a phone or tablet
 
@@ -500,6 +517,8 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 test/check_laz.py outdir             # the same with another LAZ reader; needs laspy, lazrs
     node test/modes.js dir/doors.xyz outdir      # the four modes: tools, shortcuts, next steps, mass and walls, phone; doors.xyz from doors.js. The other page tests use ?tools=all
     node test/solid.js                          # best-fit solids on made scans of known size
+    node test/rough.js                          # the measured roughness against made surfaces of known fractal dimension
+    node test/formsui.js outdir                 # leaning, tapering and free shapes in the page
     node test/solidui.js dir/doors.xyz outdir   # Solid from scan in the page: from above, in 3D, in perspective, on a phone, changed and exported
     node test/monitor.js outdir                      # change between made scans of known movement
     python3 test/check_monitor.py outdir             # the same spots measured by py4dgeo (pip install py4dgeo)

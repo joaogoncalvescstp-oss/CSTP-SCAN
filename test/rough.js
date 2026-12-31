@@ -1,0 +1,7 @@
+// node test/rough.js   the fractal dimension measured on made surfaces where it is known: smooth ones, and rough ground made of waves of every size. It reads about .1 low, and is shown to one place only
+const Fo=require('../src/forms.js')();let s=3,bad=0;const R=()=>(s=(s*1664525+1013904223)%4294967296)/4294967296,g=()=>(R()+R()+R()+R()-2)*.7;
+const ball=()=>{const P=[];for(let i=0;i<60000;i++){const z=2*R()-1,a=6.2831853*R(),q=Math.sqrt(1-z*z);P.push(20*q*Math.cos(a)+.03*g(),20*q*Math.sin(a)+.03*g(),20*z+.03*g());}return P;};
+/* waves in all directions: each size .8 of the last, its height by the power H. The dimension is then 3 - H */
+const ground=(H,noise)=>{const W=[];for(let l=60;l>.3;l*=.8)for(let k=0;k<6;k++){const a=6.2831853*R(),w=6.2831853/l;W.push([w*Math.cos(a),w*Math.sin(a),6.2831853*R(),.03*l**H]);}const P=[];for(let i=0;i<60000;i++){const x=R()*50,y=R()*50;let z=0;for(const[a,b,c,h]of W)z+=h*Math.sin(a*x+b*y+c);P.push(x,y,z+noise*g());}return P;};
+for(const[n,P,D,e]of[['a ball',ball(),2,.06],['ground of 2.2',ground(.8,.01),2.2,.16],['ground of 2.4',ground(.6,.01),2.4,.16],['ground of 2.6',ground(.4,.01),2.6,.16]]){const r=Fo.rough(P,.5),ok=r&&Math.abs(r.D-D)<=e;if(!ok)bad++;console.log(`${ok?'ok   ':'FAIL '}${n}  ${r?r.D.toFixed(3)+' from '+r.from.toFixed(1)+' to '+r.to.toFixed(1)+' ft':'nothing'}`);}
+console.log(bad?bad+' cases failed':'all cases passed');process.exit(bad?1:0);
