@@ -131,6 +131,6 @@ const cmd={
   // points in a strip from a to b, w ft either side: [distance along, elevation, class]
   section({a,b,w,id}){if(!C)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,o=[];for(let i=0;i<C.n;i++){const dx=C.x[i]-a[0],dy=C.y[i]-a[1],s=dx*ux+dy*uy;if(s<0||s>L||Math.abs(dx*uy-dy*ux)>w)continue;o.push(s,C.z[i],cls(i));if(o.length>90000)break;}post({m:'section',id,L,p:new Float32Array(o)});}
 };
-return async d=>{try{await cmd[d.m](d);}catch(e){post({m:'error',t:/allocation|memory|invalid array length/i.test(e.message)?'The browser ran out of memory. Load fewer points, or set a smaller area first.':e.message});}};
+return async d=>{try{await cmd[d.m](d);}catch(e){post({m:'error',name:e&&e.name,t:/allocation|memory|invalid array length/i.test(e.message)?'The browser ran out of memory. Load fewer points, or set a smaller area first.':e.message});}};
 }
 if(typeof module!=='undefined')module.exports=CSTPWorker;
