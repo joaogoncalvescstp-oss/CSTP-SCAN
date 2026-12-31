@@ -21,7 +21,20 @@ function path(f,step){const V=f.closed?f.v.concat([f.v[0]]):f.v,B=bulges(f),o=[]
   return o;}
 
 /* ---------- points ---------- */
-function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.round(f.info.dbh));if(f.note)d+=' '+f.note.trim();return d;}
+/* The Saint Paul light standard plates (Public Works standard plates, Signals & Lighting 5000 series), with the height the
+   plate gives: 5056 L10 single lantern 13 ft, 5058 L10 globe 13 ft (the same post and height: the scan does not tell a
+   lantern from a globe), 5057 L14 single lantern 17 ft, 5059 2L14 twin lantern 17 ft, 5061A bent straw 22.5 ft and 5060A
+   bent straw 32.5 ft with a 6 ft arm, 5062A bent straw twin arm 32.5 ft. A light standard is matched by its height to the
+   top, its arm and how wide its head is; one that fits none is left without a number. */
+const PLATES={'5056':['L10 single lantern (or 5058 L10 globe, same post)',13],'5057':['L14 single lantern',17],'5059':['2L14 twin lantern',17],'5060A':['Bent straw 32.5 ft single fixture',32.5],'5061A':['Bent straw 22.5 ft single fixture',22.5],'5062A':['Bent straw twin arm',32.5]};
+function plateOf(f){if(!f||f.code!=='ULS')return null;const sh=f.shape||[],h=sh[0]||(f.info&&f.info.h)||0,reach=sh[2]||0,arm=sh[4]||0,wide=sh[5]||0,why=f.why||'';if(!h)return null;let no=null;
+  if(arm>=4&&arm<9||/^(An arm|Two arms)/.test(why)){if(/^Two arms/.test(why)){if(h>=27&&h<38)no='5062A';}else if(h>=27&&h<38)no='5060A';else if(h>=18.5&&h<27)no='5061A';}
+  else if(reach<2.8){if(wide>=2.6&&h>=15.5&&h<21.5)no='5059';else if(h>=11.5&&h<16)no='5056';else if(h>=16&&h<21.5)no='5057';}
+  return no?{no,type:PLATES[no][0],h:PLATES[no][1]}:null;}
+function ptDesc(f){let d=f.code;if(f.info&&f.info.dbh)d+=' '+Math.max(1,Math.round(f.info.dbh));
+  // a light standard carries its plate number: ULS 5057
+  if(f.code==='ULS'&&!(f.note&&/\b50\d\d[A-Z]?\b/.test(f.note))){const pl=plateOf(f);if(pl)d+=' '+pl.no;}
+  if(f.note)d+=' '+f.note.trim();return d;}
 /* A guy wire, and a guy pole, carry the rotation and the pole they are tied to, as FBK Checker's UGW→CPN writes them:
    "UGW 179.61 CPN11258". The rotation is the bearing from the point to its pole, counted from west the other way round
    (west 0, south 90, east 180, north 270), so Civil 3D turns the symbol by it and draws the line to point 11258.
@@ -64,6 +77,26 @@ function poleRows(feats,org,o){const P=points(feats,o),lim=o.leanMax>0?o.leanMax
     const ln=i.line;if(ln&&ln.pull!==null&&(ln.end||ln.turn>=5)&&f.code!=='ULS'){const ok=guys.some(g=>angOff(g.b,ln.pull)<30)||(f.code==='UPP'&&feats.some(q=>q.code==='UGP'&&q.info&&q.info.to&&Math.hypot(q.info.to.x-f.x,q.info.to.y-f.y)<1));if(!ok)n.push((ln.end?'End of the line':`The line turns ${ln.turn}° here`)+`: no guy found towards ${compass(ln.pull)} (${ln.pull}°), where one would take the pull. The scan may not show it`);}
     if(f.code==='UGP'&&i.to){const t=pole.find(q=>Math.hypot(q.x-i.to.x,q.y-i.to.y)<1);if(t)n.push(`Guy pole for point ${t.no}`);}
     return{no:p.no,code:f.code,N:p.y+org.oy,E:p.x+org.ox,Z:p.z,h:i.h,L,over,role:ln?ln.end?'End of line':ln.turn>=5?`Line turns ${ln.turn}°`:'Straight run':'',guys,notes:n,q:f.manual?null:Math.round(f.q*100)};});}
+/* the light standard report: every ULS with the plate it matches, its height against the plate's, and its lean */
+function lightRows(feats,org,o){return points(feats,o).filter(p=>p.f.kind==='point'&&p.f.code==='ULS').map(p=>{const f=p.f,i=f.info||{},pl=plateOf(f),m=/\b(50\d\d[A-Z]?)\b/.exec(f.note||''),hand=m&&PLATES[m[1]]?{no:m[1],type:PLATES[m[1]][0],h:PLATES[m[1]][1]}:null,P=hand||pl,h=i.h||(f.shape&&f.shape[0]),n=[];
+  if(!P)n.push('Fits no Saint Paul light standard plate by its height and shape: check it');else if(!hand)n.push('Plate matched from the scan by height and shape');else if(h&&Math.abs(h-P.h-1)>4)n.push(`Set by hand to ${P.no}, but it stands ${(+h).toFixed(0)} ft tall and the plate gives ${P.h} ft`);
+  if(P&&P.no==='5056')n.push('An L10 lantern (5056) and an L10 globe (5058) stand on the same post at the same height, and the scan does not tell them apart');
+  const L=i.lean;if(L&&L.sure!=='none'&&L.off>(o.leanMax>0?o.leanMax:1)&&L.sure!=='Low')n.push(`Leans ${L.off.toFixed(2)} ft at the top`);
+  return{no:p.no,d:p.d,N:p.y+org.oy,E:p.x+org.ox,Z:p.z,h,plate:P,L,notes:n,q:f.manual?null:Math.round(f.q*100)};});}
+function lightCsv(feats,org,o){const n=(v,d)=>v===undefined||v===null||Number.isNaN(+v)?'':(+v).toFixed(d),R=['Point,Description,Northing,Easting,Ground elevation,Height to top ft,Plate,Type,Plate height ft,Lean deg,Leans toward,Lean sure,Confidence %,Notes'];
+  for(const r of lightRows(feats,org,o)){const L=r.L;R.push([r.no,q(r.d),n(r.N,3),n(r.E,3),n(r.Z,2),n(r.h,1),r.plate?r.plate.no:'',q(r.plate?r.plate.type:''),r.plate?r.plate.h:'',L?n(L.deg,2):'',L?compass(L.dir):'',L?L.sure:'none',r.q===null?'':r.q,q(r.notes.join('; '))].join(','));}
+  return R.join('\r\n')+'\r\n';}
+function lightHtml(feats,org,o){const rows=lightRows(feats,org,o),e=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),n=(v,d)=>v===undefined||v===null||Number.isNaN(+v)?'':(+v).toFixed(d),cnt={};for(const r of rows){const k=r.plate?r.plate.no:'none';cnt[k]=(cnt[k]||0)+1;}
+  const sum=Object.keys(cnt).sort().map(k=>`<tr><td>${k==='none'?'No plate matched':e(k)}</td><td>${k==='none'?'':e(PLATES[k][0])}</td><td>${cnt[k]}</td></tr>`).join('');
+  const tr=rows.map(r=>`<tr${r.plate?'':' class="none"'}><td>${r.no}</td><td>${e(r.d)}</td><td>${n(r.N,2)}<br>${n(r.E,2)}</td><td>${n(r.h,1)}</td><td>${r.plate?`<b>${e(r.plate.no)}</b> ${e(r.plate.type)}<br>${r.plate.h} ft on the plate`:'<b>none</b>'}</td><td>${r.L?`${n(r.L.deg,2)}° toward ${compass(r.L.dir)}, ${r.L.sure}`:'not measured'}</td><td>${r.notes.map(t=>e(t)).join('<br>')}</td></tr>`).join('');
+  return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Light standard report ${e(o.name||'')}</title><style>
+body{font:13px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:24px}header{background:#071D49;color:#fff;padding:14px 18px;border-bottom:5px solid #F1B434}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#dfe6f5}
+table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border:1px solid #9aa5b8;padding:5px 7px;vertical-align:top;text-align:left}th{background:#e8ecf4}tr.none td{background:#fff6dc}tr.none td:first-child{border-left:5px solid #071D49}
+.sum{width:auto}.mut{color:#444;font-size:12px}@media print{body{margin:10mm}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}</style></head><body>
+<header><h1>City of Saint Paul · Light standard report</h1><p>${e(o.name||'')} · ${rows.length} light standard${rows.length===1?'':'s'} · ${new Date().toLocaleDateString()}</p></header>
+<table class="sum"><tr><th>Plate</th><th>Type</th><th>Count</th></tr>${sum}</table>
+<table><tr><th>Point</th><th>Description</th><th>Northing<br>Easting</th><th>Height ft</th><th>Plate</th><th>Lean</th><th>Notes</th></tr>${tr}</table>
+<p class="mut">Plates from City of Saint Paul Public Works standard plates, Signals &amp; Lighting 5000 series. A row with a thick left edge and no plate fits none of them. Plates are matched from the scan by height and shape: check them in the field. Write a plate number in a point's note to set it by hand.</p></body></html>`;}
 function poleCsv(feats,org,o){const n=(v,d)=>v===undefined||v===null||Number.isNaN(v)?'':(+v).toFixed(d),R=['Point,Code,Northing,Easting,Ground elevation,Height ft,Lean deg,Leans toward deg,Leans toward,Top offset ft,Lean sure,Over lean limit,Seen from deg,On its line,Guys,Guy points,Guy rotations (FBK),Guy leads ft,Guy heights on pole ft,Guy angles from pole deg,Confidence %,Notes'];
   for(const r of poleRows(feats,org,o)){const L=r.L||{},g=r.guys;R.push([r.no,r.code,n(r.N,3),n(r.E,3),n(r.Z,2),n(r.h,1),r.L?n(L.deg,2):'',r.L?L.dir:'',r.L?compass(L.dir):'',r.L?n(L.off,2):'',r.L?L.sure:'none',r.over?'YES':'',r.L?L.seen:'',r.role,g.length,g.map(x=>x.no).join(' '),g.map(x=>x.rot).join(' '),g.map(x=>x.lead.toFixed(1)).join(' '),g.map(x=>x.att?x.att.toFixed(1):'').join(' '),g.map(x=>x.toPole===null?'':x.toPole.toFixed(0)).join(' '),r.q===null?'':r.q,q(r.notes.join('; '))].join(','));}
   return R.join('\r\n')+'\r\n';}
@@ -163,6 +196,6 @@ function kml(feats,org,o){feats=feats.filter(f=>!f.mem);const by=new Map(),N=poi
   for(const l of ls){const k=ACI[(layers[l]||[7])[0]]||'dddddd',c='ff'+k.slice(4)+k.slice(2,4)+k.slice(0,2);R.push(`<Style id="${x(l)}"><LineStyle><color>${c}</color><width>2</width></LineStyle><IconStyle><color>${c}</color><scale>.5</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>${l==='V-NODE-TOPO-MRKR'?0:.7}</scale></LabelStyle></Style>`);}
   for(const l of ls){R.push(`<Folder><name>${x(l)}</name>`);for(const f of by.get(l)){const p=no.get(f),c=codes[f.code]||{};R.push(`<Placemark><name>${x(f.kind==='point'?p.d:f.name)}</name><description>${x((c.n||'')+(f.kind==='point'?', elevation '+f.z.toFixed(2)+' ft':'')+', point '+p.no)}</description><styleUrl>#${x(l)}</styleUrl>`+(f.kind==='point'?`<Point><coordinates>${g(f.x,f.y)}</coordinates></Point>`:`<LineString><tessellate>1</tessellate><coordinates>${path(f).map(q=>g(q[0],q[1])).join(' ')}</coordinates></LineString>`)+'</Placemark>');}R.push('</Folder>');}
   R.push('</Document></kml>');return R.join('\n')+'\n';}
-return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc,poleRows,poleCsv,poleHtml,fromWest};
+return{layerOf,path,bulges,points,csv,report,dxf,landxml,geojson,kml,ptDesc,poleRows,poleCsv,poleHtml,fromWest,plateOf,lightRows,lightCsv,lightHtml};
 }
 if(typeof module!=='undefined')module.exports=CSTPExport;
