@@ -504,6 +504,19 @@ function findFacades(c,b,S,P,have){const cs=(b.x1-b.x0)*(b.y1-b.y0)*4>30e6?1:.5,
     if(hyp(p[0]-A[ia][0],p[1]-A[ia][1])<3&&hyp(p[0]-B[ib][0],p[1]-B[ib][1])<3){A[ia]=p;B[ib]=p.slice();}}
   const roof=S.bmask;return out.filter(w=>!roof||![0,.5,1].some(t=>roof.at(w[0][0]+(w[1][0]-w[0][0])*t,w[0][1]+(w[1][1]-w[0][1])*t)>0)).map(w=>({kind:'line',code:'BLD',closed:false,v:w.map(p=>({x:p[0],y:p[1],z:S.dem.bil(p[0],p[1]),t:[]})),grp:'building',q:.6,info:{len:hyp(w[1][0]-w[0][0],w[1][1]-w[0][1]),facade:true}}));}
 
+
+/* A curb that goes round an island comes back to where it started, and the finder often carries it on past the start, so its two
+   ends overlap. Look for the closest pair of shots, one in the first 35% of the line and one in the last 35%, with at least half
+   the line between them: within 2.5 ft they are the same place, so the bits outside them are the overlap; drop them and close the
+   line there. Ends that stop short of each other within 6 ft, round a loop, close as they are. Returns true when it closed. */
+function closeLoop(f){const v=f.v,n=v.length;if(n<6)return false;const arc=[0];for(let k=1;k<n;k++)arc.push(arc[k-1]+Math.hypot(v[k].x-v[k-1].x,v[k].y-v[k-1].y));const L=arc[n-1];if(L<30)return false;
+  let best=null;for(let i=0;i<n&&arc[i]<=.35*L;i++)for(let j=n-1;j>i&&arc[j]>=.65*L;j--){if(arc[j]-arc[i]<.5*L)continue;const d=Math.hypot(v[j].x-v[i].x,v[j].y-v[i].y);if(!best||d<best.d)best={i,j,d};}
+  if(!best)return false;const gap=Math.hypot(v[n-1].x-v[0].x,v[n-1].y-v[0].y);
+  // round a loop, not a long curb that happens to bend back: the ends have to close a real area
+  let area=0;for(let k=best.i;k<=best.j;k++){const a=v[k],b=v[k===best.j?best.i:k+1];area+=a.x*b.y-b.x*a.y;}area=Math.abs(area)/2;if(area<.02*L*L)return false;
+  if(best.d<=2.5&&(best.i>0||best.j<n-1)){f.v=v.slice(best.i,best.d<1?best.j:best.j+1);f.closed=true;f.island='trimmed';return true;}
+  if(gap<=6&&best.i===0&&best.j===n-1){f.closed=true;f.island='closed';return true;}
+  return false;}
 /* ---------- 4. wires, poles, trees ---------- */
 function findWires(c,b,S,say){say('Looking for overhead wires');const ids=[];for(const i of S.up)if(S.hg[i]>13&&S.hg[i]<90&&!S.roof[i]&&!(S.bldg&&S.bldg(c.x[i],c.y[i],S.hg[i])===1))ids.push(i);const W=[];
   if(c.labels){for(const i of ids)if(c.C[i]===14)W.push(i);return new Index(c,b,4,W);}
@@ -862,6 +875,8 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   if(want!=='all'){F=F.filter(f=>stepOf(f.code)===want);note=note.filter(t=>/^(Curbs and walls come|Ground points are too)/.test(t)?want==='curbs':/^(Signs, signals|This scan is too thin)/.test(t)?want==='trees':/no usable intensity/.test(t)?want==='surface':true);}
   for(const s of STEPS)if(want==='all'||want===s)ses.opts[s]=Object.fromEntries(PARTS[s].map(k=>[k,P.fine?P[k]:k in(opt||{})?opt[k]:k.startsWith('best_')?!!P.best:DEFAULTS[k]]));
   F.forEach((f,i)=>{f.id=i+1;f.on=f.q>=P.minQ;});
+  // curbs round a median island: a curb line that wraps round and runs past its own start is trimmed where its ends cross and closed
+  for(const f of F)if(f.kind==='line'&&!f.closed&&/^(RTOC|RGTC|RBTC|RLTC|RRTC|RBCB|RCFL|RTW)$/.test(f.code))closeLoop(f);
   return{features:F,contours:K,note,step:want,stats:{n:c.n,ground:S.ids.length,dens:G.dAll,gdens:S.dens,useCls:G.useCls,ms:Date.now()-t0,area:(b.x1-b.x0)*(b.y1-b.y0)},S,cls:G.cls,ses};}
 return{FINE,groundOf,cover,codeVerts,thin,extract,uprights,trace,more,stepOf,STEPS,FEEDS,CODES,DEFAULTS,Grid,Index,circleLS,bounds,density,med};
 }

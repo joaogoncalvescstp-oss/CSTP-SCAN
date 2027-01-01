@@ -191,12 +191,27 @@ function ring(p,items,pick,midTxt){ringClose();if(C.el){C.el.remove();C.el=null;
     hl=k=>{if(k===cur)return;cur=k;for(const q of e.querySelectorAll('.wg'))q.classList.toggle('hi',+q.dataset.k===k);e.querySelector('.mid').classList.toggle('hi',k===-1);};
   const go=ev=>{const k=under(ev);ringClose();if(k>=0)pick(k,p);};hook(e,k=>hl(under(k)),go);
   document.body.appendChild(e);K.ring=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}}
+
+/* Close round an island, by hand: the same as the finder does, a little looser (ends within 4 ft, or stopping short by up to
+   15 ft), on every line of the curb together. Each line is trimmed where its own ends cross and closed. */
+function loop(f,tol,gapMax){const v=f.v,n=v.length;if(n<4)return null;const arc=[0];for(let k=1;k<n;k++)arc.push(arc[k-1]+Math.hypot(v[k].x-v[k-1].x,v[k].y-v[k-1].y));const L=arc[n-1];if(L<20)return null;
+  let best=null;for(let i=0;i<n&&arc[i]<=.35*L;i++)for(let j=n-1;j>i&&arc[j]>=.65*L;j--){if(arc[j]-arc[i]<.5*L)continue;const d=Math.hypot(v[j].x-v[i].x,v[j].y-v[i].y);if(!best||d<best.d)best={i,j,d};}
+  if(!best)return null;let area=0;for(let k=best.i;k<=best.j;k++){const a=v[k],b=v[k===best.j?best.i:k+1];area+=a.x*b.y-b.x*a.y;}if(Math.abs(area)/2<.02*L*L)return null;
+  if(best.d<=tol&&(best.i>0||best.j<n-1))return{v:v.slice(best.i,best.d<1?best.j:best.j+1),cut:L-(arc[best.j]-arc[best.i])};
+  const gap=Math.hypot(v[n-1].x-v[0].x,v[n-1].y-v[0].y);if(gap<=gapMax)return{v:v.slice(),cut:0};return null;}
+function island(f){const S=K.solo===f?[f]:set(f),done=[];snap('Closed the curb round the island');for(const L of S){if(L.closed)continue;const r=loop(L,4,15);if(!r)continue;L.v=r.v;for(const v of L.v)v.t=(v.t||[]).filter(t=>t!=='B'&&t!=='E');L.closed=true;L.edited=true;done.push(L.code+(r.cut>.5?` (${r.cut.toFixed(0)} ft of overlap cut)`:''));}
+  K.memOf=null;changed();inspect();note(done.length?`Closed ${done.join(', ')} as closed lines round the island.`:'These curb lines do not come back round to where they start, so there is nothing to close.',!done.length);}
+// delete the whole curb (or the one line being edited alone); Undo brings it back
+function remove(f){const S=K.solo===f?[f]:set(f);snap(`Deleted ${S.map(q=>q.code).join(', ')}`);kp.bury(S);F=F.filter(q=>!S.includes(q));sel=null;K.solo=null;K.memOf=null;changed();inspect();note(`Deleted ${S.map(q=>q.code).join(', ')}. Undo brings ${S.length>1?'them':'it'} back.`);}
+function confirm(p,text,btn,go){if(C.card)C.card.remove();const c=document.createElement('div');c.id='whcard';c.setAttribute('role','dialog');c.innerHTML=`<p>${text}</p><div><button class="go" id="cbok">${esc(btn)}</button><button id="cbno">Cancel</button></div>`;
+  const m=cv.getBoundingClientRect(),X=m.left+p[0],Y=m.top+p[1];c.style.position='fixed';c.style.zIndex='60';c.style.left=Math.max(8,Math.min(innerWidth-320,X-150))+'px';c.style.top=Math.max(8,Math.min(innerHeight-150,Y+(Y>innerHeight/2?-170:40)))+'px';document.body.appendChild(c);C.card=c;
+  $('cbno').onclick=()=>{c.remove();C.card=null;};$('cbok').onclick=()=>{c.remove();C.card=null;go();};}
 const CODES=[['624','6 in. · 24'],['618','6 in. · 18'],['612','6 in. · 12'],['606','6 in. · 6'],['824','8 in. · 24'],['812','8 in. · 12'],['Drop','height from scan'],['More','all codes']];
 function codeRing(f,p){K.lastP=p;const L=coded(f),cur=L&&L.curb||'',gut=/^[LR]\d(\d\d)$/.test(cur)?cur.slice(-2):'24';ring(p,CODES,k=>{const c=CODES[k][0];if(c==='More'){if(typeof tab==='function')tab('R');return;}type(f,c==='Drop'?'x'+gut:c);},'Back');}
 // a tap that picked a curb line: the wheel opens there, unless the line is being edited alone
 function chosen(f,p){K.lastP=p;if(!isCurb(f)){ringClose();if(K.solo&&K.solo!==f)K.solo=null;return;}if(K.solo&&K.solo!==f)K.solo=null;if(K.solo===f)return;
-  const S=set(f),items=[['Connect','pick where'],['Curb code',(coded(f)&&coded(f).curb)||'pick type'],['Fit','heights to scan'],['Edit alone','this line only'],['Panel','all curb tools']];
-  ring(p,items,(k,q)=>{if(k===0)aim(f);else if(k===1)codeRing(f,q);else if(k===2)fitSet(f);else if(k===3){K.solo=f;changed();inspect();note(`Editing this ${f.code} on its own: drag its shots and the partner line stays where it is. Tap another line to link them again.`);}else if(typeof tab==='function')tab('R');},S.length>1?`${S.length} lines`:'Close');}
+  const S=set(f),items=[['Connect','pick where'],['Curb code',(coded(f)&&coded(f).curb)||'pick type'],['Fit','heights to scan'],['Island','close round'],['Edit alone','this line only'],['Delete',S.length>1&&K.solo!==f?'the whole curb':'this line'],['Panel','all curb tools']];
+  ring(p,items,(k,q)=>{if(k===0)aim(f);else if(k===1)codeRing(f,q);else if(k===2)fitSet(f);else if(k===3)island(f);else if(k===5){const D_=K.solo===f?[f]:set(f);confirm(q,`Delete <b>${esc(D_.map(x=>x.code).join(', '))}</b>? Undo brings ${D_.length>1?'them':'it'} back.`,'Delete',()=>remove(f));}else if(k===4){K.solo=f;changed();inspect();note(`Editing this ${f.code} on its own: drag its shots and the partner line stays where it is. Tap another line to link them again.`);}else if(typeof tab==='function')tab('R');},S.length>1?`${S.length} lines`:'Close');}
 function fitSet(f){const S=K.solo===f?[f]:set(f);snap('Fitted curb heights to the scan');let left=S.length,tot=0,all=0;for(const L of S)heights(L,0,L.v.length,n=>{tot+=n;all+=L.v.length;L.edited=true;if(--left)return;changed();inspect();note(`${tot} of ${all} shots on ${S.map(q=>q.code).join(' and ')} now take their height from the scan. None moved sideways.`);});}
 /* FBK Checker's curb codes (its curb cross-section database, from FieldEdit-Pro): L or R, then the type. L when the street is on
    the right going along the line, R when it is on the left (FBK Checker: L templates offset to the right of travel). The drop
