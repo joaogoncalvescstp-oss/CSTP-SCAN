@@ -589,3 +589,13 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
 ## Version badge portrait
 
 Each version is named after a US president (from v50 the names start again at Washington, leaving Trump out), and the badge in the header shows that president's small engraved portrait beside the version. The portraits are cut from Joao's grid picture by `tools/portraits.py` into `assets/presidents/` (64 px, about 1.4 KB each), and the build puts only the current one in the page. The grid has no George W. Bush, so that version shows no portrait; it has two faces that look like Carter, and the smiling one is used.
+
+## Curb connect wheel
+
+In the Curb box, **Connect: pick where, then the shape**, then tap where the curb goes to: the end of another curb line (the nearest one that carries on is marked "next"), or a bare spot. A wheel opens there with the ways across, and each is drawn on the map as a dashed line with its number before anything changes:
+
+1. **Straight**: a straight line across.
+2. **Follow the curve**: an arc that carries on the way this curb bends (shown only when it bends).
+3. **Meet both ends**: a smooth curve that leaves this curb and meets the other one going their own ways (only when joining to a curb line).
+
+Slide or tap onto a way: its line turns thick and solid with a white edge and its wedge lights up, so the pick does not rest on colour. A card then asks to connect; the middle of the wheel cancels. The line goes where the path shows, a partner line (top of curb with its flow line) keeps its side offset from it, easing from one end's offset to the other's, and the heights across come from the scan. Joining to a spot extends the line to it. The curb code and the drop code across the gap work as with the plain connect.

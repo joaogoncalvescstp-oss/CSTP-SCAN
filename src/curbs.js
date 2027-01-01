@@ -43,6 +43,86 @@ function connect(f){const m=partner(f);if(!m){note(`No other ${f.code} line star
     note(`Connected across ${m.d.toFixed(0)} ft. Heights across the gap come from the scan; the line did not move sideways.`);};
   if(rf)heights(flowLine,rf[0],rf[1],fin);if(rt)heights(topT,rt[0],rt[1],fin);}
 function fit(f){snap('Fitted '+f.code+' heights to the scan');heights(f,0,f.v.length,n=>{f.edited=true;changed();inspect();note(`${n} of ${f.v.length} shots on ${f.code} now take their height from the scan. None moved sideways.`);});}
+
+/* The connect wheel. "Connect: pick where" in the Curb box, then tap where the curb goes to: the end of another curb line, or a
+   bare spot. A small wheel opens there with the ways to get across, and each way is drawn on the map as a dashed line with its
+   number, before anything changes: 1 Straight, 2 Follow the curve (an arc that carries on the way this curb is bending),
+   3 Meet both ends (a smooth curve that leaves this curb and meets the other one going their own ways; only when joining to a
+   curb line). Slide or tap onto a way: it gets a thick solid line with a white edge and its wedge a tick, so the pick does not
+   rest on colour. Then a card asks to connect. The path you pick is where the line goes sideways; a partner line (top of curb
+   with its flow line) keeps its offset from it, and the heights across come from the scan. */
+const C={f:null,tgt:null,ways:[],i:-1,el:null,card:null,at:null,hint:null};
+const unit=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l];};
+function sampleLine(A,B){const L=Math.hypot(B.x-A.x,B.y-A.y),n=Math.max(1,Math.ceil(L/STEP)),[tx,ty]=unit(B.x-A.x,B.y-A.y),o=[];for(let i=0;i<=n;i++){const t=i/n;o.push({x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t,tx,ty});}return o;}
+function sampleArc(A,t,B){const cx=B.x-A.x,cy=B.y-A.y,L=Math.hypot(cx,cy),th=Math.atan2(t[0]*cy-t[1]*cx,t[0]*cx+t[1]*cy);if(Math.abs(th)<.03||Math.abs(th)>Math.PI*.9)return null;
+  const R=L/(2*Math.sin(th)),nx=-t[1],ny=t[0],ox=A.x+R*nx,oy=A.y+R*ny,arc=Math.abs(2*th*R),n=Math.max(2,Math.ceil(arc/STEP)),o=[];
+  for(let i=0;i<=n;i++){const a=2*th*i/n,c=Math.cos(a),sn=Math.sin(a),rx=A.x-ox,ry=A.y-oy;o.push({x:ox+rx*c-ry*sn,y:oy+rx*sn+ry*c,tx:t[0]*c-t[1]*sn,ty:t[0]*sn+t[1]*c});}return o;}
+function sampleSmooth(A,ta,B,tb){const L=Math.hypot(B.x-A.x,B.y-A.y),h=L/3,P=[[A.x,A.y],[A.x+ta[0]*h,A.y+ta[1]*h],[B.x-tb[0]*h,B.y-tb[1]*h],[B.x,B.y]],n=Math.max(2,Math.ceil(L*1.2/STEP)),o=[];
+  for(let i=0;i<=n;i++){const t=i/n,u=1-t,b=[u*u*u,3*u*u*t,3*u*t*t,t*t*t],d=[-3*u*u,3*u*u-6*u*t,6*u*t-3*t*t,3*t*t],x=b.reduce((s,w,k)=>s+w*P[k][0],0),y=b.reduce((s,w,k)=>s+w*P[k][1],0),[tx,ty]=unit(d.reduce((s,w,k)=>s+w*P[k][0],0),d.reduce((s,w,k)=>s+w*P[k][1],0));o.push({x,y,tx,ty});}return o;}
+const plen=P=>P.reduce((s,v,k)=>k?s+Math.hypot(v.x-P[k-1].x,v.y-P[k-1].y):0,0);
+// the end of f nearest the target, with the way the curb is going as it leaves that end
+function endOf(f,pt){const d0=Math.hypot(f.v[0].x-pt.x,f.v[0].y-pt.y),d1=Math.hypot(f.v[f.v.length-1].x-pt.x,f.v[f.v.length-1].y-pt.y),atEnd=d1<=d0,v=orient(f.v,atEnd),A=v[v.length-1],A2=v[Math.max(0,v.length-2)];
+  // the bend: the way it leaves, from the last two shots, and for "follow the curve" how it turns over the last few
+  return{atEnd,A,t:bend(v,true)};}
+// the way a line goes at its last shot (atEnd) or its first: the last chord turned by half the turn between the last two chords,
+// which is the true tangent on a steady curve (the chord alone is off by half a step's turn); the turn is capped at 30 degrees
+function bend(v,atEnd){const w=atEnd?v:v.slice().reverse(),n=w.length,A=w[n-1],A2=w[Math.max(0,n-2)],c2=unit(A.x-A2.x,A.y-A2.y);if(n<3)return atEnd?c2:[-c2[0],-c2[1]];
+  const A3=w[n-3],c1=unit(A2.x-A3.x,A2.y-A3.y),turn=Math.max(-.52,Math.min(.52,Math.atan2(c1[0]*c2[1]-c1[1]*c2[0],c1[0]*c2[0]+c1[1]*c2[1])))/2,r=[c2[0]*Math.cos(turn)-c2[1]*Math.sin(turn),c2[0]*Math.sin(turn)+c2[1]*Math.cos(turn)];return atEnd?r:[-r[0],-r[1]];}
+function ways(f,tgt){const E=endOf(f,tgt.B),o=[],st=sampleLine(E.A,tgt.B);o.push({k:'line',name:'Straight',P:st});
+  // follow the curve: tangent from the way the curb turns over its last shots (a short look back smooths out one bad shot)
+  const t=E.t;
+  const ar=sampleArc(E.A,t,tgt.B);if(ar)o.push({k:'arc',name:'Follow the curve',P:ar});
+  if(tgt.t){const sm=sampleSmooth(E.A,E.t,tgt.B,tgt.t);o.push({k:'smooth',name:'Meet both ends',P:sm});}
+  o.forEach((w,i)=>{w.n=i+1;w.len=plen(w.P);});return{E,o};}
+// what was tapped: an end of another curb line (it carries on from there), or a bare spot
+function target(f,p,w){let best=null,bd=40;for(const g of F){if(g===f||g===mate(f)||!isCurb(g)||g.v.length<2||hidden.has(g.code))continue;for(const ge of[0,1]){const B=ge?g.v[g.v.length-1]:g.v[0],q=px(B.x,B.y,B.z);if(q[2])continue;const d=Math.hypot(q[0]-p[0],q[1]-p[1])-(g.code===f.code?6:0);if(d<bd){bd=d;best={g,ge,B};}}}
+  if(best){const bv=orient(best.g.v,!best.ge);return{g:best.g,ge:best.ge,B:best.B,t:bend(bv,false)};}
+  const z=zAt(w[0],w[1]);return{g:null,B:{x:w[0],y:w[1],z:z==null?f.v[0].z:z},t:null};}
+function aim(f){if(C.f===f&&!C.tgt){stop();note('Stopped connecting.');return;}stop();C.f=f;const m=partner(f);C.hint=m?{B:m.ge?m.g.v[m.g.v.length-1]:m.g.v[0],code:m.g.code}:null;if(typeof tab==='function')tab('');
+  note(`Tap where this ${f.code} goes to: the end of another curb line${C.hint?' (the nearest one that carries on is marked "next")':''}, or a bare spot. Tap the button again to stop.`);draw();}
+function stop(){C.f=null;C.tgt=null;C.ways=[];C.i=-1;C.hint=null;if(C.el){C.el.remove();C.el=null;}if(C.card){C.card.remove();C.card=null;}draw();}
+// a tap on the map while aiming: pick the target and open the wheel there
+function tap(p,w){if(!C.f)return false;if(C.el||C.card){stop();return true;}const f=C.f;if(!F.includes(f)){stop();return false;}const t=target(f,p,w);if(Math.hypot(t.B.x-endOf(f,t.B).A.x,t.B.y-endOf(f,t.B).A.y)<.5){note('That is the end of this curb: tap further along.',true);return true;}
+  C.tgt=t;const W=ways(f,t);C.ways=W.o;C.i=-1;wheel(p);draw();return true;}
+const R0=30,R1=92;
+function wheel(p){if(C.el)C.el.remove();if(!$('cbcss')){const s=document.createElement('style');s.id='cbcss';s.textContent=`#cbwh{position:absolute;width:${2*R1+24}px;height:${2*R1+24}px;margin:-${R1+12}px 0 0 -${R1+12}px;z-index:5;touch-action:none;animation:whIn .14s ease-out}#cbwh svg{width:100%;height:100%;overflow:visible}#cbwh .wg path{fill:#17243aee;stroke:#05090f;stroke-width:2;cursor:pointer}#cbwh .wg:nth-child(even) path{fill:#22334fee}#cbwh text{fill:#e9eef5;font:700 15px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle;pointer-events:none}#cbwh .nm{font:11.5px system-ui,sans-serif;fill:#c9d4e2}#cbwh .wg.hi path{fill:#f2b632;stroke:#fff;stroke-width:4}#cbwh .wg.hi text{fill:#111}#cbwh .mid circle{fill:#0b1422f4;stroke:#7cc0f5;stroke-width:2;cursor:pointer}#cbwh .mid.hi circle{stroke:#fff;stroke-width:5}`;document.head.appendChild(s);}
+  const n=C.ways.length,c=R1+12,pt=(r,a)=>[c+r*Math.cos(a),c+r*Math.sin(a)],wedge=k=>{const a0=-Math.PI/2+(k-.5)*2*Math.PI/n+.03,a1=-Math.PI/2+(k+.5)*2*Math.PI/n-.03,[x0,y0]=pt(R0+4,a0),[x1,y1]=pt(R1,a0),[x2,y2]=pt(R1,a1),[x3,y3]=pt(R0+4,a1),big=a1-a0>Math.PI?1:0;return`M${x0} ${y0}L${x1} ${y1}A${R1} ${R1} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${R0+4} ${R0+4} 0 ${big} 0 ${x0} ${y0}Z`;};
+  const g=C.ways.map((w,k)=>{const a=-Math.PI/2+k*2*Math.PI/n,[x,y]=pt((R0+R1)/2+4,a);return`<g class="wg" data-k="${k}"><path d="${wedge(k)}"/><text x="${x}" y="${y-9}">${w.n}</text><text class="nm" x="${x}" y="${y+5}">${esc(w.name)}</text><text class="nm" x="${x}" y="${y+18}">${w.len.toFixed(0)} ft</text></g>`;}).join('');
+  const e=document.createElement('div');e.id='cbwh';e.setAttribute('role','menu');e.setAttribute('aria-label','How to connect the curb');e.innerHTML=`<svg viewBox="0 0 ${2*c} ${2*c}">${g}<g class="mid"><circle cx="${c}" cy="${c}" r="${R0}"/><text class="nm" x="${c}" y="${c}">Cancel</text></g></svg>`;
+  const m=cv.getBoundingClientRect(),host=cv.parentElement.getBoundingClientRect(),X=Math.max(R1+12,Math.min(m.width-R1-12,p[0])),Y=Math.max(R1+12,Math.min(m.height-R1-12,p[1]));e.style.left=(m.left-host.left+X)+'px';e.style.top=(m.top-host.top+Y)+'px';C.at=[X,Y];
+  const under=ev=>{const r=e.getBoundingClientRect(),dx=ev.clientX-r.left-r.width/2,dy=ev.clientY-r.top-r.height/2,d=Math.hypot(dx,dy);if(d<R0)return -1;if(d>R1+20)return -2;let a=Math.atan2(dy,dx)+Math.PI/2;a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);return Math.round(a/(2*Math.PI/n))%n;};
+  e.onpointermove=ev=>hi(under(ev));e.onpointerdown=ev=>{ev.stopPropagation();try{e.setPointerCapture(ev.pointerId);}catch(_){}hi(under(ev));};e.onpointerup=ev=>{ev.stopPropagation();const k=under(ev);if(k===-1||k===-2){stop();note('Connect cancelled.');return;}hi(k);ask();};
+  cv.parentElement.appendChild(e);C.el=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}}
+function hi(k){if(k===C.i)return;C.i=k;if(C.el){for(const g of C.el.querySelectorAll('.wg'))g.classList.toggle('hi',+g.dataset.k===k);C.el.querySelector('.mid').classList.toggle('hi',k===-1);}draw();}
+function ask(){const w=C.ways[C.i];if(!w)return;if(C.el){C.el.remove();C.el=null;}const t=C.tgt,c=document.createElement('div');c.id='whcard';c.setAttribute('role','dialog');
+  c.innerHTML=`<p>Connect with <b>${w.n} ${esc(w.name)}</b>, ${w.len.toFixed(0)} ft${t.g?` to the ${esc(t.g.code)}`:''}?</p><p class="mut">The line goes where the thick line shows. ${mate(C.f)?'Its partner line keeps its offset from it. ':''}Heights across come from the scan.</p><div><button class="go" id="cbok">Connect</button><button id="cbno">Cancel</button></div>`;
+  const host=cv.parentElement,m=cv.getBoundingClientRect(),hb=host.getBoundingClientRect();c.style.left=Math.max(8,Math.min(m.width-300,C.at[0]-150)+m.left-hb.left)+'px';c.style.top=(Math.min(m.height-130,C.at[1]+(C.at[1]>m.height/2?-160:30))+m.top-hb.top)+'px';host.appendChild(c);C.card=c;
+  $('cbno').onclick=()=>{stop();note('Connect cancelled.');};$('cbok').onclick=()=>{const f=C.f,tg=C.tgt,wy=w;stop();joinBy(f,tg,wy);};setTimeout(()=>$('cbok')&&$('cbok').focus(),0);}
+// the partner line's side offset from the path at a shot near one end: signed, to the left of the way the path goes
+const lat=(P,v,T)=>(P.x-v.x)*-T[1]+(P.y-v.y)*T[0];
+function nearEnd(L,pt){const d0=Math.hypot(L.v[0].x-pt.x,L.v[0].y-pt.y),d1=Math.hypot(L.v[L.v.length-1].x-pt.x,L.v[L.v.length-1].y-pt.y);return d1<=d0?1:0;}
+function joinBy(f,tg,w){const P=w.P,g=tg.g,E=endOf(f,tg.B),fm=mate(f),gm=g?mate(g):null,both=fm&&gm&&gm!==f&&fm!==g;snap(`Connected ${f.code} (${w.name.toLowerCase()})`);
+  const mid=(g?P.slice(1,-1):P.slice(1)).map(p=>({x:p.x,y:p.y,z:0,t:[]})),A=P[0],B=P[P.length-1],zA=E.A.z,zB=tg.B.z;mid.forEach((v,k)=>{v.z=zA+(zB-zA)*(k+1)/(mid.length+1);});
+  const fv=orient(f.v,E.atEnd),gv=g?orient(g.v,!tg.ge):[];const a0=fv.length;f.v=fv.concat(mid,gv);f.edited=true;if(g&&g.curb&&!f.curb)f.curb=g.curb;const rf=[a0,a0+mid.length],gone=g?[g]:[];
+  let rm=null;if(fm){const fe=nearEnd(fm,A),mv=orient(fm.v,!!fe),Ma=mv[mv.length-1],dA=lat(Ma,A,[A.tx,A.ty]);let dB=dA,mg=[];
+    if(both){const ge=nearEnd(gm,B),gmv=orient(gm.v,!ge);dB=lat(gmv[0],B,[B.tx,B.ty]);mg=gmv;gone.push(gm);}
+    const zMa=Ma.z,zMb=both?mg[0].z:zB+(Ma.z-zA),mm=P.slice(1,-1).map((p,k)=>{const t=(k+1)/(P.length-1),d=dA+(dB-dA)*t;return{x:p.x-p.ty*d,y:p.y+p.tx*d,z:zMa+(zMb-zMa)*t,t:[]};});
+    if(!both){const e={x:B.x-B.ty*dB,y:B.y+B.tx*dB,z:zMb,t:[]};mm.push(e);}const m0=mv.length;fm.v=mv.concat(mm,mg);fm.edited=true;rm=[m0,m0+mm.length];}
+  kp.bury(gone);F=F.filter(q=>!gone.includes(q));sel=f;changed();inspect();
+  let left=1+(rm?1:0);const lines=[[f,rf]].concat(rm?[[fm,rm]]:[]),fin=()=>{if(--left>0)return;changed();inspect();
+    const fl=[f,fm].find(L=>L&&L.code===FLOW),tp=[f,fm].find(L=>L&&L!==fl),rFl=fl===f?rf:rm,rTp=tp===f?rf:rm;let extra='';
+    if(fl&&tp&&rFl&&rTp){const a=fl.v.slice(rFl[0],rFl[1]),b=tp.v.slice(rTp[0],rTp[1]),rev=b.map((p,k)=>a[k]?p.z-a[k].z:null).filter(v=>v!=null);if(rev.length){const lo=Math.min(...rev);extra=` The top of curb stands ${lo.toFixed(2)} ft over the flow line at its lowest across${lo<.25?': a curb drop':''}.`;
+      if(fl.curb&&/^[LR]\d{3}$/.test(fl.curb)&&lo*12<5.5&&rFl[1]>rFl[0]){fl.v[rFl[0]].cc=fl.curb[0]+Math.max(0,Math.round(lo*12))+fl.curb.slice(2);if(rFl[1]<fl.v.length)fl.v[rFl[1]].cc=fl.curb;}}}
+    note(`Connected with ${w.n} ${w.name}, ${w.len.toFixed(0)} ft. The line follows that path; heights across come from the scan.${extra}`);};
+  for(const[L,r] of lines)if(r[1]>r[0])heights(L,r[0],r[1],fin);else fin();}
+// the dashed paths on the map while picking, each with its number; the picked one thick and solid with a white edge
+const DASH={line:[12,6],arc:[4,5],smooth:[12,4,2,4]};
+function mark(c,px){if(!C.f)return;c.save();if(!C.tgt&&C.hint){const q=px(C.hint.B.x,C.hint.B.y,C.hint.B.z);if(!q[2]){c.strokeStyle='#fff';c.lineWidth=3;c.setLineDash([4,3]);c.beginPath();c.arc(q[0],q[1],13,0,7);c.stroke();c.setLineDash([]);c.font='700 12px sans-serif';c.lineWidth=3;c.strokeStyle='#000d';c.fillStyle='#fff';c.strokeText('next',q[0]+16,q[1]+4);c.fillText('next',q[0]+16,q[1]+4);}}
+  if(C.tgt){const z=C.f.v[0].z;C.ways.forEach((w,k)=>{const Q=w.P.map(p=>px(p.x,p.y,z));const on=k===C.i;c.beginPath();Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+      if(on){c.setLineDash([]);c.strokeStyle='#fff';c.lineWidth=8;c.stroke();c.strokeStyle='#f2b632';c.lineWidth=4;c.stroke();}else{c.setLineDash(DASH[w.k]);c.strokeStyle='#000c';c.lineWidth=4.5;c.stroke();c.strokeStyle='#e9eef5';c.lineWidth=2;c.stroke();}
+      c.setLineDash([]);const q=Q[Math.floor(Q.length*(.35+.15*k))]||Q[0];c.beginPath();c.arc(q[0],q[1],10,0,7);c.fillStyle=on?'#f2b632':'#0b1422';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.fillStyle=on?'#111':'#fff';c.font='700 12px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(w.n),q[0],q[1]+.5);c.textAlign='start';c.textBaseline='alphabetic';});
+    const q=px(C.tgt.B.x,C.tgt.B.y,C.tgt.B.z);c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(q[0]-9,q[1]-9);c.lineTo(q[0]+9,q[1]+9);c.moveTo(q[0]+9,q[1]-9);c.lineTo(q[0]-9,q[1]+9);c.stroke();}
+  c.restore();}
 /* FBK Checker's curb codes (its curb cross-section database, from FieldEdit-Pro): L or R, then the type. L when the street is on
    the right going along the line, R when it is on the left (FBK Checker: L templates offset to the right of travel). The drop
    types 006 to 524 give the curb height in inches first, then the gutter width. Only RBCB and RCFL lines take a curb code. */
@@ -59,7 +139,7 @@ function type(f,fam){const L=coded(f);if(!L){note('A curb code goes on a back of
   snap(`Curb code ${c} on ${L.code}`);L.curb=c;L.edited=true;changed();inspect();const r=reveal(L);note(`${L.code} gets ${c}: ${c[0]==='L'?'the street is on the right':'the street is on the left'} going along the line${fam[0]==='x'&&r!=null?`, and the curb stands ${r.toFixed(1)} in. over the flow line`:''}.`);}
 function inspect_(s,f){if(!isCurb(f))return;const d=document.createElement('div'),L=coded(f),cur=L&&L.curb||'',fam=cur?(FAM.find(([k])=>k[0]!=='x'&&cur.slice(1)===k)||FAM.find(([k])=>k[0]==='x'&&/^[LR]\d\d\d$/.test(cur)&&cur.slice(2)===k.slice(1))||[''])[0]:'',
     opts=`<option value="">${cur?'':'Pick the curb type'}</option>`+FAM.map(([k,t])=>`<option value="${k}" ${k===fam?'selected':''}>${esc(t)}</option>`).join('');
-  d.innerHTML=`<h2>Curb</h2>${L?`<label class="mut">Curb code${cur?` <b style="color:var(--go)">${esc(cur)}</b> on ${esc(L.code)}`:''}<select id="cbT">${opts}</select></label><p class="mut">Pick the type; the app puts L or R from which side the street is on, and for a drop the curb height in inches from the scan. It goes on the ${esc(L.code)} line's shots in the export, as FBK Checker reads it.</p>`:''}<div style="display:grid;gap:8px;margin-top:8px"><button id="cbC">Connect to the next ${esc(f.code)}</button><button id="cbF">Fit heights to the scan</button></div><p class="mut">Both keep the line where it is sideways and take only its heights from the scan, so a curb drop shows where the top of curb comes down. Connect also joins the flow line or top of curb that goes with it.</p>`;// right under the item's name, so it is the first thing in the panel and not at the bottom
+  d.innerHTML=`<h2>Curb</h2>${L?`<label class="mut">Curb code${cur?` <b style="color:var(--go)">${esc(cur)}</b> on ${esc(L.code)}`:''}<select id="cbT">${opts}</select></label><p class="mut">Pick the type; the app puts L or R from which side the street is on, and for a drop the curb height in inches from the scan. It goes on the ${esc(L.code)} line's shots in the export, as FBK Checker reads it.</p>`:''}<div style="display:grid;gap:8px;margin-top:8px"><button id="cbW">Connect: pick where, then the shape</button><button id="cbC">Connect to the next ${esc(f.code)}</button><button id="cbF">Fit heights to the scan</button></div><p class="mut">Both keep the line where it is sideways and take only its heights from the scan, so a curb drop shows where the top of curb comes down. Connect also joins the flow line or top of curb that goes with it.</p>`;// right under the item's name, so it is the first thing in the panel and not at the bottom
   d.id='cbX';d.style.cssText='border:2px solid var(--go);border-radius:8px;padding:6px 10px;margin:8px 0';const h=s.querySelector('h2');if(h)h.after(d);else s.appendChild(d);
-  if($('cbT'))$('cbT').onchange=e=>{if(e.target.value)type(f,e.target.value);};$('cbC').onclick=()=>connect(f);$('cbF').onclick=()=>fit(f);}
-return{got,inspect:inspect_,connect,fit,partner,codeFor,side,reveal};}
+  if($('cbT'))$('cbT').onchange=e=>{if(e.target.value)type(f,e.target.value);};$('cbC').onclick=()=>connect(f);$('cbW').onclick=()=>aim(f);$('cbF').onclick=()=>fit(f);}
+return{got,inspect:inspect_,connect,fit,partner,codeFor,side,reveal,aim,tap,mark,stop,ways,target,joinBy,get aiming(){return C.f;}};}
