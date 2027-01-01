@@ -266,6 +266,16 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 
 A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
+## Curb tools
+
+Select a curb line and the **Curb** part of its panel has three tools:
+
+- **Curb type**: changes a top of curb between RTOC, RGTC (granite), RBTC (bituminous), RLTC, RRTC and RBCB (back of curb), from the city code list.
+- **Connect to the next …**: joins the line to the next piece of the same code within 80 ft that goes on the same way (the finder often breaks a curb at a driveway or curb drop), and joins the flow line or top of curb that goes with it too. Across the gap the flow line runs straight, and the top of curb keeps the same horizontal offset from it as on either side; nothing moves sideways. Only the heights across the gap come from the scan, the top of curb from the top of the points there and the flow line from the bottom, so a curb drop shows as the top of curb coming down. The note says how high the top of curb stands over the flow line at its lowest.
+- **Fit heights to the scan**: takes every shot's height on the line from the scan, again without moving it sideways.
+
+Undo takes any of them back.
+
 ## Review: street view and the code buttons
 
 **📷 Street View** (in the Review bar, and under any item you select) opens Google Street View inside the app at the item, standing back from it and facing it, with the drawing's points near it shown in the panorama: the item as a gold arrow with its code, the others as white dots with theirs, as FBK Checker does. The first time, it asks for a Google Maps JavaScript key: paste it once and it stays in this browser only (not in work files or exports); **Settings › Export › Google Maps key** changes it. Without a key, **Open in Google Maps ↗** opens Google's own Street View there. **Invert colors** (on by default, as in FBK Checker) lays a colour-inverting layer over the panorama for phones that draw it with its colours inverted; untick it if the picture looks wrong. It stays on in full screen too.

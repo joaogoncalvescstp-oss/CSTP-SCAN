@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v47 Trump Again</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CSTP Scan v48</title>
 <style>
 :root{--ink:#e9eef5;--mut:#9fb0c4;--bg:#101a29;--pan:#17243a;--ln:#2b3c56;--ac:#7cc0f5;--go:#f2b632;--bad:#ff9384;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto 1fr/290px 1fr 300px;background:var(--bg);color:var(--ink);overflow:hidden}
@@ -28,7 +28,7 @@ summary{cursor:pointer;color:var(--ac);margin:8px 0}main{position:relative;overf
 @media(min-width:1001px){.modes .dup{display:none}}
 @media(max-width:1000px){body.modes{grid-template:auto auto 1fr auto/1fr}.modes #modes{grid-row:4;display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 env(safe-area-inset-bottom);border:0;border-top:1px solid var(--ln);gap:0}#modes>button{flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;font-size:12px;min-height:52px;border-bottom:0;border-top:3px solid transparent}#modes>button[aria-pressed=true]{border-top-color:var(--go)}#guide{grid-column:1/-1;grid-row:1;margin:0;padding:6px 12px;justify-content:space-between;min-height:44px}#guide button{min-height:36px}.card{min-height:52px}.modes .bar{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none;right:0;padding-right:10px}.modes .bar>*{flex:none}.modes[data-mode=proc] header :is(#xcsv,#xdxf,#xmore){display:none}}
 </style></head><body>
-<header><h1>CSTP Scan<small id="tag">point cloud to topo</small> <small id="ver">v47 Trump Again</small></h1>
+<header><h1>CSTP Scan<small id="tag">point cloud to topo</small> <small id="ver">v48</small></h1>
 <label class="btn" tabindex="0" id="openL">Open point cloud<input id="file" type="file" multiple accept=".las,.laz,.e57,.ply,.pcd,.ptx,.pts,.xyz,.xyzrgb,.xyzi,.txt,.csv,.asc,.neu,.zip,.gz,.jpg,.jpeg,.png" hidden></label>
 <button class="main" id="run" data-in="proc" disabled>Make topo</button><select id="qual" data-in="proc" aria-label="Quality of Make topo" title="Quick: one pass. Best: every loaded point, a second look for missed curbs, and a cross-check. Ultra fine: every point in the file, block by block, and smaller items too. It takes the longest"><option value="best">Best quality</option><option value="fine">Ultra fine</option><option value="quick">Quick</option></select><select id="cat" data-in="proc" aria-label="What to process" title="Everything, or one kind of item at a time"></select><span style="flex:1"></span>
 <button id="xcsv" disabled>Export CSV</button><button id="xdxf" disabled>Export DXF</button><select id="xmore" disabled aria-label="Other export formats"><option value="">Other formats</option><option value="xml">LandXML (COGO points and lines)</option><option value="geojson">GeoJSON (GIS)</option><option value="kml">KML (Google Earth)</option><option value="rep">Report CSV</option><option value="pcsv">Pole report CSV (lean, guys)</option><option value="phtml">Pole report to print</option><option value="lcsv">Light standard report CSV (plates)</option><option value="lhtml">Light standard report to print</option><option value="las">Classified scan, LAS</option><option value="obj">OBJ (surfaces of modelled parts)</option><option value="sdxf">Snapped items only, DXF</option><option value="sxml">Snapped items only, LandXML</option></select></header>
@@ -3332,6 +3332,10 @@ const cmd={
   async join(d){let r=null;try{r=await CSTPSolid(getManifold).again(d.shapes,d.floor);}finally{post({m:'join',id:d.id,r});}},
   tall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=CSTPMember(Sn).tall(part(d),d.P);}}finally{post({m:'tall',id:d.id,r});}},
   foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot(part(d),d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
+  // the height of the scan at each of a line's shots, where it lies: the q quantile of the points within r ft (high for a top of
+  // curb, low for a flow line), leaving out what is well off the ground
+  zs(d){const r=d.r||.35,q=d.q==null?.5:d.q,z=d.pts.map(()=>null);try{if(C&&view){const T=view.T;d.pts.forEach(([x,y],k)=>{const v=[];for(const t of view.tiles){if(t.x0>x+r||t.x0+T<x-r||t.y0>y+r||t.y0+T<y-r)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const dx=C.x[i]-x,dy=C.y[i]-y;if(dx*dx+dy*dy>r*r||cls(i)===2)continue;if(R&&Math.abs(C.z[i]-R.S.dem.bil(x,y))>1.5)continue;v.push(C.z[i]);}}
+      if(v.length>=3){v.sort((a,b)=>a-b);z[k]=v[Math.min(v.length-1,Math.floor(q*(v.length-1)+.5))];}});}}finally{post({m:'zs',id:d.id,z});}},
   // the trunk of a tree at breast height, on every point there is near it
   trunk(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S={c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},g=R?R.S.dem.bil(d.x,d.y):Sn.foot(S,[[d.x,d.y]],false).z[0]??d.z;let P=Sn.around(S,d.x,d.y,g);const N=ses&&ses.nearP;if(N){const Q=[];for(let i=0;i<N.n;i++){const h=N.z[i]-g;if(h>3&&h<6.2&&Math.hypot(N.x[i]-d.x,N.y[i]-d.y)<7)Q.push([N.x[i],N.y[i],h]);}if(Q.length>P.length)P=Q;}r=CSTPTrunk().measure(P,d.x,d.y);}}finally{post({m:'trunk',id:d.id,f:d.f,r});}},
   // what the photos need to know about one item: which spots see it, and for a sign where its panel is
@@ -3600,6 +3604,7 @@ function on(m){
   else if(m.m==='object')ob.got(m);
   else if(m.m==='solid')so.got(m);else if(m.m==='join')so.joined(m);else if(m.m==='watch')mn.got(m);
   else if(m.m==='snip')rev.got(m);
+  else if(m.m==='zs')cb_.got(m);
   else if(m.m==='snap')sn.got(m);
   else if(m.m==='wall')ol.got(m);
   else if(m.m==='measure')ex.got(m);
@@ -3904,7 +3909,7 @@ function inspect(){const s=$('insp');s.hidden=!sel&&!multi.size;document.querySe
   if(!f.manual)add('Confidence',Math.round(f.q*100)+'%');if(f.snapped&&!f.outline)add('Source','Snapped to the scan');if(i.dia)add('Diameter',feet(i.dia));if(f.traced)add('Source','Traced from your clicks');if(f.outline)add('Building outline',f.outline==='zero'?'At elevation 0':'On the ground');if(k==='P')add('Elevation',f.z.toFixed(2));if(i.h)add(['curb','wall'].includes(f.grp)?'Face height':'Height',i.h.toFixed(['curb','wall'].includes(f.grp)?2:0)+' ft');if(i.dbh)add('Trunk at 4.5 ft up',i.dbh.toFixed(1)+' in');if(i.trunks)add(i.trunks.length+' trunks, added up',i.trunks.map(v=>v.toFixed(1)).join(' + '));if(i.crown)add('Crown',i.crown.toFixed(0)+' ft');if(i.len)add('Length',i.len.toFixed(0)+' ft');if(i.w)add('Width',i.w.toFixed(1)+' ft');if(i.paint)add('Paint',i.paint);if(i.gap>5)add('Longest gap bridged',i.gap.toFixed(0)+' ft');if(i.area)add('Area',i.area.toFixed(0)+' sq ft');if(k==='L')add('Shots',f.v.length);
   const also={UTEL:'Orange paint also marks fiber (UFO) and cable TV (UCATV). Change the code if that is what it is.',SANL:'Green paint also marks storm sewer (STL). Change the code if that is what it is.',UEL:'From red paint on the ground. The elevation is the ground, not the line.',UGAS:'From yellow paint on the ground. The elevation is the ground, not the line.',WML:'From blue paint on the ground. The elevation is the ground, not the line.',RTOC:'Change to RLTC, RRTC or RGTC if you code curb tops by side or by granite.',TFNC:f.q<.4?'From an aerial scan a fence and a narrow hedge look alike.':'',BGCR:'A small, low building near a larger one. Change to BLD if it is not a garage.'}[f.code];s.innerHTML=`<h2>${esc(f.code)} · ${esc(c.n||'')}</h2>${f.check?`<div class="warn"><b>Check this:</b> ${esc(f.check)}. <button id="iok" style="margin-top:8px">It is right</button></div>`:''}<p class="mut">${X.layerOf(f)}</p><label class="mut">Code<input id="ic" list="dl${k}" value="${esc(f.code)}" style="text-transform:uppercase"></label><label class="mut" style="display:block;margin-top:8px">Note<input id="in" value="${esc(f.note||'')}" placeholder="Added after the code"></label>${R.join('')}${also?`<p class="mut">${also}</p>`:''}${lk.TREE.test(f.code)&&D?'<button id="itk">Measure the trunk again</button>':''}<canvas id="sec"></canvas><p class="mut" id="secT"></p><label class="chk"><input type="checkbox" id="io" ${f.on?'checked':''}>Include in the export</label><div class="g2">${k==='L'?'<button id="ir">Reverse</button>':''}<button id="idl">Delete</button></div><button id="isv" style="width:100%;justify-content:center;margin:8px 0">📷 Street View</button>${isEdge(f)&&f.pair&&DEM?`<h2>This ${f.grp}</h2><div style="display:grid;gap:8px"><button id="ire">Trace it again from its shots</button>${i.h?'<button id="imo">Find more like it</button>':''}<button id="ida">Delete all ${F.filter(q=>q.pair===f.pair).length} of its lines</button></div>`:''}`;
   if($('ire')){$('ire').onclick=()=>retrace(f);$('ida').onclick=()=>{snap('Deleted both lines');kp.bury(F.filter(q=>q.pair===f.pair));F=F.filter(q=>q.pair!==f.pair);sel=null;changed();inspect();};if($('imo'))$('imo').onclick=()=>findMore(i.h);}
-  md.inspect(s,f);if($('iok'))$('iok').onclick=()=>{snap('Checked '+f.code);for(const q of F)if(q===f||f.pair&&q.pair===f.pair){delete q.check;q.on=q.forced=true;}changed();inspect();};
+  md.inspect(s,f);cb_.inspect(s,f);if($('iok'))$('iok').onclick=()=>{snap('Checked '+f.code);for(const q of F)if(q===f||f.pair&&q.pair===f.pair){delete q.check;q.on=q.forced=true;}changed();inspect();};
   $('ic').onchange=e=>{const v=e.target.value.trim().toUpperCase(),n=STD.codes[v];if(!n||(k==='L')!==!!n.l){e.target.value=f.code;note(`${v} is not a St Paul ${k==='L'?'line':'point'} code.`,true);return;}note('');snap(`${f.code} changed to ${v}`);sel=f;f.was=f.was||f.code;f.code=v;f.edited=f.forced=f.on=true;changed();inspect();lk.recoded(f);};
   if($('itk'))$('itk').onclick=()=>{snap('Measured the trunk of '+f.code);lk.trunk(f);};
   $('in').onchange=e=>{snap('Note on '+f.code);f.note=e.target.value.replace(/[\r\n]/g,' ');f.edited=true;changed();};$('io').onchange=e=>{snap((e.target.checked?'Included ':'Left out ')+f.code);f.on=e.target.checked;f.forced=true;changed();};$('idl').onclick=del;$('isv').onclick=()=>rev.streetView(f);
@@ -5262,7 +5267,56 @@ function save(f,w,code){if(f){if(code===f.code){snap('Checked '+f.code);delete f
   multi.clear();changed();inspect();}
 return{open,move,up,close,cardClose,get on(){return W.on;},HOLD};}
 
-const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),wh=wheelTool(),look=pointLook(),wl=wallTool(),ob=objectTool(),so=solidTool(),mn=watchTool(),mo=modeTool();
+/* Curb tools, under a selected curb line: change the curb type, connect it to the next piece of the same curb across a gap (a
+   driveway or a curb drop the finder broke it at), and fit its heights to the scan. The line is never moved sideways: a
+   connected top of curb keeps the same horizontal offset from its flow line as on either side of the gap, and only the
+   heights are taken from the scan, so a drop shows as the top of curb coming down to the surface there. */
+function curbTool(){
+const TOP=['RTOC','RGTC','RBTC','RLTC','RRTC','RBCB'],FLOW='RCFL',STEP=2.5,REACH=80,Q=c=>c===FLOW?.2:.8;
+let id=0;const wait=new Map();
+function zs(pts,q,cb){if(!D||!pts.length){cb(pts.map(()=>null));return;}const k=++id;wait.set(k,cb);send({m:'zs',id:k,pts:pts.map(v=>[v.x,v.y]),q,r:.35});setTimeout(()=>{if(wait.has(k)){wait.delete(k);cb(pts.map(()=>null));}},15000);}
+function got(m){const cb=wait.get(m.id);if(!cb)return;wait.delete(m.id);cb(m.z||[]);}
+const isCurb=f=>f&&f.kind==='line'&&(f.grp==='curb'||TOP.includes(f.code)||f.code===FLOW),mate=f=>f.pair?F.find(q=>q!==f&&q.pair===f.pair&&q.kind==='line'):null;
+const dir=(a,b)=>{const l=Math.hypot(b.x-a.x,b.y-a.y)||1;return[(b.x-a.x)/l,(b.y-a.y)/l];};
+// the best end-to-end match for f among lines of the same code: near, and going on the way f goes
+function partner(f){let best=null;for(const g of F){if(g===f||g.kind!=='line'||g.code!==f.code||g.v.length<2)continue;
+    for(const fe of[0,1])for(const ge of[0,1]){const A=fe?f.v[f.v.length-1]:f.v[0],A2=fe?f.v[Math.max(0,f.v.length-2)]:f.v[Math.min(1,f.v.length-1)],B=ge?g.v[g.v.length-1]:g.v[0],B2=ge?g.v[Math.max(0,g.v.length-2)]:g.v[Math.min(1,g.v.length-1)],d=Math.hypot(B.x-A.x,B.y-A.y);if(d<.3||d>REACH)continue;
+      const out=dir(A2,A),gap=dir(A,B),inn=dir(B,B2),c1=out[0]*gap[0]+out[1]*gap[1],c2=gap[0]*inn[0]+gap[1]*inn[1];if(c1<Math.cos(35*Math.PI/180)||c2<Math.cos(35*Math.PI/180))continue;const sc=d*(2-c1-c2+1);if(!best||sc<best.sc)best={g,fe,ge,d,sc};}}
+  return best;}
+// f oriented so the join is at its end, g so the join is at its start
+const orient=(v,atEnd)=>atEnd?v.slice():v.slice().reverse();
+function gapPts(A,B){const n=Math.max(0,Math.floor(Math.hypot(B.x-A.x,B.y-A.y)/STEP)),o=[];for(let i=1;i<=n;i++){const t=i/(n+1);o.push({x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t,z:A.z+(B.z-A.z)*t,t:[]});}return o;}
+// the side offset of a top of curb from its flow line at a shot: from the nearest flow line shot
+function offAt(p,flow){let b=null,d=1e9;for(const v of flow){const e=Math.hypot(v.x-p.x,v.y-p.y);if(e<d){d=e;b=v;}}return b?[p.x-b.x,p.y-b.y]:[0,0];}
+function heights(line,from,to,done){const pts=line.v.slice(from,to);zs(pts,Q(line.code),z=>{let n=0;pts.forEach((v,k)=>{const w=z[k];if(w!=null&&Math.abs(w-v.z)<3){v.z=w;n++;}});done(n);});}
+function connect(f){const m=partner(f);if(!m){note(`No other ${f.code} line starts within ${REACH} ft of an end of this one, going the same way.`,true);return;}
+  const g=m.g,fm=mate(f),gm=mate(g),both=fm&&gm&&fm.code===gm.code&&fm!==g&&gm!==f;snap('Connected two curb lines');
+  const join=(a,b,ae,be)=>{const av=orient(a.v,ae),bv=orient(b.v,!be);return{av,bv};};
+  const J=join(f,g,m.fe,m.ge);let jm=null;
+  if(both){// the partners join at the ends nearest this join
+    const A=J.av[J.av.length-1],near=(L,p)=>Math.hypot(L.v[0].x-p.x,L.v[0].y-p.y)<Math.hypot(L.v[L.v.length-1].x-p.x,L.v[L.v.length-1].y-p.y)?0:1;jm=join(fm,gm,near(fm,A),near(gm,J.bv[0]));}
+  // the flow line is the guide: straight across the gap; a top of curb keeps its offset from it, eased from one side to the other
+  const flowJ=f.code===FLOW?J:jm&&fm.code===FLOW?jm:null,topJ=flowJ===J?jm:J,flowLine=flowJ===J?f:fm,topLine=flowJ===J?fm:f;
+  let gF=null,gT=null;if(flowJ){gF=gapPts(flowJ.av[flowJ.av.length-1],flowJ.bv[0]);if(topJ){const oa=offAt(topJ.av[topJ.av.length-1],flowJ.av),ob=offAt(topJ.bv[0],flowJ.bv),A=topJ.av[topJ.av.length-1],B=topJ.bv[0];
+      gT=gF.map((p,k)=>{const t=(k+1)/(gF.length+1);return{x:p.x+oa[0]+(ob[0]-oa[0])*t,y:p.y+oa[1]+(ob[1]-oa[1])*t,z:A.z+(B.z-A.z)*t,t:[]};});}}
+  else gT=gapPts(J.av[J.av.length-1],J.bv[0]);
+  const put=(line,j,gp)=>{const a=j.av.length;line.v=j.av.concat(gp||[],j.bv);line.edited=true;return[a,a+(gp?gp.length:0)];};
+  const gone=jm?[g,gm]:[g],topT=flowJ?topLine:f;let rf=null,rt=null;
+  if(flowJ){rf=put(flowLine,flowJ,gF);if(topJ)rt=put(topLine,topJ,gT);}else rt=put(f,J,gT);
+  kp.bury(gone.filter(Boolean));F=F.filter(q=>!gone.includes(q));sel=f;changed();inspect();
+  // only the heights across the gap come from the scan; the line stays where it is
+  let left=(rf?1:0)+(rt?1:0);const fin=()=>{if(--left>0)return;changed();inspect();
+    if(rf&&rt){const fl=flowLine.v.slice(rf[0],rf[1]),tp=topLine.v.slice(rt[0],rt[1]),rev=tp.map((p,k)=>fl[k]?p.z-fl[k].z:null).filter(v=>v!=null);if(rev.length){const lo=Math.min(...rev);note(`Connected across ${m.d.toFixed(0)} ft. Across the gap the top of curb stands ${lo.toFixed(2)} ft over the flow line at its lowest${lo<.25?': a curb drop':''}; heights there come from the scan, and the lines did not move sideways.`);return;}}
+    note(`Connected across ${m.d.toFixed(0)} ft. Heights across the gap come from the scan; the line did not move sideways.`);};
+  if(rf)heights(flowLine,rf[0],rf[1],fin);if(rt)heights(topT,rt[0],rt[1],fin);}
+function fit(f){snap('Fitted '+f.code+' heights to the scan');heights(f,0,f.v.length,n=>{f.edited=true;changed();inspect();note(`${n} of ${f.v.length} shots on ${f.code} now take their height from the scan. None moved sideways.`);});}
+function type(f,c){if(c===f.code)return;snap(`${f.code} changed to ${c}`);f.was=f.was||f.code;f.code=c;f.edited=f.forced=f.on=true;changed();inspect();}
+function inspect_(s,f){if(!isCurb(f))return;const d=document.createElement('div');const opts=(f.code===FLOW?[FLOW]:TOP).map(c=>`<option value="${c}" ${c===f.code?'selected':''}>${c} · ${esc((STD.codes[c]||{}).n||'')}</option>`).join('');
+  d.innerHTML=`<h2>Curb</h2>${f.code===FLOW?'':`<label class="mut">Curb type<select id="cbT">${opts}</select></label>`}<div style="display:grid;gap:8px;margin-top:8px"><button id="cbC">Connect to the next ${esc(f.code)}</button><button id="cbF">Fit heights to the scan</button></div><p class="mut">Both keep the line where it is sideways and take only its heights from the scan, so a curb drop shows where the top of curb comes down. Connect also joins the flow line or top of curb that goes with it.</p>`;s.appendChild(d);
+  if($('cbT'))$('cbT').onchange=e=>type(f,e.target.value);$('cbC').onclick=()=>connect(f);$('cbF').onclick=()=>fit(f);}
+return{got,inspect:inspect_,connect,fit,partner};}
+
+const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),ct=classTool(),lp=loupeTool(),wh=wheelTool(),cb_=curbTool(),look=pointLook(),wl=wallTool(),ob=objectTool(),so=solidTool(),mn=watchTool(),mo=modeTool();
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting

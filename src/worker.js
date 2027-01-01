@@ -123,6 +123,10 @@ const cmd={
   async join(d){let r=null;try{r=await CSTPSolid(getManifold).again(d.shapes,d.floor);}finally{post({m:'join',id:d.id,r});}},
   tall(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();r=CSTPMember(Sn).tall(part(d),d.P);}}finally{post({m:'tall',id:d.id,r});}},
   foot(d){let r={z:d.pts.map(()=>null)};try{if(C&&view){Sn=Sn||CSTPSnap();r=Sn.foot(part(d),d.pts,d.closed);}}finally{post({m:'foot',id:d.id,...r});}},
+  // the height of the scan at each of a line's shots, where it lies: the q quantile of the points within r ft (high for a top of
+  // curb, low for a flow line), leaving out what is well off the ground
+  zs(d){const r=d.r||.35,q=d.q==null?.5:d.q,z=d.pts.map(()=>null);try{if(C&&view){const T=view.T;d.pts.forEach(([x,y],k)=>{const v=[];for(const t of view.tiles){if(t.x0>x+r||t.x0+T<x-r||t.y0>y+r||t.y0+T<y-r)continue;for(let i=t.o,e=t.o+t.n;i<e;i++){const dx=C.x[i]-x,dy=C.y[i]-y;if(dx*dx+dy*dy>r*r||cls(i)===2)continue;if(R&&Math.abs(C.z[i]-R.S.dem.bil(x,y))>1.5)continue;v.push(C.z[i]);}}
+      if(v.length>=3){v.sort((a,b)=>a-b);z[k]=v[Math.min(v.length-1,Math.floor(q*(v.length-1)+.5))];}});}}finally{post({m:'zs',id:d.id,z});}},
   // the trunk of a tree at breast height, on every point there is near it
   trunk(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S={c:C,cls:R?cls:()=>0,tiles:view.tiles,T:view.T},g=R?R.S.dem.bil(d.x,d.y):Sn.foot(S,[[d.x,d.y]],false).z[0]??d.z;let P=Sn.around(S,d.x,d.y,g);const N=ses&&ses.nearP;if(N){const Q=[];for(let i=0;i<N.n;i++){const h=N.z[i]-g;if(h>3&&h<6.2&&Math.hypot(N.x[i]-d.x,N.y[i]-d.y)<7)Q.push([N.x[i],N.y[i],h]);}if(Q.length>P.length)P=Q;}r=CSTPTrunk().measure(P,d.x,d.y);}}finally{post({m:'trunk',id:d.id,f:d.f,r});}},
   // what the photos need to know about one item: which spots see it, and for a sign where its panel is
