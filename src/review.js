@@ -7,6 +7,8 @@ const R={on:false,q:[],i:0,az:0,snip:null,id:0,done:0,at:0};
 const get=()=>F.find(f=>f.id===R.q[R.i]);
 const spot=f=>f.kind==='line'?f.v[Math.min(f.v.length-1,R.at)]:f;
 const sort={pts:f=>f.kind==='point'&&f.code!=='TGS',lines:f=>f.kind==='line'&&f.grp!=='wire',tgs:f=>f.code==='TGS',all:f=>f.grp!=='wire'};
+// the app's first guess is the code it found (or was found before a change), its second the next it thought of
+const guess=f=>{const first=f.manual?null:(f.found||f.was||f.code),second=(f.alt||[]).find(c=>c!==first&&STD.codes[c]);return{first,second};};
 const choices=f=>{const s=ENG.stepOf(f.was||f.code),l=f.kind==='line'?(LINE.find(q=>q[0]===s)||LINE[0])[1]:PICK[f.grp]||PICK.pole;return[...new Set([f.code,...(f.was&&f.was!==f.code?[f.was]:[]),...(f.alt||[]),...l.split(' ')])].filter(c=>STD.codes[c]).slice(0,9);};
 function queue(first){const w=$('rvw').value,out=$('rvo').checked,again=$('rva').checked;const L=F.filter(f=>sort[w](f)&&(!f.manual||f===first)&&(f.on||out)&&(!f.ok||again)&&!hidden.has(f.code));
   // least certain first; the curb lines that share one face are reviewed once each
@@ -20,10 +22,16 @@ function show(){const f=get();R.okd=okd();R.snip=null;$('rvm').hidden=!!f;$('rvb
   lk.button();lk.show(f);goTo(p);pan(0,-Math.min($('rev').offsetHeight/2,cv.clientHeight*.32));inspect();draw();text();ask();}
 function text(){const f=get();if(!f)return;const c=STD.codes[f.code]||{},left=R.q.length;$('rvn').textContent=`${R.i+1} of ${left}`;
   $('rvc').innerHTML=`<b>${esc(f.code)}</b> ${esc(c.n||'')} <span class="mut">${X.layerOf(f)}${f.manual?'':', '+Math.round(f.q*100)+'% sure'}${f.info&&f.info.h?', '+f.info.h.toFixed(f.info.h<8?2:0)+' ft '+(f.kind==='line'?'face':'tall'):''}${f.on?'':', left out'}${f.ok?', reviewed':''}</span>${f.why&&!f.edited?`<br><span class="mut">Why: ${esc(f.why)}.</span>`:''}${f.check?`<br><span class="late">${esc(f.check)}</span>`:''}`;
-  $('rvk').innerHTML=choices(f).map((k,i)=>`<button data-c="${k}" aria-pressed="${k===f.code}" title="${esc(STD.codes[k].n)} (${i+1})"><b>${i+1} ${k}</b><span>${esc(STD.codes[k].n)}</span></button>`).join('');$('rvk').querySelectorAll('button').forEach(b=>b.onclick=()=>code(b.dataset.c));
+  // the code in use is bright, with a thick outline and a tick; the app's first and second guesses and your own choice are
+  // labelled, so none of it rests on colour
+  const G=guess(f),mine=f.edited&&f.code!==G.first,lab=k=>(k===f.code?'<i>✓ now</i>':'')+(k===G.first?'<i>1st guess</i>':k===G.second?'<i>2nd guess</i>':'')+(mine&&k===f.code?'<i>your choice</i>':'');
+  const L=choices(f),all=R.all?Object.keys(STD.codes).filter(k=>(f.kind==='line')===!!STD.codes[k].l&&!L.includes(k)).sort():[];
+  $('rvk').classList.toggle('many',!!R.all);$('rvk').innerHTML=L.map((k,i)=>`<button data-c="${k}" aria-pressed="${k===f.code}" title="${esc(STD.codes[k].n)} (${i+1})"><b>${i+1} ${k}</b>${lab(k)}<span>${esc(STD.codes[k].n)}</span></button>`).join('')
+    +`<button class="all" id="rvK" aria-pressed="false">${R.all?'Fewer codes':'All codes'}</button>`+all.map(k=>`<button data-c="${k}" aria-pressed="${k===f.code}" title="${esc(STD.codes[k].n)}"><b>${k}</b>${lab(k)}<span>${esc(STD.codes[k].n)}</span></button>`).join('');
+  $('rvk').querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>code(b.dataset.c));$('rvK').onclick=()=>{R.all=!R.all;text();};
   $('rvi').value='';$('rvi').setAttribute('list',f.kind==='line'?'dlL':'dlP');$('rvs').hidden=f.kind!=='line';}
 const size=()=>+$('rvz').value;
-function ask(){const f=get();if(!f)return;const p=spot(f);R.wait=true;paintBoth();if(D)send({m:'snip',id:++R.id,x:p.x,y:p.y,near:size()*.75,far:Math.max(size()*.75,20)});}
+function ask(){const f=get();if(!f)return;const p=spot(f);R.wait=true;paintBoth();if(D)send({m:'snip',id:++R.id,x:p.x,y:p.y,near:size()*.75,far:Math.max(size()*.75,20,R.vS?+$('rvSD').value+25:0)});}
 function got(m){if(m.id!==R.id||!R.on)return;R.wait=false;R.snip=m;paintBoth();}
 /* one elevation: w ft across, looking along R.az, only what lies within deep ft of the item */
 function elevation(cv,w,deep,z0,name){const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(2,devicePixelRatio||1);if(!W)return;cv.width=W*r;cv.height=H*r;const g=cv.getContext('2d');g.scale(r,r);g.font='11px sans-serif';const f=get();if(!f)return;const say=t=>{g.fillStyle='#9fb0c4';g.fillText(t,10,20);};
@@ -37,7 +45,21 @@ function elevation(cv,w,deep,z0,name){const W=cv.clientWidth,H=cv.clientHeight,r
   g.strokeStyle='#f2b632';g.lineWidth=1.5;const y0=Y(p.z),top=f.kind==='point'&&f.info&&f.info.h?Y(p.z+f.info.h):y0-26;g.setLineDash([5,4]);g.beginPath();g.moveTo(X0,y0);g.lineTo(X0,Math.max(0,top));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X0,y0,4.5,0,7);g.stroke();
   const tag=(t,x,y,a)=>{g.textAlign=a||'left';const q=g.measureText(t).width;g.fillStyle='#05090fcc';g.fillRect(a==='right'?x-q-3:x-3,y-11,q+6,15);g.fillStyle='#e9eef5';g.fillText(t,x,y);g.textAlign='left';};
   tag(f.code,X0+9,y0-7);tag(name,6,14);g.strokeStyle='#e9eef5';g.lineWidth=2;const bar=[1,2,5,10,20].filter(k=>k*s<W*.35).pop()||1;g.beginPath();g.moveTo(W-10-bar*s,H-8);g.lineTo(W-10,H-8);g.stroke();tag(bar+' ft',W-10,H-14,'right');if(!o.length)tag('No points here',W/2-35,H/2);}
-function paintBoth(){const f=get(),a=$('rvA'),b=$('rvB');if(!R.on)return;const look='looking '+COMPASS[((Math.round(R.az/(Math.PI/4))%8)+8)%8];$('rvl').textContent=look;const z=f?spot(f).z:0,w=size();elevation(a,w,w/2,z-w*.14,w+' ft');
+/* street view: the scan in perspective from eye height, standing back from the item and looking at it along R.az */
+function street(cv){const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(2,devicePixelRatio||1);if(!W||cv.hidden)return;cv.width=W*r;cv.height=H*r;const g=cv.getContext('2d');g.scale(r,r);g.font='11px sans-serif';const f=get();if(!f)return;
+  const say=t=>{g.fillStyle='#9fb0c4';g.fillText(t,10,20);};if(!D){say('Open the scan to see its points here.');return;}if(!R.snip){say('Reading the points');return;}
+  const p=spot(f),back=+$('rvSD').value,lx=Math.sin(R.az),ly=Math.cos(R.az),rx=Math.cos(R.az),ry=-Math.sin(R.az),cx=-lx*back,cy=-ly*back,{P,c,rgb}=R.snip,n=c.length;
+  // the eye is 5.5 ft over the ground where you stand: the lowest points near there say where that is
+  let gz=p.z;{const z=[];for(let i=0;i<n;i++)if(c[i]===1&&Math.hypot(P[i*3]-cx,P[i*3+1]-cy)<5)z.push(P[i*3+2]);if(z.length>3){z.sort((a,b)=>a-b);gz=z[z.length>>1];}}
+  // how tall the item is, so all of it fits: the view is shifted up, as an architect's camera is, not tipped
+  let t=f.kind==='point'&&f.info&&f.info.h||0;if(!t){for(let i=0;i<n;i++)if(c[i]!==2&&Math.hypot(P[i*3],P[i*3+1])<4)t=Math.max(t,P[i*3+2]-p.z);}t=Math.max(8,t);
+  const ez=gz+5.5,Fl=Math.min(W/(2*Math.tan(35*Math.PI/180)),.78*H*back/t),y0=H*.88+(p.z-ez)/back*Fl,o=[];
+  for(let i=0;i<n;i++){const dx=P[i*3]-cx,dy=P[i*3+1]-cy,d=dx*lx+dy*ly;if(d<1)continue;const u=dx*rx+dy*ry,x=W/2+u/d*Fl,y=y0-(P[i*3+2]-ez)/d*Fl;if(x<-4||x>W+4||y<-4||y>H+4)continue;o.push([d,x,y,i]);}
+  o.sort((a,b)=>b[0]-a[0]);for(const[d,x,y,i]of o){const k=Math.max(1.2,Math.min(6,Fl*.05/d));g.globalAlpha=Math.max(.35,Math.min(1,1.25-d/(back*3)));g.fillStyle=rgb?`rgb(${rgb[i*3]},${rgb[i*3+1]},${rgb[i*3+2]})`:c[i]===1?PAL.cut[0]:c[i]===2?'#3a4a60':PAL.cut[1];g.fillRect(x-k/2,y-k/2,k,k);}g.globalAlpha=1;
+  // the item: a gold ring at its foot and its code over it
+  const d=back,X0=W/2,Yb=y0-(p.z-ez)/d*Fl,top=y0-(p.z+t-ez)/d*Fl;g.strokeStyle='#f2b632';g.lineWidth=2.5;g.setLineDash([6,4]);g.beginPath();g.moveTo(X0,Yb);g.lineTo(X0,Math.max(4,top));g.stroke();g.setLineDash([]);g.beginPath();g.ellipse(X0,Yb,14,6,0,0,7);g.stroke();
+  const tag=(t,x,y)=>{const q=g.measureText(t).width;g.fillStyle='#05090fcc';g.fillRect(x-3,y-11,q+6,15);g.fillStyle='#e9eef5';g.fillText(t,x,y);};g.font='600 12px sans-serif';tag(f.code,X0+10,Math.max(16,Math.min(H-8,top)));g.font='11px sans-serif';tag(`Street view, ${back} ft back, eye 5.5 ft up`,6,14);if(!o.length)tag('No points in view',W/2-45,H/2);}
+function paintBoth(){const f=get(),a=$('rvA'),b=$('rvB');if(!R.on)return;street($('rvS'));const look='looking '+COMPASS[((Math.round(R.az/(Math.PI/4))%8)+8)%8];$('rvl').textContent=look;const z=f?spot(f).z:0,w=size();elevation(a,w,w/2,z-w*.14,w+' ft');
   let t=f&&f.kind==='point'&&f.info&&f.info.h||0;if(R.snip&&f&&!t){const{P,c}=R.snip;for(let i=0;i<c.length;i++)if(c[i]!==2&&Math.hypot(P[i*3],P[i*3+1])<4)t=Math.max(t,P[i*3+2]-z);}t=Math.max(8,Math.min(130,t))*1.12;const wb=Math.max(t*(b.clientWidth/(b.clientHeight||1))*1.08,12);elevation(b,wb,Math.min(20,Math.max(w/2,8)),z-t*.05,'Whole height');}
 const next=n=>{if(!R.q.length)return;R.i=Math.max(0,Math.min(R.q.length,R.i+n));R.pick=0;show();};
 function mark(f,on){for(const q of f.kind==='line'&&f.pair&&f.check?F.filter(q=>q.pair===f.pair):[f])delete q.check;f.was=f.was||f.code;f.ok=f.forced=true;f.on=on;}
@@ -55,7 +77,11 @@ $('review').onclick=()=>R.on?close():open();$('rvx').onclick=close;$('rvy').oncl
 $('rvz').onchange=ask;for(const i of['rvw','rvo','rva'])$(i).onchange=()=>queue();$('rvi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();code(e.target.value);$('rev').focus({preventScroll:true});}else if(e.key==='Escape'){e.target.value='';$('rev').focus({preventScroll:true});}};$('rvg').onclick=()=>code($('rvi').value);
 $('rvs').onclick=()=>{const f=get();if(f){R.at=(R.at+1)%f.v.length;show();}};
 for(const c of[$('rvA'),$('rvB')]){let x=null;c.onpointerdown=e=>{x=e.clientX;c.setPointerCapture(e.pointerId);};c.onpointermove=e=>{if(x!=null){turn((e.clientX-x)*.012);x=e.clientX;}};c.onpointerup=c.onpointercancel=()=>{x=null;};}
-new ResizeObserver(()=>paintBoth()).observe($('rvA'));
+new ResizeObserver(()=>paintBoth()).observe($('rvA'));new ResizeObserver(()=>paintBoth()).observe($('rvS'));
+// which views show, how far back the street view stands, and a bigger window
+R.vS=true;const vw=(id,cvId)=>{$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';if(!on&&[...document.querySelectorAll('#rvV button[id^=rvV][aria-pressed=true]')].length<2)return;$(id).setAttribute('aria-pressed',on);$(cvId).hidden=!on;if(cvId==='rvS'){R.vS=on;ask();}else paintBoth();};};vw('rvVS','rvS');vw('rvVA','rvA');vw('rvVB','rvB');
+$('rvSD').onchange=ask;$('rvE').onclick=()=>{const on=!$('rev').classList.contains('big');$('rev').classList.toggle('big',on);$('rvE').setAttribute('aria-pressed',on);$('rvE').textContent=on?'Smaller window':'Bigger window';setTimeout(paintBoth,30);};
+for(const c of[$('rvS')]){let x=null;c.onpointerdown=e=>{x=e.clientX;c.setPointerCapture(e.pointerId);};c.onpointermove=e=>{if(x!=null){turn((e.clientX-x)*.006);x=e.clientX;}};c.onpointerup=c.onpointercancel=()=>{x=null;};}
 $('rvj').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();$('rev').focus({preventScroll:true});if(e.key==='Enter')right();}};
 return{open,close,got,key,state:R,get,spot,size,
   // after undo the same items are looked up again; after a new cloud there is nothing to review

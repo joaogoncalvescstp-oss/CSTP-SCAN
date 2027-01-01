@@ -266,6 +266,12 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 
 A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
+## Review: street view and the code buttons
+
+Review now opens with a **street view** across the top: the scan in perspective from eye height (5.5 ft over the ground), standing back from the item and looking at it, with the item ringed in gold and its code over it. Drag it sideways, or use ↺ ↻, to walk round the item; **Stand back** sets 12, 25 or 45 ft. **Views** turns the street view, the close-up elevation and the whole-height elevation on and off, and **Bigger window** opens Review over most of the map with taller views.
+
+The code buttons: the code in use is bright gold with a thick white outline and **✓ now**; the code the app found is marked **1st guess** and the next it thought of **2nd guess**, and a code you set is marked **your choice**, so none of it rests on colour. **All codes** lists every point (or line) code as a button.
+
 ## The code wheel
 
 With **Select** or **Point**, press and hold on a point for about half a second: a ring of codes opens round your finger (or the mouse). The code it has now is in the middle; round it are the codes the app thought it could also be, then the usual ones for its kind. Slide towards one: that wedge grows, turns gold and gets a thick white outline, so the pick shows without relying on colour, and the phone gives a small buzz. Let go on it and a card asks **Change it** or **Cancel**. Let go in the middle to keep the code (the point then counts as checked), or well outside the ring to cancel. Press and hold on empty ground to add a new point: the middle is the last code you used, and round it are the codes of what was found near, then common ones. Nothing changes until you press the button on the card, and Undo takes it back.
