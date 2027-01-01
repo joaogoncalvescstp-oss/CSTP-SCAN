@@ -24,22 +24,31 @@ function open(p,f,w){close();css();W.on=true;W.f=f;W.w=w;W.at=p;W.i=-1;const all
     return`M${x0} ${y0}L${x1} ${y1}A${R1} ${R1} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${R0+4} ${R0+4} 0 ${big} 0 ${x0} ${y0}Z`;};
   const g=W.list.map((code,k)=>{const a=-Math.PI/2+k*2*Math.PI/n,r=(R0+R1)/2+4;return`<g class="wg" data-k="${k}"><path d="${wedge(k)}"/><text x="${c+r*Math.cos(a)}" y="${c+r*Math.sin(a)-6}">${esc_(code)}</text><text class="nm" x="${c+r*Math.cos(a)}" y="${c+r*Math.sin(a)+9}">${esc_(nm(code))}</text></g>`;}).join('');
   const e=document.createElement('div');e.id='wheel';e.setAttribute('role','menu');e.setAttribute('aria-label','Pick a code');e.innerHTML=`<svg viewBox="0 0 ${2*c} ${2*c}">${g}<g class="mid"><circle cx="${c}" cy="${c}" r="${R0}"/><text x="${c}" y="${c-6}">${esc_(W.mid||'')}</text><text class="nm" x="${c}" y="${c+10}">${f?'keep':'add'}</text></g></svg>`;
-  const m=cv.getBoundingClientRect(),host=cv.parentElement.getBoundingClientRect();e.style.left=(m.left-host.left+Math.max(R1+12,Math.min(m.width-R1-12,p[0])))+'px';e.style.top=(m.top-host.top+Math.max(R1+12,Math.min(m.height-R1-12,p[1])))+'px';W.cx=Math.max(R1+12,Math.min(m.width-R1-12,p[0]));W.cy=Math.max(R1+12,Math.min(m.height-R1-12,p[1]));
-  cv.parentElement.appendChild(e);W.el=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}hi(-1);}
+  const m=cv.getBoundingClientRect();e.style.position='fixed';e.style.zIndex='60';e.style.left=(m.left+Math.max(R1+12,Math.min(m.width-R1-12,p[0])))+'px';e.style.top=(m.top+Math.max(R1+12,Math.min(m.height-R1-12,p[1])))+'px';W.cx=Math.max(R1+12,Math.min(m.width-R1-12,p[0]));W.cy=Math.max(R1+12,Math.min(m.height-R1-12,p[1]));
+  document.body.appendChild(e);W.el=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}hi(-1);}
 // which wedge is under the finger: -1 the middle, -2 outside the ring
 function under(p){const dx=p[0]-W.cx,dy=p[1]-W.cy,r=Math.hypot(dx,dy);if(r<R0)return -1;if(r>R1+40||!W.list.length)return -2;const n=W.list.length;let a=Math.atan2(dy,dx)+Math.PI/2;a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);return Math.round(a/(2*Math.PI/n))%n;}
 function hi(k){W.i=k;if(!W.el)return;for(const g of W.el.querySelectorAll('.wg'))g.classList.toggle('hi',+g.dataset.k===k);W.el.querySelector('.mid').classList.toggle('hi',k===-1);}
 function move(p){if(!W.on)return;const k=under(p);if(k!==W.i){hi(k);if(k>=0&&navigator.vibrate)try{navigator.vibrate(6);}catch(_){}}}
-function close(){W.on=false;if(W.el){W.el.remove();W.el=null;}}
+
+// one tap on a point opens the wheel and leaves it open: the wheel takes the next touch itself, slide or tap onto a code and let
+// go, and the card asks to save it. A tap on the map outside the wheel closes it.
+function openTap(p,f){open(p,f,null);const e=W.el;if(!e)return;e.style.pointerEvents='auto';W.tap=true;let down=false;
+  const at=ev=>{const r=e.getBoundingClientRect();return[W.cx+ev.clientX-(r.left+r.width/2),W.cy+ev.clientY-(r.top+r.height/2)];};
+  e.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();down=true;try{e.setPointerCapture(ev.pointerId);}catch(_){}move(at(ev));});
+  e.addEventListener('pointermove',ev=>{ev.stopPropagation();move(at(ev));});
+  e.addEventListener('pointerup',ev=>{ev.stopPropagation();if(!down)return;down=false;const q=at(ev);if(under(q)===-2){close();return;}up(q);});
+  e.addEventListener('pointercancel',()=>{down=false;});}
+function close(){W.tap=false;W.on=false;if(W.el){W.el.remove();W.el=null;}}
 function cardClose(){if(W.card){W.card.remove();W.card=null;}}
 // let go: ask before anything changes
 function up(p){if(!W.on)return false;const k=under(p),f=W.f,w=W.w,code=k>=0?W.list[k]:k===-1?W.mid:null;close();if(!code)return true;
   const same=f&&code===f.code,txt=f?(same?`Keep <b>${esc_(f.code)}</b>? It counts as checked.`:`Change <b>${esc_(f.code)}</b> to <b>${esc_(code)}</b>?`):`Add a <b>${esc_(code)}</b> point here?`;
   cardClose();const c=document.createElement('div');c.id='whcard';c.setAttribute('role','dialog');c.innerHTML=`<p>${txt}</p><p class="mut">${esc_((STD.codes[code]||{}).n||'')}</p><div><button class="go" id="whok">${f?(same?'Keep it':'Change it'):'Add it'}</button><button id="whno">Cancel</button></div>`;
-  const host=cv.parentElement,m=cv.getBoundingClientRect(),hb=host.getBoundingClientRect();c.style.left=Math.max(8,Math.min(m.width-300,W.cx-150)+m.left-hb.left)+'px';c.style.top=(Math.min(m.height-130,W.cy+(W.cy>m.height/2?-150:30))+m.top-hb.top)+'px';host.appendChild(c);W.card=c;
+  const m=cv.getBoundingClientRect();c.style.position='fixed';c.style.zIndex='60';c.style.left=Math.max(8,Math.min(innerWidth-320,m.left+W.cx-150))+'px';c.style.top=Math.max(8,Math.min(innerHeight-150,m.top+W.cy+(W.cy>m.height/2?-160:40)))+'px';document.body.appendChild(c);W.card=c;
   $('whno').onclick=cardClose;$('whok').onclick=()=>{cardClose();save(f,w,code);};setTimeout(()=>$('whok')&&$('whok').focus(),0);return true;}
 function save(f,w,code){if(f){if(code===f.code){snap('Checked '+f.code);delete f.check;f.was=f.was||f.code;f.ok=f.forced=f.on=true;}
     else{snap(`${f.code} changed to ${code}`);f.was=f.was||f.code;f.code=code;f.edited=f.forced=f.on=f.ok=true;lk.recoded(f);}sel=f;}
   else{const z=zAt(...w);snap('Added '+code);lastCode.P=code;F.push(sel={kind:'point',code,x:w[0],y:w[1],z:z==null?0:z,on:true,q:1,manual:true,id:nid++,info:{},grp:'manual'});}
   multi.clear();changed();inspect();}
-return{open,move,up,close,cardClose,get on(){return W.on;},HOLD};}
+return{open,openTap,move,up,close,cardClose,get on(){return W.on;},get tap(){return W.on&&W.tap;},HOLD};}
