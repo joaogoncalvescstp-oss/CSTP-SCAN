@@ -266,6 +266,10 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 
 A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
 
+## The code wheel
+
+With **Select** or **Point**, press and hold on a point for about half a second: a ring of codes opens round your finger (or the mouse). The code it has now is in the middle; round it are the codes the app thought it could also be, then the usual ones for its kind. Slide towards one: that wedge grows, turns gold and gets a thick white outline, so the pick shows without relying on colour, and the phone gives a small buzz. Let go on it and a card asks **Change it** or **Cancel**. Let go in the middle to keep the code (the point then counts as checked), or well outside the ring to cancel. Press and hold on empty ground to add a new point: the middle is the last code you used, and round it are the codes of what was found near, then common ones. Nothing changes until you press the button on the card, and Undo takes it back.
+
 ## What to drop: the confidence bar
 
 After Make topo a bar sits across the top of the map: **Drop under** with a slider, − and + buttons, the cut-off in per cent, and how many items (and points) are kept and dropped. Moving it changes the drawing at once, with no new Make topo. Dropped items are drawn dashed and faded, are not exported, and **Hide dropped** takes them off the map. ✕ closes the bar; **Show the confidence bar on the map** in the right panel brings it back. The default is 30%. An item you added or changed by hand is never dropped.
