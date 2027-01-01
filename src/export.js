@@ -55,7 +55,8 @@ function points0(feats,o){let no=o.start||1;const out=[],num={};
     if(f.mem){f.name=f.mem.name+(f.mem.role==='sec'?' section '+(f.mem.i+1):f.mem.role==='edge'||f.mem.role==='rim'?' edge '+(f.mem.i+1):f.mem.role==='open'?' '+f.mem.what+' '+f.mem.no:' centerline');continue;}
     if(f.kind==='point'){out.push({no:no++,x:f.x,y:f.y,z:f.z,d:ptDesc(f),f});continue;}
     const n=num[f.code]=(num[f.code]||0)+1,name=f.code+n,L=f.v.length-1;f.name=name;
-    f.v.forEach((v,i)=>{const t=v.t||[],w=[name];if(i===0)w.push('B');for(const k of['EC','PCC','PRC','OC','BC'])if(t.includes(k))w.push(k);if(i===L)w.push(f.closed?'CLS':'E');if(i===0&&f.note)w.push(f.note.trim());out.push({no:no++,x:v.x,y:v.y,z:v.z,d:w.join(' '),f,i});});}
+    f.v.forEach((v,i)=>{const t=v.t||[],w=[name];if(i===0)w.push('B');for(const k of['EC','PCC','PRC','OC','BC'])if(t.includes(k))w.push(k);if(i===L)w.push(f.closed?'CLS':'E');// a curb line carries its curb code (R624, L306…) on its first shot and where it changes, as FBK Checker reads it
+      if(i===0&&f.curb)w.push(f.curb);else if(i>0&&v.cc)w.push(v.cc);if(i===0&&f.note)w.push(f.note.trim());out.push({no:no++,x:v.x,y:v.y,z:v.z,d:w.join(' '),f,i});});}
   return out;}
 const q=s=>/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
 function csv(feats,org,o){const R=points(feats,o).map(p=>[p.no,(p.y+org.oy).toFixed(3),(p.x+org.ox).toFixed(3),p.z.toFixed(3),q(p.d)].join(','));if(o.header)R.unshift('Point,Northing,Easting,Elevation,Description');return R.join('\r\n')+'\r\n';}
