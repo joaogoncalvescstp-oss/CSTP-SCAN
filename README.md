@@ -268,7 +268,9 @@ A box drawn in 3D lies square to that view, and its place is taken on the ground
 
 ## Review: street view and the code buttons
 
-Review now opens with a **street view** across the top: the scan in perspective from eye height (5.5 ft over the ground), standing back from the item and looking at it, with the item ringed in gold and its code over it. Drag it sideways, or use ↺ ↻, to walk round the item; **Stand back** sets 12, 25 or 45 ft. **Views** turns the street view, the close-up elevation and the whole-height elevation on and off, and **Bigger window** opens Review over most of the map with taller views.
+**📷 Street View** (in the Review bar, and under any item you select) opens Google Street View at the item, standing back from it and facing it, the way FBK Checker does. With no key it opens Google Maps' own Street View (a new tab, or the Maps app on a phone); it needs no key. With a Google Maps JavaScript key typed into **Settings › Export › Google Maps key** it opens inside the app, turned to face the item from Google's nearest panorama, with the item marked. The key stays in this browser only: it is not saved in work files or exports.
+
+Review also shows the scan **from eye height** across the top: the scan in perspective from 5.5 ft over the ground, standing back from the item and looking at it, with the item ringed in gold and its code over it. Drag it sideways, or use ↺ ↻, to walk round the item; **Stand back** sets 12, 25 or 45 ft. **Views** turns the eye-height view, the close-up elevation and the whole-height elevation on and off, and **Bigger window** opens Review over most of the map with taller views.
 
 The code buttons: the code in use is bright gold with a thick white outline and **✓ now**; the code the app found is marked **1st guess** and the next it thought of **2nd guess**, and a code you set is marked **your choice**, so none of it rests on colour. **All codes** lists every point (or line) code as a button.
 

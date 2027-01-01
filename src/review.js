@@ -58,7 +58,7 @@ function street(cv){const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(2,device
   o.sort((a,b)=>b[0]-a[0]);for(const[d,x,y,i]of o){const k=Math.max(1.2,Math.min(6,Fl*.05/d));g.globalAlpha=Math.max(.35,Math.min(1,1.25-d/(back*3)));g.fillStyle=rgb?`rgb(${rgb[i*3]},${rgb[i*3+1]},${rgb[i*3+2]})`:c[i]===1?PAL.cut[0]:c[i]===2?'#3a4a60':PAL.cut[1];g.fillRect(x-k/2,y-k/2,k,k);}g.globalAlpha=1;
   // the item: a gold ring at its foot and its code over it
   const d=back,X0=W/2,Yb=y0-(p.z-ez)/d*Fl,top=y0-(p.z+t-ez)/d*Fl;g.strokeStyle='#f2b632';g.lineWidth=2.5;g.setLineDash([6,4]);g.beginPath();g.moveTo(X0,Yb);g.lineTo(X0,Math.max(4,top));g.stroke();g.setLineDash([]);g.beginPath();g.ellipse(X0,Yb,14,6,0,0,7);g.stroke();
-  const tag=(t,x,y)=>{const q=g.measureText(t).width;g.fillStyle='#05090fcc';g.fillRect(x-3,y-11,q+6,15);g.fillStyle='#e9eef5';g.fillText(t,x,y);};g.font='600 12px sans-serif';tag(f.code,X0+10,Math.max(16,Math.min(H-8,top)));g.font='11px sans-serif';tag(`Street view, ${back} ft back, eye 5.5 ft up`,6,14);if(!o.length)tag('No points in view',W/2-45,H/2);}
+  const tag=(t,x,y)=>{const q=g.measureText(t).width;g.fillStyle='#05090fcc';g.fillRect(x-3,y-11,q+6,15);g.fillStyle='#e9eef5';g.fillText(t,x,y);};g.font='600 12px sans-serif';tag(f.code,X0+10,Math.max(16,Math.min(H-8,top)));g.font='11px sans-serif';tag(`The scan from eye height, ${back} ft back`,6,14);if(!o.length)tag('No points in view',W/2-45,H/2);}
 function paintBoth(){const f=get(),a=$('rvA'),b=$('rvB');if(!R.on)return;street($('rvS'));const look='looking '+COMPASS[((Math.round(R.az/(Math.PI/4))%8)+8)%8];$('rvl').textContent=look;const z=f?spot(f).z:0,w=size();elevation(a,w,w/2,z-w*.14,w+' ft');
   let t=f&&f.kind==='point'&&f.info&&f.info.h||0;if(R.snip&&f&&!t){const{P,c}=R.snip;for(let i=0;i<c.length;i++)if(c[i]!==2&&Math.hypot(P[i*3],P[i*3+1])<4)t=Math.max(t,P[i*3+2]-z);}t=Math.max(8,Math.min(130,t))*1.12;const wb=Math.max(t*(b.clientWidth/(b.clientHeight||1))*1.08,12);elevation(b,wb,Math.min(20,Math.max(w/2,8)),z-t*.05,'Whole height');}
 const next=n=>{if(!R.q.length)return;R.i=Math.max(0,Math.min(R.q.length,R.i+n));R.pick=0;show();};
@@ -77,13 +77,33 @@ $('review').onclick=()=>R.on?close():open();$('rvx').onclick=close;$('rvy').oncl
 $('rvz').onchange=ask;for(const i of['rvw','rvo','rva'])$(i).onchange=()=>queue();$('rvi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();code(e.target.value);$('rev').focus({preventScroll:true});}else if(e.key==='Escape'){e.target.value='';$('rev').focus({preventScroll:true});}};$('rvg').onclick=()=>code($('rvi').value);
 $('rvs').onclick=()=>{const f=get();if(f){R.at=(R.at+1)%f.v.length;show();}};
 for(const c of[$('rvA'),$('rvB')]){let x=null;c.onpointerdown=e=>{x=e.clientX;c.setPointerCapture(e.pointerId);};c.onpointermove=e=>{if(x!=null){turn((e.clientX-x)*.012);x=e.clientX;}};c.onpointerup=c.onpointercancel=()=>{x=null;};}
+/* Google Street View at the item, as FBK Checker does it: with no key, Google Maps' own keyless Street View link in a new tab,
+   standing back from the item and facing it; with a Maps JavaScript key typed into Settings (kept in this browser only), a live
+   panorama in the app, turned to face the item from wherever Google's nearest panorama is, with the item marked */
+const gkey=()=>{try{return localStorage.getItem('cstp-gkey')||'';}catch(_){return'';}};$('gkey').value=gkey();$('gkey').onchange=e=>{try{const v=e.target.value.trim();v?localStorage.setItem('cstp-gkey',v):localStorage.removeItem('cstp-gkey');}catch(_){}};
+const bear=(la1,lo1,la2,lo2)=>{const r=Math.PI/180,y=Math.sin((lo2-lo1)*r)*Math.cos(la2*r),x=Math.cos(la1*r)*Math.sin(la2*r)-Math.sin(la1*r)*Math.cos(la2*r)*Math.cos((lo2-lo1)*r);return(Math.atan2(y,x)/r+360)%360;};
+let gPano=null,gMark=null,gAt=null;
+function gsvURL(lat,lon,h){return`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}&heading=${h.toFixed(1)}&pitch=0&fov=90`;}
+function streetView(f){f=f||get()||sel;if(!f)return;const p=f.kind==='line'?(f===get()?spot(f):f.v[f.v.length>>1]):f,E=p.x+org.ox,N=p.y+org.oy;
+  if(!onEarth(E,N)){note('Street View needs to know where the scan is. Set its position first.',true);return;}
+  const back=+$('rvSD').value||25,lx=Math.sin(R.az),ly=Math.cos(R.az),[la,lo]=LL.surveyToLL(E,N),[sla,slo]=LL.surveyToLL(E-lx*back,N-ly*back),h=((R.az*180/Math.PI)%360+360)%360,url=gsvURL(sla,slo,h);gAt={la,lo,url,code:f.code};
+  const k=gkey();if(!k){window.open(url,'_blank','noopener');return;}
+  $('gsv').hidden=false;$('gsvT').textContent=f.code+' · '+(STD.codes[f.code]||{}).n;const go=()=>{const at=new google.maps.LatLng(la,lo);
+    if(!gPano){const m=new google.maps.Map($('gsvP'),{center:at,zoom:19,streetViewControl:false});gPano=m.getStreetView();gPano.setOptions({addressControl:false,showRoadLabels:false,linksControl:true,panControl:true,zoomControl:true,fullscreenControl:true});
+      // face the item from wherever the panorama lands
+      gPano.addListener('position_changed',()=>{const q=gPano.getPosition();if(q&&gAt)gPano.setPov({heading:bear(q.lat(),q.lng(),gAt.la,gAt.lo),pitch:5});});}
+    gPano.setPosition(new google.maps.LatLng(sla,slo));gPano.setVisible(true);if(gMark)gMark.setMap(null);gMark=new google.maps.Marker({position:at,map:gPano,label:f.code.slice(0,4),title:f.code});};
+  if(window.google&&google.maps&&google.maps.StreetViewPanorama){go();return;}
+  $('gsvP').textContent='Loading Street View';if(!$('gsvJS')){const sc=document.createElement('script');sc.id='gsvJS';sc.async=true;sc.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(k)+'&v=weekly&loading=async';document.head.appendChild(sc);}
+  let n=0;const wait=()=>{if(window.google&&google.maps&&google.maps.StreetViewPanorama){$('gsvP').textContent='';go();return;}if(++n>120){$('gsvP').innerHTML=`Street View did not load in the app (check the key and the network). <a href="${url}" target="_blank" rel="noopener" style="color:#f2b632">Open it in Google Maps ↗</a>`;return;}setTimeout(wait,150);};wait();}
+$('rvGV').onclick=()=>streetView();$('gsvX').onclick=()=>{$('gsv').hidden=true;};$('gsvO').onclick=()=>{if(gAt)window.open(gAt.url,'_blank','noopener');};
 new ResizeObserver(()=>paintBoth()).observe($('rvA'));new ResizeObserver(()=>paintBoth()).observe($('rvS'));
 // which views show, how far back the street view stands, and a bigger window
 R.vS=true;const vw=(id,cvId)=>{$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';if(!on&&[...document.querySelectorAll('#rvV button[id^=rvV][aria-pressed=true]')].length<2)return;$(id).setAttribute('aria-pressed',on);$(cvId).hidden=!on;if(cvId==='rvS'){R.vS=on;ask();}else paintBoth();};};vw('rvVS','rvS');vw('rvVA','rvA');vw('rvVB','rvB');
 $('rvSD').onchange=ask;$('rvE').onclick=()=>{const on=!$('rev').classList.contains('big');$('rev').classList.toggle('big',on);$('rvE').setAttribute('aria-pressed',on);$('rvE').textContent=on?'Smaller window':'Bigger window';setTimeout(paintBoth,30);};
 for(const c of[$('rvS')]){let x=null;c.onpointerdown=e=>{x=e.clientX;c.setPointerCapture(e.pointerId);};c.onpointermove=e=>{if(x!=null){turn((e.clientX-x)*.006);x=e.clientX;}};c.onpointerup=c.onpointercancel=()=>{x=null;};}
 $('rvj').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();$('rev').focus({preventScroll:true});if(e.key==='Enter')right();}};
-return{open,close,got,key,state:R,get,spot,size,
+return{open,close,got,key,state:R,get,spot,size,streetView,
   // after undo the same items are looked up again; after a new cloud there is nothing to review
   refresh(){$('review').disabled=!F.length;if(!R.on)return;if(!F.length)close();else if(!get()&&R.i<R.q.length)queue();else text();},
   // undo goes back to the item it undid, redo goes on past the one it did again
