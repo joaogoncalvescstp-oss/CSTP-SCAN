@@ -374,6 +374,22 @@ In Revit 2026:
 
 Each part keeps the same IFC id on the next export, so a re-linked file keeps its tags. A scan with no known place still exports, with no county coordinates in it.
 
+### BIM parts from the topo
+
+**BIM parts**, in Draft 3D, gives the topo items a 3D body, so they go into the IFC file with the modelled parts. Press **Make BIM parts**, and tick the kinds to make:
+
+| Kind | Body | What the scan gives | Typical size used |
+|---|---|---|---|
+| Poles and lights (UPP, UTPP, UGP, ULP, ULS, UTS, UTSL, TFLG) | Tapered round pole, leaning as measured | Height, lean and which way | Thickness, for example a power pole 12 in at the ground and about 8 in at the top |
+| Guy wires (UGW) | Thin tube along the worked-out guy path | Path, length, slope | Wire thickness, set in the panel (1/2 in) |
+| Overhead wires (UOHE) | Thin tube along each conductor's sag | Sag curve, where it was seen | Wire thickness |
+| Curbs (RCFL with RTOC, RBCB, RLTC, RRTC, RBTC or RGTC) | Curb section swept along the flow line | Reveal and top width from the two lines | 1 ft below the flow line |
+| Signs and posts (TSGN, TPST, UPED) | Post, and a panel on a sign | Height | 30 in square panel, turned along the nearest curb |
+| Trees (TDTR, TCTR, TSTP) | Trunk and crown | Height, crown, trunk | Any of the three the scan did not give |
+| Manhole covers and drains | The lid or grate only | Place and elevation | 2 ft 2 in lid, 2 ft by 3 ft grate |
+
+The parts follow their items: change a code, move a point, edit a curb or leave an item out, and the part changes with it. Each says in its properties which sizes came from the scan and which are typical. In IFC4 they are members (poles, posts, guys), cable segments (wires), geographic elements (trees), distribution chambers (manholes and drains) and building element proxies named Curb or Sign. A curb needs both its flow line and a top or back of curb line within 3 ft of it.
+
 ## Undo history
 
 **History** lists what was done, newest first, up to 40 steps. Click a step to go back to how things were right after it, or forward again.
@@ -480,7 +496,7 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | LandXML | COGO points and 3D lines. Curves are short straight pieces |
 | GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs a scan whose place is known |
 | OBJ | Surfaces of modelled parts, for 3D programs |
-| IFC | Modelled parts as BIM objects with their city codes, for Revit, Civil 3D, TBC and Trimble Access |
+| IFC | Modelled parts, and BIM parts from the topo, as BIM objects with their city codes, for Revit, Civil 3D, TBC and Trimble Access |
 | LAS | The loaded points with their classes |
 | Report CSV | Confidence, height, trunk size and so on for each item |
 

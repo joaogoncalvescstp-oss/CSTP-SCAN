@@ -40,9 +40,9 @@ function classOf(code,kind,what){
     case'BLD':return wall?P('IfcWall','USERDEFINED','Building wall'):P('IfcBuildingElementProxy','USERDEFINED',kind==='solid'?'Building solid':'Building mass');
     default:return P('IfcBuildingElementProxy','USERDEFINED',null);}}
 // grey for concrete and structure, a warm tone for buildings, blue glass, brown doors
-const TONE={IfcWall:[.72,.72,.70],IfcColumn:[.66,.67,.69],IfcBeam:[.60,.62,.66],IfcSlab:[.70,.70,.68],IfcFooting:[.58,.57,.55],IfcPile:[.55,.55,.55],IfcBuildingElementProxy:[.74,.70,.62],IfcDoor:[.55,.40,.28],IfcWindow:[.55,.75,.90]};
+const TONE={IfcWall:[.72,.72,.70],IfcColumn:[.66,.67,.69],IfcBeam:[.60,.62,.66],IfcSlab:[.70,.70,.68],IfcFooting:[.58,.57,.55],IfcPile:[.55,.55,.55],IfcBuildingElementProxy:[.74,.70,.62],IfcDoor:[.55,.40,.28],IfcWindow:[.55,.75,.90],IfcMember:[.50,.42,.34],IfcCableSegment:[.20,.20,.22],IfcGeographicElement:[.42,.55,.36],IfcDistributionChamberElement:[.35,.35,.38]};
 /* ---------- the file ----------
-   parts: [{key,name,group,code,codeName,layer,kind,what,v:[[x,y,z] local to the origin],f:[[a,b,c] from 0],props:{name:value}}]
+   parts: [{key,name,group,code,codeName,layer,kind,what,cls:{c,t,o} to set the class,v:[[x,y,z] local to the origin],f:[[a,b,c] from 0],props:{name:value}}]
    o: {project,building,key,origin:{E,N,H},crs:{name,desc},latlon:[lat,lon]|null,time:Date,app} */
 function write(parts,o){
   const out=[];let id=0;const e=s=>{out.push(`#${++id}=${s};`);return'#'+id;};
@@ -66,7 +66,7 @@ function write(parts,o){
   e(`IFCRELAGGREGATES(${G('rel-project')},$,$,$,${proj},(${site}))`);e(`IFCRELAGGREGATES(${G('rel-site')},$,$,$,${site},(${bld}))`);e(`IFCRELAGGREGATES(${G('rel-building')},$,$,$,${bld},(${lvl}))`);
   const style={},tone=c=>{if(style[c])return style[c];const t=TONE[c]||[.7,.7,.7],col=e(`IFCCOLOURRGB($,${t.map(R).join(',')})`),sh=e(`IFCSURFACESTYLESHADING(${col},0.)`);return style[c]=e(`IFCSURFACESTYLE(${S(c.replace(/^Ifc/,''))},.BOTH.,(${sh}))`);};
   const els=[],skipped=[],by={};
-  for(const q of parts){const k=classOf(q.code,q.kind,q.what);if(!k){skipped.push(q.name);continue;}
+  for(const q of parts){const k=q.cls||classOf(q.code,q.kind,q.what);if(!k){skipped.push(q.name);continue;}
     // drop triangles that fold to a line, keep the points they use
     const F=q.f.filter(t=>t[0]!==t[1]&&t[1]!==t[2]&&t[0]!==t[2]);if(!F.length||q.v.length<3){skipped.push(q.name);continue;}
     const used=new Map(),V=[];const ix=i=>{let j=used.get(i);if(j==null){j=V.length+1;used.set(i,j);V.push(q.v[i]);}return j;};const T=F.map(t=>t.map(ix));
