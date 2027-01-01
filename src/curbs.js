@@ -5,7 +5,7 @@
 function curbTool(){
 const TOP=['RTOC','RGTC','RBTC','RLTC','RRTC','RBCB'],FLOW='RCFL',STEP=2.5,REACH=80,Q=c=>c===FLOW?.2:c==='RTW'?.5:.8;
 let id=0;const wait=new Map();
-function zs(pts,q,cb){if(!D||!pts.length){cb(pts.map(()=>null));return;}const k=++id;wait.set(k,cb);send({m:'zs',id:k,pts:pts.map(v=>[v.x,v.y]),q,r:.35});setTimeout(()=>{if(wait.has(k)){wait.delete(k);cb(pts.map(()=>null));}},15000);}
+function zs(pts,q,cb,r){if(!D||!pts.length){cb(pts.map(()=>null));return;}const k=++id;wait.set(k,cb);send({m:'zs',id:k,pts:pts.map(v=>[v.x,v.y]),q,r:r||.35});setTimeout(()=>{if(wait.has(k)){wait.delete(k);cb(pts.map(()=>null));}},15000);}
 function got(m){const cb=wait.get(m.id);if(!cb)return;wait.delete(m.id);cb(m.z||[]);}
 const isCurb=f=>f&&f.kind==='line'&&(f.grp==='curb'||TOP.includes(f.code)||f.code===FLOW||(f.code==='RTW'&&f.v.length>1&&F.some(g=>g.code===FLOW&&g.kind==='line'&&g.v.length>1&&f.v.filter(v=>offTo(v,g.v)[0]<2.8).length>=.6*f.v.length))),mate=f=>f.pair?F.find(q=>q!==f&&q.pair===f.pair&&q.kind==='line'):null;
 const dir=(a,b)=>{const l=Math.hypot(b.x-a.x,b.y-a.y)||1;return[(b.x-a.x)/l,(b.y-a.y)/l];};
@@ -19,7 +19,16 @@ const orient=(v,atEnd)=>atEnd?v.slice():v.slice().reverse();
 function gapPts(A,B){const n=Math.max(0,Math.floor(Math.hypot(B.x-A.x,B.y-A.y)/STEP)),o=[];for(let i=1;i<=n;i++){const t=i/(n+1);o.push({x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t,z:A.z+(B.z-A.z)*t,t:[]});}return o;}
 // the side offset of a top of curb from its flow line at a shot: from the nearest flow line shot
 function offAt(p,flow){let b=null,d=1e9;for(const v of flow){const e=Math.hypot(v.x-p.x,v.y-p.y);if(e<d){d=e;b=v;}}return b?[p.x-b.x,p.y-b.y]:[0,0];}
-function heights(line,from,to,done){const pts=line.v.slice(from,to);zs(pts,Q(line.code),z=>{let n=0;pts.forEach((v,k)=>{const w=z[k];if(w!=null&&Math.abs(w-v.z)<3){v.z=w;n++;}});done(n);});}
+/* heights from the scan, smooth: each shot reads the scan within 0.6 ft, then readings far off the grade between the shots on
+   either side (a car, a bush, a person) are dropped, a running median over 5 shots takes out single spikes, and a short mean
+   evens the rest, so the line comes out as a smooth grade and not saw teeth. It never moves sideways. */
+function smoothZ(raw,za,zb){const n=raw.length,g=k=>za!=null&&zb!=null?za+(zb-za)*(k+1)/(n+1):za!=null?za:zb!=null?zb:null;
+  let z=raw.map((w,k)=>{const e=g(k);return w==null||(e!=null&&Math.abs(w-e)>.6)?null:w;});
+  const med=z.map((w,k)=>{const a=z.slice(Math.max(0,k-2),k+3).filter(v=>v!=null).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null;});
+  for(let k=0;k<n;k++)if(med[k]==null){let i=k-1,j=k+1;while(i>=0&&med[i]==null)i--;while(j<n&&med[j]==null)j++;const lo=i>=0?med[i]:za,hi=j<n?med[j]:zb;med[k]=lo!=null&&hi!=null?lo+(hi-lo)*(k-i)/(j-i):lo!=null?lo:hi;}
+  return med.map((w,k)=>{const a=[med[k-1]!=null?med[k-1]:(k===0?za:null),w,med[k+1]!=null?med[k+1]:(k===n-1?zb:null)].filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:w;});}
+function heights(line,from,to,done){const pts=line.v.slice(from,to);zs(pts,Q(line.code),z=>{const za=from>0?line.v[from-1].z:null,zb=to<line.v.length?line.v[to].z:null,sm=smoothZ(pts.map((v,k)=>z[k]!=null&&Math.abs(z[k]-v.z)<3?z[k]:null),za,zb);let n=0;
+  pts.forEach((v,k)=>{if(sm[k]!=null&&isFinite(sm[k])){v.z=sm[k];n++;}});done(n);},.6);}
 function connect(f){const m=partner(f);if(!m){note(`No other ${f.code} line starts within ${REACH} ft of an end of this one, going the same way.`,true);return;}
   const g=m.g,fm=mate(f),gm=mate(g),both=fm&&gm&&fm.code===gm.code&&fm!==g&&gm!==f;snap('Connected two curb lines');
   const join=(a,b,ae,be)=>{const av=orient(a.v,ae),bv=orient(b.v,!be);return{av,bv};};
@@ -171,7 +180,7 @@ function hook(e,move,go){let down=false,done=false;const fin=ev=>{if(done)return
   e.addEventListener('pointermove',ev=>{ev.stopPropagation();move(ev);});
   e.addEventListener('pointerup',ev=>{ev.stopPropagation();if(down)fin(ev);});
   e.addEventListener('pointercancel',()=>{down=false;});
-  e.addEventListener('click',ev=>{ev.stopPropagation();fin(ev);});}
+  const born=Date.now();e.addEventListener('click',ev=>{ev.stopPropagation();if(window.PointerEvent||Date.now()-born<450)return;fin(ev);});}
 function ringClose(){if(K.ring){K.ring.remove();K.ring=null;}}
 // a small ring of actions round the finger; slide or tap onto one and let go; the middle closes it
 function ring(p,items,pick,midTxt){ringClose();if(C.el){C.el.remove();C.el=null;}wheel.css();const n=items.length,c=R1+12,pt=(r,a)=>[c+r*Math.cos(a),c+r*Math.sin(a)],wedge=k=>{const a0=-Math.PI/2+(k-.5)*2*Math.PI/n+.03,a1=-Math.PI/2+(k+.5)*2*Math.PI/n-.03,[x0,y0]=pt(R0+4,a0),[x1,y1]=pt(R1,a0),[x2,y2]=pt(R1,a1),[x3,y3]=pt(R0+4,a1),big=a1-a0>Math.PI?1:0;return`M${x0} ${y0}L${x1} ${y1}A${R1} ${R1} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${R0+4} ${R0+4} 0 ${big} 0 ${x0} ${y0}Z`;};
@@ -183,9 +192,9 @@ function ring(p,items,pick,midTxt){ringClose();if(C.el){C.el.remove();C.el=null;
   const go=ev=>{const k=under(ev);ringClose();if(k>=0)pick(k,p);};hook(e,k=>hl(under(k)),go);
   document.body.appendChild(e);K.ring=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}}
 const CODES=[['624','6 in. · 24'],['618','6 in. · 18'],['612','6 in. · 12'],['606','6 in. · 6'],['824','8 in. · 24'],['812','8 in. · 12'],['Drop','height from scan'],['More','all codes']];
-function codeRing(f,p){const L=coded(f),cur=L&&L.curb||'',gut=/^[LR]\d(\d\d)$/.test(cur)?cur.slice(-2):'24';ring(p,CODES,k=>{const c=CODES[k][0];if(c==='More'){if(typeof tab==='function')tab('R');return;}type(f,c==='Drop'?'x'+gut:c);},'Back');}
+function codeRing(f,p){K.lastP=p;const L=coded(f),cur=L&&L.curb||'',gut=/^[LR]\d(\d\d)$/.test(cur)?cur.slice(-2):'24';ring(p,CODES,k=>{const c=CODES[k][0];if(c==='More'){if(typeof tab==='function')tab('R');return;}type(f,c==='Drop'?'x'+gut:c);},'Back');}
 // a tap that picked a curb line: the wheel opens there, unless the line is being edited alone
-function chosen(f,p){if(!isCurb(f)){ringClose();if(K.solo&&K.solo!==f)K.solo=null;return;}if(K.solo&&K.solo!==f)K.solo=null;if(K.solo===f)return;
+function chosen(f,p){K.lastP=p;if(!isCurb(f)){ringClose();if(K.solo&&K.solo!==f)K.solo=null;return;}if(K.solo&&K.solo!==f)K.solo=null;if(K.solo===f)return;
   const S=set(f),items=[['Connect','pick where'],['Curb code',(coded(f)&&coded(f).curb)||'pick type'],['Fit','heights to scan'],['Edit alone','this line only'],['Panel','all curb tools']];
   ring(p,items,(k,q)=>{if(k===0)aim(f);else if(k===1)codeRing(f,q);else if(k===2)fitSet(f);else if(k===3){K.solo=f;changed();inspect();note(`Editing this ${f.code} on its own: drag its shots and the partner line stays where it is. Tap another line to link them again.`);}else if(typeof tab==='function')tab('R');},S.length>1?`${S.length} lines`:'Close');}
 function fitSet(f){const S=K.solo===f?[f]:set(f);snap('Fitted curb heights to the scan');let left=S.length,tot=0,all=0;for(const L of S)heights(L,0,L.v.length,n=>{tot+=n;all+=L.v.length;L.edited=true;if(--left)return;changed();inspect();note(`${tot} of ${all} shots on ${S.map(q=>q.code).join(' and ')} now take their height from the scan. None moved sideways.`);});}
@@ -196,13 +205,18 @@ const FAM=[['624','624 · 6 in. curb, 24 in. gutter'],['618','618 · 6 in. curb,
 const coded=f=>{if(f.code==='RCFL'||f.code==='RBCB')return f;const S=members(f);return flowOf(S)||S.find(q=>q.code==='RBCB')||null;};
 const other=f=>members(f).find(q=>q!==f&&(f.code===FLOW?ROLE[q.code]==='top'||ROLE[q.code]==='back':q.code===FLOW))||null;
 // which side the street is on, going along the line: from where its partner line is
-function side(f){const m=other(f);if(!m)return null;let s=0;for(let k=0;k+1<f.v.length;k++){const a=f.v[k],b=f.v[k+1],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;let q=null,d=1e9;for(const v of m.v){const e=Math.hypot(v.x-mx,v.y-my);if(e<d){d=e;q=v;}}if(!q||d>6)continue;s+=Math.sign((b.x-a.x)*(q.y-my)-(b.y-a.y)*(q.x-mx));}
-  if(!s)return null;const partnerLeft=s>0;return f.code==='RCFL'?(partnerLeft?'L':'R'):(partnerLeft?'R':'L');}
+function side(f){// which side the street is on, going along f: from where the curb's other lines lie (the back and top away from the street, the flow line and the lip towards it)
+  const S=members(f).filter(q=>q!==f);let vote=0;for(const m of S){const r=ROLE[m.code];if(!r)continue;let s=0;for(const v of m.v){const[d,sd]=offTo(v,f.v);if(d<3)s+=sd;}if(!s)continue;
+    const toStreet=f.code===FLOW?(r==='edge'?1:-1):(r==='back'?-1:1);vote+=Math.sign(s)*toStreet*(r==='top'||r==='edge'?2:1);}
+  if(!vote)return null;return vote>0?'L':'R';}
 // how high the curb stands over the flow line, in inches, along the pair
 function reveal(f){const m=other(f);if(!m)return null;const fl=f.code==='RCFL'?f:m,tp=f.code==='RCFL'?m:f,d=[];for(const v of fl.v){let q=null,e=1e9;for(const w of tp.v){const h=Math.hypot(w.x-v.x,w.y-v.y);if(h<e){e=h;q=w;}}if(q&&e<4)d.push((q.z-v.z)*12);}if(!d.length)return null;d.sort((a,b)=>a-b);return d[d.length>>1];}
 function codeFor(f,fam){const L=coded(f);if(!L)return null;const sd=side(L);if(!sd)return null;if(fam[0]!=='x')return sd+fam;const r=reveal(L);if(r==null)return null;return sd+Math.max(0,Math.min(5,Math.round(r)))+fam.slice(1);}
 function type(f,fam){const L=coded(f);if(!L){note('A curb code goes on a back of curb (RBCB) or flow line (RCFL), and this line has neither.',true);return;}const c=codeFor(f,fam);
-  if(!c){note('The app could not tell which side the street is on, or how high the curb stands: it needs the flow line and the top or back of curb as a pair.',true);return;}
+  if(!c){if(!side(L)&&K.lastP){ring(K.lastP,[['Street','on the right'],['Street','on the left']],k=>{const sd=k?'R':'L',r=reveal(L),cc=fam[0]!=='x'?sd+fam:r==null?null:sd+Math.max(0,Math.min(5,Math.round(r)))+fam.slice(1);if(!cc){note('A drop code needs the top of curb to read its height from.',true);return;}apply(L,cc,fam);},'Back');note('Which side is the street on, going along the line? The app could not tell from the other curb lines.');return;}
+    note('A drop code needs the top or back of curb beside the flow line to read the curb height from.',true);return;}
+  apply(L,c,fam);}
+function apply(L,c,fam){
   snap(`Curb code ${c} on ${L.code}`);L.curb=c;L.edited=true;const fl=flowOf(members(L));if(fl&&fl!==L)fl.curb=c;const made=build(L);K.memOf=null;changed();inspect();if(made.length){note(`Curb code ${c}: added ${made.map(q=>q.code).join(', ')} from FBK Checker's cross section for ${c}, along the flow line. Fit takes their heights from the scan.`);return;}const r=reveal(L);note(`${L.code} gets ${c}: ${c[0]==='L'?'the street is on the right':'the street is on the left'} going along the line${fam[0]==='x'&&r!=null?`, and the curb stands ${r.toFixed(1)} in. over the flow line`:''}.`);}
 function inspect_(s,f){if(!isCurb(f))return;const d=document.createElement('div'),L=coded(f),cur=L&&L.curb||'',fam=cur?(FAM.find(([k])=>k[0]!=='x'&&cur.slice(1)===k)||FAM.find(([k])=>k[0]==='x'&&/^[LR]\d\d\d$/.test(cur)&&cur.slice(2)===k.slice(1))||[''])[0]:'',
     opts=`<option value="">${cur?'':'Pick the curb type'}</option>`+FAM.map(([k,t])=>`<option value="${k}" ${k===fam?'selected':''}>${esc(t)}</option>`).join('');
