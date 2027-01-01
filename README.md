@@ -618,3 +618,7 @@ As in FBK Checker, a curb with a lip is four lines: back of curb (RBCB), top of 
 ## Points work like the curb wheel (v58)
 
 With SEL on, **one tap** on a point picks it and opens its code wheel right there (its own code in the middle, what the finder said it could also be and the usual codes for its kind round it). Slide or tap onto a code and let go; the card asks to change it (or to keep it, from the middle, which counts as checked). A tap on the map outside the wheel closes it. A tap never moves a point: on a touch screen, hold still on a point for about half a second (picked or not; it buzzes and says "Drag to move this point"), then drag. Press and hold on bare ground still opens the wheel to add a new point there.
+
+## How a guy wire was worked out (v59)
+
+Each guy wire (UGW) is drawn along its wire, in plan and in the 3D view: **solid blue** where the scan had points on the wire, **dashed yellow** where the app carried the line on, up to the pole or the arm and down to where it meets the ground (the UGW point). Solid against dashed, as well as blue against yellow, so it does not rest on colour. A picked guy is drawn thicker, and its panel says how many scan points and how many feet of wire it came from, and where the worked-out part goes.

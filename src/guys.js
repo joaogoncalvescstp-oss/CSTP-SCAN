@@ -85,7 +85,7 @@ function find(c,b,S,P,poles,say){
   // anchors of one pole are at least 5 ft apart (RUS 1724E-153 sec. 13), so two closer than that are one; where they differ the
   // wire seen nearest the ground says best where it goes in
   const kept=[];for(const g of cand.filter(g=>!g.upper).sort((u,v)=>v.q-u.q)){const o=kept.find(k=>hyp(k.x-g.x,k.y-g.y)<(k.pole===g.pole?4.5:2.5));
-    if(o){o.wires++;o.more.push(g);if(g.lo<o.lo-1.5&&g.n>=6){for(const k of['x','y','lead','att','deg','boom','lo','f'])o[k]=g[k];o.cov=Math.max(o.cov,g.cov);}continue;}g.wires=1;g.more=[];kept.push(g);}
+    if(o){o.wires++;o.more.push(g);if(g.lo<o.lo-1.5&&g.n>=6){for(const k of['x','y','lead','att','deg','boom','lo','f','path','n','len'])o[k]=g[k];o.cov=Math.max(o.cov,g.cov);}continue;}g.wires=1;g.more=[];kept.push(g);}
   out.guys=kept;out.cand=cand;out.upper=cand.filter(g=>g.upper);
   // a light on an arm off the pole, high up but below the wires, to one side: it makes a light pole of a pole with wires (the city's rule)
   poles.forEach((p,pi)=>{const a=out.axes[pi];out.arms=out.arms||[];out.arms[pi]=lightArm(c,S,I,own,taken,a?a.x:p.x,a?a.y:p.y,p,kept.filter(g=>g.pole===pi&&g.boom));});
@@ -138,7 +138,10 @@ function fit(c,S,P,p,px,py,pts,PS,T,tan,a,taken){
   const x=px+ux*sa-uy*g(sa),y=py+uy*sa+ux*g(sa);if(S.bmask&&S.bmask.at(x,y)>0)return null;
   const whole=hyp(sa-(boom?boom.s:.5),att),cov=clamp(len/whole,0,1),sag=cq>0?cq*(s1-s0)*(s1-s0)/4:0;
   const q=clamp(.3+.35*Math.min(1,cov*2.2)+.2*Math.min(1,L.length/25)-.25*Math.min(1,side/(L.length+3))+(boom?-.05:0),.15,.92);
-  return{x,y,az:bearing(Math.cos(T),Math.sin(T)),T,lead,att,deg,cov,len,n:L.length,sag,lo,hi,boom,f:F,q,pts:L.map(q=>q[3])};}
+  // the wire as drawn: from where it meets the pole (or the arm) down to the ground; each step says whether scan points were there
+  const sT=boom?boom.s:.5,path=[],N=Math.max(8,Math.min(40,Math.round((sa-sT)/1.5)));for(let k=0;k<=N;k++){const sv=sT+(sa-sT)*k/N;path.push([px+ux*sv-uy*g(sv),py+uy*sv+ux*g(sv),Math.max(0,F(sv)),sv>=s0&&sv<=s1?1:0]);}
+  for(const sv of[s0,s1]){let k=path.findIndex(q=>{const d=(q[0]-px)*ux+(q[1]-py)*uy;return d>sv;});if(k>0)path.splice(k,0,[px+ux*sv-uy*g(sv),py+uy*sv+ux*g(sv),F(sv),1]);}
+  return{x,y,az:bearing(Math.cos(T),Math.sin(T)),T,lead,att,deg,cov,len,n:L.length,sag,lo,hi,boom,f:F,q,pts:L.map(q=>q[3]),path};}
 
 /* a short level arm from the pole, in the same direction, at the height where the guy would meet it */
 function arm(c,S,pts,px,py,ux,uy,F,p,taken){const hg=S.hg;let best=null;
