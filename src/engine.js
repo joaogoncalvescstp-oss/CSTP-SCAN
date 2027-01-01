@@ -835,7 +835,20 @@ function extract(c,opt,say,ses){say=say||(()=>{});const t0=Date.now(),want=opt&&
   // signals stand at intersections, two to four together: a light with a long arm near a signal is most likely one too
   {const sig=F.filter(f=>f.grp==='pole'&&/^UTSL?$/.test(f.code));if(sig.length)for(const f of F){if(f.grp!=='pole'||!/^(ULP|ULS)$/.test(f.code))continue;const m=/An arm ([\d.]+) ft/.exec(f.why||'');if(!m||+m[1]<12)continue;const o=sig.find(g=>g!==f&&Math.hypot(g.x-f.x,g.y-f.y)<160);
     if(o){f.alt=[f.code].concat((f.alt||[]).filter(c=>c!=='UTS'));f.code='UTS';f.q=clamp(f.q*.85,.3,.8);f.why+=`. A traffic signal stands ${Math.hypot(o.x-f.x,o.y-f.y).toFixed(0)} ft away, so this is most likely a signal too: check it`;}}}
-  if(P.wires)for(const ch of chains)F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});
+  /* the wires themselves, span by span, for drawing how they were worked out: the wire points along the span, each conductor in
+     turn fitted to a sag curve (a parabola, as in the canopy part of guys.js), drawn from pole to pole at its own side offset.
+     Where the scan has points on it, it is marked as seen; the rest of the curve was carried on by the sag. A span with no wire
+     that fits is drawn from pole top to pole top with a 1.5% sag, all of it worked out. */
+  const spanWires=(A,B)=>{const L=Math.hypot(B.x-A.x,B.y-A.y);if(L<5)return[];const ux=(B.x-A.x)/L,uy=(B.y-A.y)/L,pts=[];
+    for(const i of W.o||[]){const dx=c.x[i]-A.x,dy=c.y[i]-A.y,sv=dx*ux+dy*uy,e=-dx*uy+dy*ux;if(sv>-1&&sv<L+1&&Math.abs(e)<3)pts.push([sv,c.z[i],e]);}
+    pts.sort((p,q)=>p[0]-q[0]);const out=[],N=Math.max(6,Math.min(60,Math.round(L/3)));let left=pts;
+    for(let k=0;k<4&&left.length>=15;k++){const f=Gy.fitSag(left.map(p=>[p[0],p[1]]));if(!f||!isFinite(f.sv))break;const z=sv=>f.zv+f.C*(sv-f.sv)**2,inl=left.filter(p=>Math.abs(p[1]-z(p[0]))<.5);if(inl.length<15)break;
+      const es=inl.map(p=>p[2]).sort((a,b)=>a-b),e=es[es.length>>1],seen=new Uint8Array(N+1);for(const p of inl){const j=Math.round(p[0]/L*N);for(let d=-1;d<=1;d++)if(j+d>=0&&j+d<=N)seen[j+d]=1;}
+      const line=[];for(let j=0;j<=N;j++){const sv=L*j/N;line.push([+(A.x+ux*sv-uy*e).toFixed(2),+(A.y+uy*sv+ux*e).toFixed(2),+z(sv).toFixed(2),seen[j]]);}out.push(line);left=left.filter(p=>!inl.includes(p));}
+    if(!out.length&&A.H&&B.H){const za=gz(A.x,A.y)+A.H-.5,zb=gz(B.x,B.y)+B.H-.5,line=[];for(let j=0;j<=N;j++){const t=j/N;line.push([+(A.x+(B.x-A.x)*t).toFixed(2),+(A.y+(B.y-A.y)*t).toFixed(2),+(za+(zb-za)*t-4*.015*L*t*(1-t)).toFixed(2),0]);}out.push(line);}
+    return out;};
+  if(P.wires)for(const ch of chains){const wires=[];let seenSpans=0;for(let k=0;k+1<ch.length;k++){const w=spanWires(poles[ch[k]],poles[ch[k+1]]);if(w.some(l=>l.some(q=>q[3])))seenSpans++;wires.push(...w);}
+    F.push({kind:'line',code:'UOHE',closed:false,grp:'wire',q:.75,info:{spans:ch.length-1,wires,seenSpans,conductors:wires.length},v:ch.map(i=>({x:poles[i].x,y:poles[i].y,z:gz(poles[i].x,poles[i].y),t:[]}))});}
   if(P.trees)for(const t of copy(once(ses,'trees',kt+','+P.treeMinH,()=>findTrees(c,b,S,P,W,poles,say,posts.concat(GY.guys.concat(GY.upper||[]).map(g=>({L:g.pts}))))))){if(!t.info.dbh&&(poles.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<4)||nearF(t.x,t.y,3)))continue;
     // the trunk the wires say is a pole under the leaves
     if(F.some(f=>f.info&&f.info.hidden&&f.info.h>0&&Math.hypot(f.x-t.x,f.y-t.y)<2.5))continue;t.z=gz(t.x,t.y);F.push(t);}

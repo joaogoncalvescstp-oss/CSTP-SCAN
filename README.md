@@ -622,3 +622,7 @@ With SEL on, **one tap** on a point picks it and opens its code wheel right ther
 ## How a guy wire was worked out (v59)
 
 Each guy wire (UGW) is drawn along its wire, in plan and in the 3D view: **solid blue** where the scan had points on the wire, **dashed yellow** where the app carried the line on, up to the pole or the arm and down to where it meets the ground (the UGW point). Solid against dashed, as well as blue against yellow, so it does not rest on colour. A picked guy is drawn thicker, and its panel says how many scan points and how many feet of wire it came from, and where the worked-out part goes.
+
+## The power lines as worked out (v60)
+
+Each overhead line (UOHE) is drawn in red along its wires, in plan and in the 3D view. Span by span, the wire points along the span are fitted to a sag curve (a parabola), one conductor after another (up to four), each at its own side offset; the curve runs from pole to pole. **Solid red** where the scan had points on that wire, **dashed red** where the sag curve carried it on (through a tree, or where the scan had nothing). A span with no wire that fits is drawn dashed from pole top to pole top with a 1.5% sag. The picked line is drawn thicker, and its panel says how many wires were fitted and in how many spans the scan saw them.
