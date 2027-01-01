@@ -11,13 +11,17 @@ js = '\n'.join(['const CSTP_STD=' + rd('data/standard.json') + ';', 'const CLASS
 # the review tool shares the page's own names, so it goes inside the page code
 js = js.replace('/*@@REVIEW@@*/', rd('src/review.js')).replace('/*@@PHOTO@@*/', rd('src/photo.js')).replace('/*@@SNAP@@*/', rd('src/snapper.js')).replace('/*@@OUTLINE@@*/', rd('src/outliner.js')).replace('/*@@KEEP@@*/', rd('src/keep.js')).replace('/*@@EXTRAS@@*/', rd('src/extras.js')).replace('/*@@OBJECT@@*/', rd('src/object.js')).replace('/*@@SOLIDS@@*/', rd('src/solids.js')).replace('/*@@WATCH@@*/', rd('src/watcher.js')).replace('/*@@MODES@@*/', rd('src/modes.js')).replace('/*@@LOOK@@*/', rd('src/look.js')).replace('/*@@AERIAL@@*/', rd('src/aerial.js')).replace('/*@@STREET@@*/', rd('src/street.js')).replace('/*@@MODEL@@*/', rd('src/modeler.js')).replace('/*@@CLASS@@*/', rd('src/classer.js')).replace('/*@@LOUPE@@*/', rd('src/loupe.js')).replace('/*@@LOOKS@@*/', rd('src/looks.js')).replace('/*@@WALLS@@*/', rd('src/walls.js')).replace('/*@@DEVICE@@*/', rd('src/device.js')).replace('/*@@WHEEL@@*/', rd('src/wheel.js')).replace('/*@@CURBS@@*/', rd('src/curbs.js'))
 # version N carries the name of the Nth US president; raise it by one for each release
-VERSION = 50
+VERSION = 51
 NAMES = 'Washington,Adams,Jefferson,Madison,Monroe,Quincy Adams,Jackson,Van Buren,Harrison,Tyler,Polk,Taylor,Fillmore,Pierce,Buchanan,Lincoln,Johnson,Grant,Hayes,Garfield,Arthur,Cleveland,Benjamin Harrison,Cleveland Again,McKinley,Roosevelt,Taft,Wilson,Harding,Coolidge,Hoover,Franklin Roosevelt,Truman,Eisenhower,Kennedy,Lyndon Johnson,Nixon,Ford,Carter,Reagan,George H. W. Bush,Clinton,George W. Bush,Obama,,Biden,'.split(',')
 # past the last president there is no name yet: the version goes by its number alone
 # from v50 the names start again at Washington, leaving out the names Joao asked to leave out (v45 and v47 have none now)
 CYCLE = [n for n in NAMES if n]
 NAME = NAMES[VERSION - 1] if VERSION <= len(NAMES) else CYCLE[(VERSION - 50) % len(CYCLE)] if VERSION >= 50 else ''
 LABEL = ('v%d %s' % (VERSION, NAME)).strip()
-html = rd('src/app.html').replace('@@VERSION@@', LABEL).replace('/*@@BUNDLE@@*/', safe(js))
+# the president's portrait beside the version on the badge, from Joao's grid picture (tools/portraits.py); none when there is no picture
+import base64 as _b64, re as _re
+_pf = 'assets/presidents/%s.jpg' % _re.sub(r'[^a-z]+', '-', NAME.lower()).strip('-') if NAME else ''
+PORTRAIT = ('<img id="verP" alt="" title="%s" width="26" height="26" src="data:image/jpeg;base64,%s">' % (NAME, _b64.b64encode(open(_pf, 'rb').read()).decode())) if _pf and os.path.exists(_pf) else ''
+html = rd('src/app.html').replace('<small id="ver">@@VERSION@@</small>', PORTRAIT + '<small id="ver">@@VERSION@@</small>').replace('@@VERSION@@', LABEL).replace('/*@@BUNDLE@@*/', safe(js))
 open(os.path.join(R, 'index.html'), 'w', encoding='utf-8').write(html)
 print(LABEL, 'index.html', len(html) // 1024, 'KB')

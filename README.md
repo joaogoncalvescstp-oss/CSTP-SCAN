@@ -585,3 +585,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     python3 test/check_dxf.py topo.dxf           # needs ezdxf
 
 `tools/class_rows.js` and `tools/train_classes.py` make `data/classes.json`, the network behind **Classes**; the scans it learned from are named there and in `vendor/NOTICE.txt`. `tools/castings.py` makes `data/castings.json`, the network that finds manhole covers and drains. `tools/build_standard.py` makes `data/standard.json` from the city workbook and block drawing, which are kept out of this repo. LAZ reading uses laz-perf (Apache-2.0).
+
+## Version badge portrait
+
+Each version is named after a US president (from v50 the names start again at Washington, leaving Trump out), and the badge in the header shows that president's small engraved portrait beside the version. The portraits are cut from Joao's grid picture by `tools/portraits.py` into `assets/presidents/` (64 px, about 1.4 KB each), and the build puts only the current one in the page. The grid has no George W. Bush, so that version shows no portrait; it has two faces that look like Carter, and the smiling one is used.
