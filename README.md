@@ -351,6 +351,29 @@ What to know before relying on it:
 - I-beams get one flange width, top and bottom. For other shapes, such as prestressed girders with a wider bottom flange, use **As scanned** and check it; it follows the outside only and does not go in between the flanges.
 - Two flat faces in one plane, such as a barrier above a deck edge, are taken as one. Show only the part with **Box** or **Isolate** first.
 
+## IFC for Revit
+
+**IFC4 for Revit**, under Other formats, writes every modelled part as a BIM object: walls, columns, beams, girders, pier caps, piles, footings, decks, parapets, solids from scan and masses. Doors and windows in a wall go out as their own objects, filling their holes. Each object carries its city code, layer, name, group, volume, how well it fits the scan and what the scan did not show, in a property set called **CSTP_Scan**.
+
+| City code | In IFC4 |
+|---|---|
+| OCOL | Column |
+| OPIR | Column (Pier), or Wall (Pier wall) when drawn as a wall |
+| OBEM, OGRD, OCAP | Beam (Beam, Girder, Pier cap) |
+| OPIL, OFTG, OBDK | Pile, Footing, Slab (Bridge deck) |
+| OWW, OPRP, TBW, TTW | Wall (Wing wall, Parapet, Retaining wall) |
+| BLD walls | Wall (Building wall), with Door and Window |
+| BLD mass or solid, OABT, anything else | Building element proxy, named for what it is |
+
+The file is IFC4 Reference View in US survey feet, drawn near 0,0,0. Its origin is the middle of the scan rounded to the foot, at the lowest modelled point rounded down to the foot. That origin's Ramsey County easting, northing and elevation are in the file (IfcMapConversion, with the county coordinate system) and on the screen when the file is saved.
+
+In Revit 2026:
+
+1. Set the Survey Point to the N, E and elevation the app showed.
+2. Insert > Link IFC, Positioning **IFC Origin to Survey Point**.
+
+Each part keeps the same IFC id on the next export, so a re-linked file keeps its tags. A scan with no known place still exports, with no county coordinates in it.
+
 ## Undo history
 
 **History** lists what was done, newest first, up to 40 steps. Click a step to go back to how things were right after it, or forward again.
@@ -457,6 +480,7 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | LandXML | COGO points and 3D lines. Curves are short straight pieces |
 | GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs a scan whose place is known |
 | OBJ | Surfaces of modelled parts, for 3D programs |
+| IFC | Modelled parts as BIM objects with their city codes, for Revit, Civil 3D, TBC and Trimble Access |
 | LAS | The loaded points with their classes |
 | Report CSV | Confidence, height, trunk size and so on for each item |
 
@@ -515,6 +539,7 @@ The CSV is point, northing, easting, elevation, description, with FBK Checker co
 Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERSION` in `tools/build.py` for each release.
 
     python3 tools/build.py                       # src + vendor + data -> index.html
+    node test/ifc.js [out.ifc]                   # the IFC4 writer: classes, closed bodies, origin, ids; with web-ifc installed it reads the file back
     node test/synthetic.js                       # known scene; DENS=6 or 40 for other densities
     node test/posts.js                           # signs, signals, poles, hydrants, trees: right codes
     node test/make_guys.js dir [n] [seed]        # the guy wire training set: made-up streets with poles, guys, guy poles, lights, walls
