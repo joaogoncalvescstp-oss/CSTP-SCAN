@@ -79,25 +79,26 @@ function target(f,p,w){let best=null,bd=40;for(const g of F){if(g===f||g===mate(
   if(best){const bv=orient(best.g.v,!best.ge);return{g:best.g,ge:best.ge,B:best.B,t:bend(bv,false)};}
   const z=zAt(w[0],w[1]);return{g:null,B:{x:w[0],y:w[1],z:z==null?f.v[0].z:z},t:null};}
 function aim(f){if(C.f===f&&!C.tgt){stop();note('Stopped connecting.');return;}stop();C.f=f;const m=partner(f);C.hint=m?{B:m.ge?m.g.v[m.g.v.length-1]:m.g.v[0],code:m.g.code}:null;if(typeof tab==='function')tab('');
-  note(`Tap where this ${f.code} goes to: the end of another curb line${C.hint?' (the nearest one that carries on is marked "next")':''}, or a bare spot. Tap the button again to stop.`);draw();}
-function stop(){C.f=null;C.tgt=null;C.ways=[];C.i=-1;C.hint=null;if(C.el){C.el.remove();C.el=null;}if(C.card){C.card.remove();C.card=null;}draw();}
+  banner(`Connecting ${esc(set(f).map(q=>q.code).join(' + '))}: tap where it goes`);note(`Tap where this ${f.code} goes to: the end of another curb line${C.hint?' (the nearest one that carries on is marked "next")':''}, or a bare spot. Tap the button again to stop.`);draw();}
+function banner(t){let b=$('cbban');if(!t){if(b)b.remove();return;}if(!b){b=document.createElement('div');b.id='cbban';b.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;background:#0f1a2cf8;border:2px solid #f2b632;border-radius:10px;padding:8px 10px;display:flex;gap:10px;align-items:center;max-width:94vw;font-size:15px';document.body.appendChild(b);}b.innerHTML=`<span>${t}</span><button id="cbbanx" style="min-height:40px">Cancel</button>`;$('cbbanx').onclick=()=>{stop();note('Connect cancelled.');};}
+function stop(){banner('');C.f=null;C.tgt=null;C.ways=[];C.i=-1;C.hint=null;if(C.el){C.el.remove();C.el=null;}if(C.card){C.card.remove();C.card=null;}draw();}
 // a tap on the map while aiming: pick the target and open the wheel there
-function tap(p,w){if(K.ring){ringClose();return true;}if(!C.f)return false;if(C.el||C.card){stop();return true;}const f=C.f;if(!F.includes(f)){stop();return false;}const t=target(f,p,w);if(Math.hypot(t.B.x-endOf(f,t.B).A.x,t.B.y-endOf(f,t.B).A.y)<.5){note('That is the end of this curb: tap further along.',true);return true;}
-  C.tgt=t;const W=ways(f,t);C.ways=W.o;C.i=-1;wheel(p);draw();return true;}
+function tap(p,w){if(K.ring){ringClose();return tool==='sel';}if(!C.f)return false;if(C.el||C.card){stop();return true;}const f=C.f;if(!F.includes(f)){stop();return false;}const t=target(f,p,w);if(Math.hypot(t.B.x-endOf(f,t.B).A.x,t.B.y-endOf(f,t.B).A.y)<.5){note('That is the end of this curb: tap further along.',true);return true;}
+  C.tgt=t;const W=ways(f,t);C.ways=W.o;C.i=-1;banner('Pick the shape on the wheel');wheel(p);draw();return true;}
 const R0=30,R1=92;
 wheel.css=()=>{if(!$('cbcss')){const s=document.createElement('style');s.id='cbcss';s.textContent=`#cbwh{position:absolute;width:${2*R1+24}px;height:${2*R1+24}px;margin:-${R1+12}px 0 0 -${R1+12}px;z-index:5;touch-action:none;animation:whIn .14s ease-out}#cbwh svg{width:100%;height:100%;overflow:visible}#cbwh .wg path{fill:#17243aee;stroke:#05090f;stroke-width:2;cursor:pointer}#cbwh .wg:nth-child(even) path{fill:#22334fee}#cbwh text{fill:#e9eef5;font:700 15px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle;pointer-events:none}#cbwh .nm{font:11.5px system-ui,sans-serif;fill:#c9d4e2}#cbwh .wg.hi path{fill:#f2b632;stroke:#fff;stroke-width:4}#cbwh .wg.hi text{fill:#111}#cbwh .mid circle{fill:#0b1422f4;stroke:#7cc0f5;stroke-width:2;cursor:pointer}#cbwh .mid.hi circle{stroke:#fff;stroke-width:5}`;document.head.appendChild(s);}};
 function wheel(p){if(C.el)C.el.remove();ringClose();wheel.css();
   const n=C.ways.length,c=R1+12,pt=(r,a)=>[c+r*Math.cos(a),c+r*Math.sin(a)],wedge=k=>{const a0=-Math.PI/2+(k-.5)*2*Math.PI/n+.03,a1=-Math.PI/2+(k+.5)*2*Math.PI/n-.03,[x0,y0]=pt(R0+4,a0),[x1,y1]=pt(R1,a0),[x2,y2]=pt(R1,a1),[x3,y3]=pt(R0+4,a1),big=a1-a0>Math.PI?1:0;return`M${x0} ${y0}L${x1} ${y1}A${R1} ${R1} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${R0+4} ${R0+4} 0 ${big} 0 ${x0} ${y0}Z`;};
   const g=C.ways.map((w,k)=>{const a=-Math.PI/2+k*2*Math.PI/n,[x,y]=pt((R0+R1)/2+4,a);return`<g class="wg" data-k="${k}"><path d="${wedge(k)}"/><text x="${x}" y="${y-9}">${w.n}</text><text class="nm" x="${x}" y="${y+5}">${esc(w.name)}</text><text class="nm" x="${x}" y="${y+18}">${w.len.toFixed(0)} ft</text></g>`;}).join('');
   const e=document.createElement('div');e.id='cbwh';e.setAttribute('role','menu');e.setAttribute('aria-label','How to connect the curb');e.innerHTML=`<svg viewBox="0 0 ${2*c} ${2*c}">${g}<g class="mid"><circle cx="${c}" cy="${c}" r="${R0}"/><text class="nm" x="${c}" y="${c}">Cancel</text></g></svg>`;
-  const m=cv.getBoundingClientRect(),host=cv.parentElement.getBoundingClientRect(),X=Math.max(R1+12,Math.min(m.width-R1-12,p[0])),Y=Math.max(R1+12,Math.min(m.height-R1-12,p[1]));e.style.left=(m.left-host.left+X)+'px';e.style.top=(m.top-host.top+Y)+'px';C.at=[X,Y];
+  const XY=place(e,p);void XY;C.at=p;
   const under=ev=>{const r=e.getBoundingClientRect(),dx=ev.clientX-r.left-r.width/2,dy=ev.clientY-r.top-r.height/2,d=Math.hypot(dx,dy);if(d<R0)return -1;if(d>R1+20)return -2;let a=Math.atan2(dy,dx)+Math.PI/2;a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);return Math.round(a/(2*Math.PI/n))%n;};
-  e.onpointermove=ev=>hi(under(ev));e.onpointerdown=ev=>{ev.stopPropagation();try{e.setPointerCapture(ev.pointerId);}catch(_){}hi(under(ev));};e.onpointerup=ev=>{ev.stopPropagation();const k=under(ev);if(k===-1||k===-2){stop();note('Connect cancelled.');return;}hi(k);ask();};
-  cv.parentElement.appendChild(e);C.el=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}}
+  hook(e,ev=>hi(under(ev)),ev=>{const k=under(ev);if(k===-1||k===-2){stop();note('Connect cancelled.');return;}hi(k);ask();});
+  document.body.appendChild(e);C.el=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}}
 function hi(k){if(k===C.i)return;C.i=k;if(C.el){for(const g of C.el.querySelectorAll('.wg'))g.classList.toggle('hi',+g.dataset.k===k);C.el.querySelector('.mid').classList.toggle('hi',k===-1);}draw();}
 function ask(){const w=C.ways[C.i];if(!w)return;if(C.el){C.el.remove();C.el=null;}const t=C.tgt,c=document.createElement('div');c.id='whcard';c.setAttribute('role','dialog');
   c.innerHTML=`<p>Connect with <b>${w.n} ${esc(w.name)}</b>, ${w.len.toFixed(0)} ft${t.g?` to the ${esc(t.g.code)}`:''}?</p><p class="mut">The line goes where the thick line shows. ${mate(C.f)?'Its partner line keeps its offset from it. ':''}Heights across come from the scan.</p><div><button class="go" id="cbok">Connect</button><button id="cbno">Cancel</button></div>`;
-  const host=cv.parentElement,m=cv.getBoundingClientRect(),hb=host.getBoundingClientRect();c.style.left=Math.max(8,Math.min(m.width-300,C.at[0]-150)+m.left-hb.left)+'px';c.style.top=(Math.min(m.height-130,C.at[1]+(C.at[1]>m.height/2?-160:30))+m.top-hb.top)+'px';host.appendChild(c);C.card=c;
+  const m=cv.getBoundingClientRect(),X=m.left+C.at[0],Y=m.top+C.at[1];c.style.position='fixed';c.style.zIndex='60';c.style.left=Math.max(8,Math.min(innerWidth-320,X-150))+'px';c.style.top=Math.max(8,Math.min(innerHeight-150,Y+(Y>innerHeight/2?-170:40)))+'px';document.body.appendChild(c);C.card=c;
   $('cbno').onclick=()=>{stop();note('Connect cancelled.');};$('cbok').onclick=()=>{const f=C.f,tg=C.tgt,wy=w;stop();joinBy(f,tg,wy);};setTimeout(()=>$('cbok')&&$('cbok').focus(),0);}
 // the partner line's side offset from the path at a shot near one end: signed, to the left of the way the path goes
 const lat=(P,v,T)=>(P.x-v.x)*-T[1]+(P.y-v.y)*T[0];
@@ -135,16 +136,26 @@ function linkedSel(f){return!!(sel&&f!==sel&&K.solo!==sel&&isCurb(sel)&&sel.pair
 // the partner shot that goes with a dragged shot: the nearest shot of each linked line, within 4 ft
 function buddy(f,v){if(K.solo===f||!isCurb(f)||!f.pair)return[];const o=[];for(const g of set(f)){if(g===f)continue;let b=null,d=4;for(const w of g.v){const e=Math.hypot(w.x-v.x,w.y-v.y);if(e<d){d=e;b=w;}}if(b)o.push({g,w:b,dx:b.x-v.x,dy:b.y-v.y,dz:b.z-v.z});}return o;}
 function follow(B,v){for(const b of B){b.w.x=v.x+b.dx;b.w.y=v.y+b.dy;b.w.z=v.z+b.dz;b.g.edited=true;}}
+
+// put a ring at canvas point p, fixed in the page so no panel can cover it or shift it
+function place(e,p){const m=cv.getBoundingClientRect(),X=Math.max(R1+12,Math.min(innerWidth-R1-12,m.left+p[0])),Y=Math.max(R1+12,Math.min(innerHeight-R1-12,m.top+p[1]));e.style.position='fixed';e.style.left=X+'px';e.style.top=Y+'px';e.style.zIndex='60';return[X,Y];}
+// touch, pen and mouse: slide to highlight, let go to pick; a plain click also picks, in case a phone sends only that
+function hook(e,move,go){let down=false,done=false;const fin=ev=>{if(done)return;done=true;go(ev);};
+  e.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();down=true;try{e.setPointerCapture(ev.pointerId);}catch(_){}move(ev);});
+  e.addEventListener('pointermove',ev=>{ev.stopPropagation();move(ev);});
+  e.addEventListener('pointerup',ev=>{ev.stopPropagation();if(down)fin(ev);});
+  e.addEventListener('pointercancel',()=>{down=false;});
+  e.addEventListener('click',ev=>{ev.stopPropagation();fin(ev);});}
 function ringClose(){if(K.ring){K.ring.remove();K.ring=null;}}
 // a small ring of actions round the finger; slide or tap onto one and let go; the middle closes it
 function ring(p,items,pick,midTxt){ringClose();if(C.el){C.el.remove();C.el=null;}wheel.css();const n=items.length,c=R1+12,pt=(r,a)=>[c+r*Math.cos(a),c+r*Math.sin(a)],wedge=k=>{const a0=-Math.PI/2+(k-.5)*2*Math.PI/n+.03,a1=-Math.PI/2+(k+.5)*2*Math.PI/n-.03,[x0,y0]=pt(R0+4,a0),[x1,y1]=pt(R1,a0),[x2,y2]=pt(R1,a1),[x3,y3]=pt(R0+4,a1),big=a1-a0>Math.PI?1:0;return`M${x0} ${y0}L${x1} ${y1}A${R1} ${R1} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${R0+4} ${R0+4} 0 ${big} 0 ${x0} ${y0}Z`;};
   const g=items.map((it,k)=>{const a=-Math.PI/2+k*2*Math.PI/n,[x,y]=pt((R0+R1)/2+4,a);return`<g class="wg" data-k="${k}"><path d="${wedge(k)}"/><text x="${x}" y="${y-(it[1]?7:0)}">${esc(it[0])}</text>${it[1]?`<text class="nm" x="${x}" y="${y+8}">${esc(it[1])}</text>`:''}</g>`;}).join('');
   const e=document.createElement('div');e.id='cbwh';e.setAttribute('role','menu');e.setAttribute('aria-label','Curb');e.innerHTML=`<svg viewBox="0 0 ${2*c} ${2*c}">${g}<g class="mid"><circle cx="${c}" cy="${c}" r="${R0}"/><text class="nm" x="${c}" y="${c}">${esc(midTxt||'Close')}</text></g></svg>`;
-  const m=cv.getBoundingClientRect(),host=cv.parentElement.getBoundingClientRect(),X=Math.max(R1+12,Math.min(m.width-R1-12,p[0])),Y=Math.max(R1+12,Math.min(m.height-R1-12,p[1]));e.style.left=(m.left-host.left+X)+'px';e.style.top=(m.top-host.top+Y)+'px';
+  const X=place(e,p),Y=X[1];X.length=1;
   let cur=-3;const under=ev=>{const r=e.getBoundingClientRect(),dx=ev.clientX-r.left-r.width/2,dy=ev.clientY-r.top-r.height/2,d=Math.hypot(dx,dy);if(d<R0)return -1;if(d>R1+20)return -2;let a=Math.atan2(dy,dx)+Math.PI/2;a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);return Math.round(a/(2*Math.PI/n))%n;},
     hl=k=>{if(k===cur)return;cur=k;for(const q of e.querySelectorAll('.wg'))q.classList.toggle('hi',+q.dataset.k===k);e.querySelector('.mid').classList.toggle('hi',k===-1);};
-  e.onpointermove=ev=>hl(under(ev));e.onpointerdown=ev=>{ev.stopPropagation();try{e.setPointerCapture(ev.pointerId);}catch(_){}hl(under(ev));};e.onpointerup=ev=>{ev.stopPropagation();const k=under(ev);ringClose();if(k>=0)pick(k,[X,Y]);};
-  cv.parentElement.appendChild(e);K.ring=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}}
+  const go=ev=>{const k=under(ev);ringClose();if(k>=0)pick(k,p);};hook(e,k=>hl(under(k)),go);
+  document.body.appendChild(e);K.ring=e;if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}}
 const CODES=[['624','6 in. · 24'],['618','6 in. · 18'],['612','6 in. · 12'],['606','6 in. · 6'],['824','8 in. · 24'],['812','8 in. · 12'],['Drop','height from scan'],['More','all codes']];
 function codeRing(f,p){const L=coded(f),cur=L&&L.curb||'',gut=/^[LR]\d(\d\d)$/.test(cur)?cur.slice(-2):'24';ring(p,CODES,k=>{const c=CODES[k][0];if(c==='More'){if(typeof tab==='function')tab('R');return;}type(f,c==='Drop'?'x'+gut:c);},'Back');}
 // a tap that picked a curb line: the wheel opens there, unless the line is being edited alone
