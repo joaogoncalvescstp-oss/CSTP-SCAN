@@ -599,3 +599,7 @@ In the Curb box, **Connect: pick where, then the shape**, then tap where the cur
 3. **Meet both ends**: a smooth curve that leaves this curb and meets the other one going their own ways (only when joining to a curb line).
 
 Slide or tap onto a way: its line turns thick and solid with a white edge and its wedge lights up, so the pick does not rest on colour. A card then asks to connect; the middle of the wheel cancels. The line goes where the path shows, a partner line (top of curb with its flow line) keeps its side offset from it, easing from one end's offset to the other's, and the heights across come from the scan. Joining to a spot extends the line to it. The curb code and the drop code across the gap work as with the plain connect.
+
+## One curb, one object
+
+The lines that make one curb (flow line, top of curb, back of curb) go together. Tap one with SEL and the whole curb lights up and the curb wheel opens right there: **Connect** (pick where, then the shape), **Curb code** (a second ring: 624, 618, 612, 606, 824, 812, Drop, or More for the full list), **Fit** (heights to the scan, on every line of the curb), **Edit alone**, and **Panel** (the Curb box). The middle closes it. Drag a shot and the partner lines' nearest shots (within 4 ft) move with it, keeping their offset. **Edit alone** breaks the link for that line: only it lights up, its shots move by themselves, and tapping it no longer opens the wheel; tap another line, or "Link the curb lines again" in the Curb box, to join them again.
