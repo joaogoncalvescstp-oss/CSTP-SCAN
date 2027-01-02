@@ -1,6 +1,8 @@
 /* Background thread: holds the full cloud, runs the reader and the engine. */
 function CSTPWorker(post,getLazPerf,getManifold){
-const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Laz=CSTPLaz(),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),Cls=CSTPClassify(Eng,CLASS_NET),QUICK=1500001;let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
+const Crs=CSTPCrs(),Load=CSTPLoad(Crs,getLazPerf),Laz=CSTPLaz(),Eng=CSTPEngine(),Til=CSTPTiles(),Pan=CSTPPano(),Fin=CSTPFine(Eng),Cls=CSTPClassify(Eng,CLASS_NET),Rl=CSTPRandla(),QUICK=1500001;let AI=null,labUndo=[];
+// ONNX Runtime Web, fetched only when someone loads a model of their own: it runs the model here, on the graphics chip or the processor
+const ORT_V='1.31.1',ORT_DIR=`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_V}/dist/`;const runtime=()=>{if(typeof ort==='undefined'){if(typeof importScripts!=='function')throw new Error('Your own AI runs in the background thread, and this browser has none for the page.');importScripts(ORT_DIR+'ort.min.js');}ort.env.wasm.wasmPaths=ORT_DIR;return ort;};let Sn=null,stand=[],C=null,R=null,last=0,Q=null,ses=null,src=null,view=null,gen=0;
 let lead='';const say=(t,p)=>{if(t)t=lead+t;const n=Date.now();if(p===undefined||p===0||n-last>120){last=n;post({m:'say',t,p});}};
 // ground, above ground or noise. A quick run only sorted some of the points; the rest follow from the ground it found
 const cls=p=>{if(!R)return 0;if(R.c===C)return R.cls[p];const d=C.z[p]-R.S.dem.bil(C.x[p],C.y[p]);return C.C[p]===7||C.C[p]===18||d<-3?2:d<.6?1:0;};
@@ -52,20 +54,30 @@ let hide=null;const part=d=>{const all=R?cls:()=>0,L=d.a&&d.a.o?d.a:d,s=slice&&L
 /* classes: what the file came with, and those the app makes, which are kept beside them in C.K. Extract topo does not read C.K: its own search for the ground is finer.
    A file this app wrote is taken the same way */
 const tally=A=>{const h=new Array(256).fill(0);for(let i=0;i<C.n;i++)h[A[i]]++;return h;};let own=null,filed=false;
-const kinds=()=>({state:own.state,made:!!C.K,filed,weak:C.K?C.weak:0,count:C.K?tally(C.K):own.count});
+const kinds=()=>({state:own.state,made:!!C.K,filed,weak:C.K?C.weak:0,count:C.K?tally(C.K):own.count,hand:C.H?tally(C.H):null,ai:C.ai||''});
+// the labels someone gave by hand win over what any network says
+const keepHand=()=>{if(C.H&&C.K)for(let i=0;i<C.n;i++)if(C.H[i])C.K[i]=C.H[i];};
 function classify(){const part=own.state==='ground',g=Eng.groundOf(C,part?'auto':'filter',say),r=Cls.run(C,g.b,(x,y)=>g.dem.bil(x,y),say),K=r.cls;let weak=0;filed=false;
   // the ground, water and bridges somebody already named stay as they are
   if(part)for(let i=0;i<C.n;i++){const k=C.C[i];if(k>1&&k!==12)K[i]=k===8?2:k;else if(K[i]===2)K[i]=1;}
-  for(let i=0;i<C.n;i++)if(r.sure[i]<60)weak++;C.K=K;C.weak=weak/C.n;}
+  for(let i=0;i<C.n;i++)if(r.sure[i]<60)weak++;C.K=K;C.weak=weak/C.n;C.ai='';keepHand();}
+async function classifyAI(){const part=own.state==='ground',o=runtime(),r=await Rl.classify(o,AI,C,say),K=r.cls;let weak=0;filed=false;
+  if(part)for(let i=0;i<C.n;i++){const k=C.C[i];if(k>1&&k!==12)K[i]=k===8?2:k;}
+  for(let i=0;i<C.n;i++)if(r.sure[i]<60)weak++;C.K=K;C.weak=weak/C.n;C.ai=AI.name+' ('+(AI.how==='webgpu'?'graphics chip':'processor')+`, ${r.runs} blocks)`;keepHand();}
 const cmd={
-  classify(){if(!C)return;const t=Date.now(),mine=C;classify();gen++;if(C===mine)post({m:'classed',gen,k:kinds(),ms:Date.now()-t});},
+  async classify(d){if(!C)return;const t=Date.now(),mine=C;if(d&&d.ai&&AI)await classifyAI();else classify();gen++;if(C===mine)post({m:'classed',gen,k:kinds(),ms:Date.now()-t});},
+  /* a model file of their own, trained on their labels */
+  async ai(d){if(!d.buf){AI=null;post({m:'ai',off:true});return;}try{const o=runtime();say('Opening your AI model',0);const M=await Rl.open(o,d.buf,say);AI={...M,name:d.name};post({m:'ai',ok:true,name:d.name,cfg:M.cfg,how:M.how});}catch(e){AI=null;post({m:'ai',ok:false,name:d.name,error:/importScripts|Failed to execute|NetworkError|load/i.test(e.message)?'ONNX Runtime, which runs the model, could not be fetched. It needs the internet the first time.':e.message});}},
+  /* labels by hand, for training: what the box on the screen holds, the front points only when the depth picture comes with it */
+  label(d){if(!C)return;if(!C.K)C.K=Uint8Array.from(C.C);if(!C.H)C.H=new Uint8Array(C.n);const u=Rl.label(C,C.K,C.H,d.s,slice?outside:null);if(u.i.length){labUndo.push(u);if(labUndo.length>30)labUndo.shift();}gen++;post({m:'labelled',gen,n:u.i.length,k:kinds(),can:labUndo.length>0});},
+  unlabel(){if(!C||!labUndo.length)return;Rl.unlabel(C.K,C.H,labUndo.pop());gen++;post({m:'labelled',gen,n:-1,k:kinds(),can:labUndo.length>0});},
   unclass(){if(!C)return;C.K=null;gen++;post({m:'classed',gen,k:kinds(),ms:0});},
   /* one object on its own as LAZ: every point in a box and in a strip round it. A scan that was thinned on loading is read again for it, so nothing is missing */
   async object(d){const c=C,no=why=>post({m:'object',id:d.id,error:why});if(!c)return no('none');const{box:b,pad}=d,at=(x,y,p)=>{const X=x-b.x,Y=y-b.y,s=X*b.ux+Y*b.uy,t=Y*b.ux-X*b.uy;return s>=-p&&t>=-p&&s<=b.l+p&&t<=b.d+p;},most=3e6;let o=c;
     if(c.info.stride>1){if(!src)return no('none');const old=src.opt.clip;try{o=await readAll(src.files,{...src.opt,clip:(E,N)=>at(E-c.ox,N-c.oy,pad)&&(!old||old.length<3||Load.inside(old,E,N)),max:most,origin:[c.ox,c.oy]},true);}catch(e){if(!/No points fall/.test(e.message))throw e;o=null;}if(C!==c)return;if(!o)return no('none');if(o.info.full||o.info.stride>1)return no('big');}
     const L=[];let mine=0;for(let i=0;i<o.n;i++)if(at(o.x[i],o.y[i],pad)){L.push(i);if(at(o.x[i],o.y[i],0))mine++;if(L.length>most)return no('big');}if(!mine)return no('none');say('Writing the LAZ file');const q={n:L.length,ox:o.ox,oy:o.oy,rgb:null};for(const k of['x','y','z','I','C','NR'])q[k]=L.map(i=>o[k][i]);if(o.rgb){q.rgb=new Uint8Array(L.length*3);L.forEach((i,k)=>{for(let j=0;j<3;j++)q.rgb[k*3+j]=o.rgb[i*3+j];});}
     post({m:'object',id:d.id,n:q.n,mine,blob:new Blob(Laz.write(q,d.wkt,{...d.about,points:mine}),{type:'application/octet-stream'})});},
-  las(d){if(C)post({m:'las',blob:new Blob(Load.write(C,C.K||C.C,d.wkt,say,!!C.K&&own.state!=='ground'),{type:'application/octet-stream'})});},
+  las(d){if(C)post({m:'las',train:!!d.train,blob:new Blob(Load.write(C,C.K||C.C,d.wkt,say,!!C.K&&own.state!=='ground',d.train?C.H:null),{type:'application/octet-stream'})});},
   slice(d){slice=d.s;},
   measure(d){let r=null;try{if(C&&view){Sn=Sn||CSTPSnap();const S=part(d);r=d.mode==='high'?Sn.high(S,d.a):d.mode==='tilt'?Sn.tilt(S,d.a):Sn.between(S,d.a,d.b);}}finally{post({m:'measure',id:d.id,r});}},
   async load({files,opt}){R=null;C=null;Q=null;ses=null;src={files,opt};C=await readAll(files,opt);if(C.info.scheme!==undefined)src.opt={...opt,scheme:C.info.scheme};

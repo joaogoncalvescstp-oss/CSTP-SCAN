@@ -231,6 +231,20 @@ On scans the network was not trained on, this share of the points got the right 
 
 Ground, plants, buildings and vehicles are the most reliable. From one street to the next, 54 to 100% of the pole points were found and only 9 to 86% of the fence points; fences are often taken for walls. Wires were learned from made-up ones, because few labelled scans name them. From the air, vehicles, poles and fences are not to be relied on: no labelled aerial scan was there to learn them from. Bridges, water and noise are not looked for. The 2022 scan was checked only where the 2011 one agrees that a building or tree stands there.
 
+### Teach the AI your own scans
+
+The built-in network stays the default. Under **Classes > Teach the AI** the city can train its own, on its own scans, and the app classifies with it instead.
+
+1. **Label:** pick a class in **Label as**, tap **Label by box** and drag a box over the points. **Only points that are now** keeps the box to one class, for example turning only the ground under a parked car into vehicle. **Front points only, in 3D** leaves out what is hidden behind. **Undo label** takes the last box back. Labels by hand stay when the scan is classified again.
+2. **Save training file (LAS):** writes `_training.las`, with every class and, in the user data byte, a 1 on each point labelled by hand. Label several scans, and ground and the other classes too: the network learns only from the points labelled by hand.
+3. **Train:** open `tools/train_randlanet.ipynb` in Google Colab (free, with a T4 GPU), upload the training files and run the cells. It trains RandLA-Net and downloads one model file, `cstp-randlanet.onnx`, about 5 MB. On a computer with Python the same is `python3 tools/randlanet.py train cstp-randlanet.onnx a_training.las b_training.las --hold b_training.las`.
+4. **Load a trained model (.onnx):** the app checks that the file was made for it, says how well it scored on the scan kept apart, and keeps it in this browser. **Classify with** picks it or the built-in network.
+
+- **The network:** RandLA-Net (Hu et al., CVPR 2020), written from the paper. It starts from nothing and learns only from the scans given to it, so no outside weights, whose licence does not allow city use, are in it.
+- **On the phone:** the model runs on the graphics chip with WebGPU where the browser has it, and on the processor where not. The first time a model is loaded, the app fetches ONNX Runtime Web (about 15 to 30 MB) from the internet; the scan and the model stay on the device.
+- **Classes it knows:** ground (2), plants (5), building (6), vehicle (69), pole or sign (67), fence (65) and wire (14). Low and medium plants in a training file are learned as plants.
+- **Checked so far** only on made-up street scans: trained 400 steps on a computer's processor, it named 91% of the points of a scan it had not seen, in about a minute for 340,000 points. Real scans, a GPU and a phone are still to be tried.
+
 ## Steps and quality
 
 **Extract topo** runs six steps: buildings and structures, curbs and walls, trees poles and wires, pavement walks and paint, fences and plants, slopes shots and contours. Under **Steps** each can be run alone. It replaces only its own items; the other steps, and everything you drew or traced, stay as they are, and Undo brings the old ones back. Steps that used its earlier result are marked **Out of date** until you run them again.
