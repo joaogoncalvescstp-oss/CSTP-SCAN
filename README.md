@@ -56,6 +56,8 @@ A thin scan from the air (points a foot or more apart) is too coarse to tell the
 
 ## On a phone or tablet
 
+On a small screen the title bar, the tabs and the common tools bar each take one thin row, and scroll sideways when they hold more than fits. Panels such as Model or BIM parts sit between the top and bottom bars. **⛶ Full screen**, at the start of the bottom bar, gives the drawing the whole screen: the title bar, tabs and modes go away, and so do the browser's own bars where the phone allows it. Tap it again, or use the phone's back gesture, to bring them back. On its side, the bars get thinner still and the line of help at the top goes.
+
 The page finds out what it runs on. A phone works on 1.5 million points at a time (a tablet 3, a computer 12) and reads the file again, piece by piece, only near curbs, poles and signs. So Best quality still measures those on every point, or as many as fit.
 
 - A first result shows after a short time. **Stop and keep this** ends the work there.
