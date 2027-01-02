@@ -449,6 +449,17 @@ Under Settings, pick which year or map to use, and press **Load the map** to lay
 - It needs the internet. The map server is told the corners of the area and which map, and nothing else is sent.
 - A point takes the colour of what is seen from above, so a wall takes the colour of its roof edge, and the ground under a tree that of the tree.
 
+## Fill holes
+
+Ground the scanner did not see, such as behind parked cars, under people or in the shadow of a pole, shows as a hole in the scan. **Fill holes**, under Settings next to Aerial map, fills those holes with made-up points on the ground surface that Make topo worked out, and colours them from the aerial map under them. If no map is loaded yet, ticking it loads the one picked there.
+
+- **What counts as a hole:** ground with no scan point within 0.75 ft, closed in all round by scanned ground. What runs out to the edge of the scan is left alone.
+- **Largest hole:** 400 sq ft unless you change it, so that an empty lot or a closed street is not filled.
+- **Building outlines:** inside a closed building outline stays empty, unless you untick it.
+- **Colours:** in Aerial map colouring the fill shows the map, and in Photo colour it keeps the map's colour it had when it was made. In Elevation, Class and Intensity colouring it is coloured like the scan's ground.
+
+The fill is only drawn: the scan, the topo and the exports stay as they are. **Save filled points, LAS**, or **Filled holes, LAS** under Other formats, saves the made-up points on their own, as LAS 1.2 ground (class 2) with the synthetic flag set, in Ramsey County US survey feet, to lay over the scan in another program.
+
 ## Street View
 
 **Street View** (G), over the drawing, opens Google Street View in a new browser tab, to see what something in the scan is. It needs no key and costs nothing.
@@ -499,7 +510,7 @@ PLY, PCD and text files do not say their units. Local numbers are used as feet; 
 | GeoJSON, KML | Latitude and longitude (NAD83) for GIS and Google Earth. Needs a scan whose place is known |
 | OBJ | Surfaces of modelled parts, for 3D programs |
 | IFC | Modelled parts, and BIM parts from the topo, as BIM objects with their city codes, for Revit, Civil 3D, TBC and Trimble Access |
-| LAS | The loaded points with their classes |
+| LAS | The loaded points with their classes; or the filled holes alone, marked synthetic |
 | Report CSV | Confidence, height, trunk size and so on for each item |
 
 ## What it makes

@@ -17,7 +17,7 @@ const note=(t,bad)=>{$('msg').innerHTML=t?`<div class="warn${bad?' err':''}" rol
 const fail=t=>{busy();note(t,true);tab('R');};
 const ENG=CSTPEngine();let steps={};
 // points the user has reviewed stay as they are; what a new run finds at the same place is dropped
-function ground(m){if(m.dem){DEM=m.dem;away=m.away;shade=null;if(D){D.gen=m.gen;tilesReset();}}}
+function ground(m){if(m.dem){DEM=m.dem;away=m.away;shade=null;if(D){D.gen=m.gen;tilesReset();}hf.reset();}}
 // one step came back: it takes the place of what that step found before, and nothing else changes
 const blockSay=m=>m.blocks?` ${m.skip>1?'The whole file was read again':'Every point in the file was used'}, in ${m.blocks} block${m.blocks===1?'':'s'}.`:'';
 const stayed=n=>{const c=kp.count();return c.changed||n?` Your changes were kept${n?`, and ${n} item${n===1?'':'s'} you deleted stayed out`:''}.`:'';};
@@ -176,7 +176,7 @@ function rangeSay(){$('vs').textContent=D?`${(held/1e6).toFixed(held<1e6?2:1)} o
 let planT=0;const replan=()=>{if(planT)return;planT=setTimeout(()=>{planT=0;tilesPlan();draw();},120);};
 let zbuf=null,zPos='',planKey='';const posOf=()=>[...(O.on?[O.per,O.fov,O.az,O.el,O.s,O.ox,O.oy,O.ve,O.cx,O.cy,O.cz]:[V.s,V.x,V.y]),cv.width,cv.height,$('color').value,D&&D.gen].join();
 function cloud(){const mode=$('color').value,go=$('gonly').checked,pos=posOf(),key=[pos,go,moving].join();if(D&&pos!==planKey){planKey=pos;replan();}if(key===cloudKey&&cloudKey)return;cloudKey=key;const W=cv.width,H=cv.height;if(off.width!==W||off.height!==H||!img){off.width=W;off.height=H;img=off.getContext('2d').createImageData(W,H);}
-  const u=new Uint32Array(img.data.buffer);u.fill(0);zPos='';if(D&&mode!=='off'){if(!zbuf||zbuf.length!==W*H)zbuf=new Float32Array(W*H);zbuf.fill(-1e9);zPos=pos;mode==='shade'?O.on&&shade3(u,W,H):points(u,W,H,mode,go);look.finish(u,zbuf,W,H,sc()*dpr);}off.getContext('2d').putImageData(img,0,0);}
+  const u=new Uint32Array(img.data.buffer);u.fill(0);zPos='';if(D&&mode!=='off'){if(!zbuf||zbuf.length!==W*H)zbuf=new Float32Array(W*H);zbuf.fill(-1e9);zPos=pos;mode==='shade'?O.on&&shade3(u,W,H):(points(u,W,H,mode,go),hf.paint(u,W,H,mode,zbuf));look.finish(u,zbuf,W,H,sc()*dpr);}off.getContext('2d').putImageData(img,0,0);}
 /* screen = linear in x, y, z for both the plan and the orbit, so each tile turns into three steps per axis. The highest point wins in plan, the nearest one in 3D. */
 function lens(){if(!O.on)return{ax:V.s*dpr,ay:0,az:0,a0:V.x*dpr,bx:0,by:-V.s*dpr,bz:0,b0:V.y*dpr,dx:0,dy:0,dz:1,d0:0};const[A,S,C,E]=trig(),m=mid(),s=O.s*dpr,ve=O.ve;
   const L={ax:A*s,ay:S*s,az:0,bx:S*E*s,by:-A*E*s,bz:-ve*C*s,dx:S*C,dy:-A*C,dz:ve*E};L.a0=(m[0]+O.ox)*dpr-O.cx*L.ax-O.cy*L.ay;L.b0=(m[1]+O.oy)*dpr-O.cx*L.bx-O.cy*L.by-O.cz*L.bz;L.d0=-O.cx*L.dx-O.cy*L.dy-O.cz*L.dz;return L;}
@@ -410,7 +410,7 @@ $('xcsv').onclick=()=>out(X.csv(live(),org,eo()),base()+'_PNEZD.csv','text/csv')
 function ifcOut(center){const r=md.ifc({center,extra:bm.parts(),geo:onEarth,ll:LL.surveyToLL,key:base(),project:base(),building:base(),file:base()+'_model.ifc',app:'CSTP Scan '+($('ver')?$('ver').textContent:'')});if(!r||!r.count){note(r?'Nothing to put in the IFC file: none of the modelled parts has a surface yet.':'Nothing to put in the IFC file yet. Model parts in Draft 3D, or turn on BIM parts from the topo (Draft 3D, BIM parts).',true);tab('R');return;}out(r.text,base()+'_model.ifc','application/x-step');
   const O=r.origin,ft=v=>v.toLocaleString('en-US',{maximumFractionDigits:0}),W={IfcWall:['wall','walls'],IfcColumn:['column','columns'],IfcBeam:['beam','beams'],IfcSlab:['deck','decks'],IfcFooting:['footing','footings'],IfcPile:['pile','piles'],IfcDoor:['door','doors'],IfcWindow:['window','windows'],IfcBuildingElementProxy:['other part, such as a curb or sign','other parts, such as curbs and signs'],IfcMember:['pole, post or guy wire','poles, posts and guy wires'],IfcCableSegment:['overhead wire','overhead wires'],IfcGeographicElement:['tree','trees'],IfcDistributionChamberElement:['manhole cover or drain','manhole covers and drains']},kinds=Object.entries(r.by).map(([k,n])=>`${n} ${(W[k]||[k,k])[n>1?1:0]}`).join(', ');
   note(r.geo?`IFC file saved with ${kinds}. In Revit 2026, set the Survey Point to N ${ft(O.N)}, E ${ft(O.E)}, elevation ${ft(O.H)} (US survey ft), then Insert > Link IFC with Positioning set to IFC Origin to Survey Point.${r.skipped.length?` Left out, with no surface: ${r.skipped.join(', ')}.`:''}`:`IFC file saved with ${kinds}. This scan has no known position, so the file has no Ramsey County place: its origin is scan X ${ft(O.E)}, Y ${ft(O.N)}, elevation ${ft(O.H)}.`,!r.geo);tab('R');}
-$('xmore').onchange=e=>{if(e.target.value==='las'){e.target.value='';ct.save();return;}if(/^s/.test(e.target.value)){const k=e.target.value;e.target.value='';ex.exportOnly(k);return;}const m=MORE[e.target.value];e.target.value='';if(!m||m===MORE.obj&&!md.any())return;const c=B?[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy]:[0,0];if(m===MORE.ifc){ifcOut(B?c:null);return;}if(m!==MORE.obj&&m!==MORE.rep&&m!==MORE.xml&&m!==MORE.pcsv&&m!==MORE.phtml&&m!==MORE.lcsv&&m!==MORE.lhtml&&!onEarth(...c)){note('GeoJSON and KML need to know where the scan is, and this one does not say. Set the position first, or export DXF, CSV or LandXML.',true);tab('R');return;}out(m[2](),base()+m[0],m[1]);};
+$('xmore').onchange=e=>{if(e.target.value==='las'){e.target.value='';ct.save();return;}if(e.target.value==='fill'){e.target.value='';if(!$('hfOn').checked){note('Tick Fill holes under Settings, Aerial map first, then save the filled points.',true);tab('L');return;}if($('hfS').disabled){note($('hfT').textContent||'No filled points to save yet.',true);return;}$('hfS').click();return;}if(/^s/.test(e.target.value)){const k=e.target.value;e.target.value='';ex.exportOnly(k);return;}const m=MORE[e.target.value];e.target.value='';if(!m||m===MORE.obj&&!md.any())return;const c=B?[(B.x0+B.x1)/2+org.ox,(B.y0+B.y1)/2+org.oy]:[0,0];if(m===MORE.ifc){ifcOut(B?c:null);return;}if(m!==MORE.obj&&m!==MORE.rep&&m!==MORE.xml&&m!==MORE.pcsv&&m!==MORE.phtml&&m!==MORE.lcsv&&m!==MORE.lhtml&&!onEarth(...c)){note('GeoJSON and KML need to know where the scan is, and this one does not say. Set the position first, or export DXF, CSV or LandXML.',true);tab('R');return;}out(m[2](),base()+m[0],m[1]);};
 /* ---------- kept in this browser, so a refresh loses nothing ----------
    IndexedDB on this computer: 'scan' holds the files, 'work' the drawing and settings. Nothing is sent anywhere. */
 const SET=[...document.querySelectorAll('#L input[id]:not([type=file]):not(#gkey),#L select[id]')].map(e=>e.id).concat('minq','qual','cat');
@@ -429,6 +429,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]):not(#gkey
 /*@@STREET@@*/
 /*@@MODEL@@*/
 /*@@BIM@@*/
+/*@@HOLES@@*/
 /*@@CLASS@@*/
 /*@@LOUPE@@*/
 /*@@LOOKS@@*/
@@ -436,7 +437,7 @@ const SET=[...document.querySelectorAll('#L input[id]:not([type=file]):not(#gkey
 /*@@DEVICE@@*/
 /*@@WHEEL@@*/
 /*@@CURBS@@*/
-const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),st=streetTool(),md=modelTool(),bm=bimTool(),ct=classTool(),lp=loupeTool(),wh=wheelTool(),cb_=curbTool(),look=pointLook(),wl=wallTool(),ob=objectTool(),so=solidTool(),mn=watchTool(),mo=modeTool();
+const rev=reviewTool(),pho=photoTool(),sn=snapTool(),ol=outlineTool(),kp=keepTool(),ex=extraTool(),lk=lookTool(),air=airTool(),hf=holeTool(),st=streetTool(),md=modelTool(),bm=bimTool(),ct=classTool(),lp=loupeTool(),wh=wheelTool(),cb_=curbTool(),look=pointLook(),wl=wallTool(),ob=objectTool(),so=solidTool(),mn=watchTool(),mo=modeTool();
 const auto={on:false,t:0,
   db(){return this.p=this.p||new Promise((ok,no)=>{const r=indexedDB.open('cstp-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(this.d=r.result);r.onerror=()=>no(r.error);});},
   // once the store is open a write starts at once, so the last one before a refresh is not left waiting
