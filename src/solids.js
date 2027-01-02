@@ -1,4 +1,4 @@
-/* Solid from scan: a box is dragged round a part of the scan, the background thread fits boxes, round shapes, balls and slopes to it, some put in and some cut out, and
+/* Fit solids to scan: a box is dragged round a part of the scan, the background thread fits boxes, round shapes, balls and slopes to it, some put in and some cut out, and
    joins them to one solid. The part keeps its shapes (f.mem.body, measured from its foot), so each can be changed, turned from added to cut out, or taken away. */
 function solidTool(){
 const S={sel:null,res:null,wait:0,id:0,detail:'normal',form:'auto',code:'BLD',lo:'',hi:'',text:'',bad:false,at:-1,join:null},WHAT={BLD:'Building',OABT:'Abutment',OPIR:'Pier',OCOL:'Column',OCAP:'Pier cap',OFTG:'Footing',OBDK:'Deck',OPRP:'Parapet',OWW:'Wing wall',OMDL:'Other part'},LEVEL={simple:'Simple',normal:'Normal',fine:'Fine'};

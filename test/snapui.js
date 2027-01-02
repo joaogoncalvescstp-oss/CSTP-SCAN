@@ -7,7 +7,7 @@ const bx=await p.locator('#v').boundingBox(),mid=[bx.width/2,bx.height/2],look=a
 const at=async(q,dx=0,dy=0)=>{const s=await J(q=>CSTP.toScreen(...q),q);return[bx.x+s[0]+dx,bx.y+s[1]+dy];},idle=()=>p.waitForFunction(()=>!CSTP.snap.busy(),null,{timeout:9000}),tap=async(q,dx,dy)=>{await p.mouse.click(...await at(q,dx,dy));await idle();await W(60);};
 // a switch in the palette, which is closed again so it does not cover the drawing
 const sw=async k=>{await p.click('#snapB');await p.click('#sn_'+k);await p.click('#snapB');};
-// ---- before Make topo, in plan: the marker, a corner, then a closed building line
+// ---- before Extract topo, in plan: the marker, a corner, then a closed building line
 await look(world(20,12,101),40);await p.keyboard.press('k');ck('the switch shows',await p.getAttribute('#sn_corner','aria-pressed')==='true'&&/Snap to corner is on/.test(await hint()));await p.keyboard.press('n');await p.fill('#hc','MISC');await J(()=>document.getElementById('v').focus());
 const c0=world(20,12,gz(20,12));await p.mouse.move(...await at(c0,9,-6));await p.waitForFunction(()=>CSTP.snap.state.hov,null,{timeout:9000});await W(100);await p.screenshot({path:dir+'/s1.png'});let h=await J(()=>CSTP.snap.state.hov);ck('the marker finds the corner before a click',h.kind==='corner'&&off(h,[20,12,gz(20,12)])<.08,off(h,[20,12,gz(20,12)]).toFixed(3));
 await tap(c0,9,-6);let f=await last();ck('POINT lands on the corner, with the ground elevation',f&&f.code==='MISC'&&off(f,[20,12,gz(20,12)])<.08,off(f,[20,12,gz(20,12)]).toFixed(3)+' ft off');ck('it says what it found',/Corner: .*Z 10\d\.\d\d/.test(await hint()),(await hint()).split('\n').at(-1));

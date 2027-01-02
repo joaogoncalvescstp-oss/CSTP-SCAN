@@ -1,4 +1,4 @@
-/* Save object: a box tight round one object, a strip of ground round that, and a LAZ file of just those points, named by the city code. The files are for training the app. */
+/* Training sample: a box tight round one object, a strip of ground round that, and a LAZ file of just those points, named by the city code. The files are for training the app. */
 function objectTool(){
 const S={box:null,code:'',typed:false,not:false,pad:6,text:'',bad:false,wait:null,id:0,done:[]},MOST=150,mem=v=>{try{return v?localStorage.setItem('cstp-objects',JSON.stringify(v)):JSON.parse(localStorage.getItem('cstp-objects')||'{}')||{};}catch(_){return{};}};
 // numbers go on from scan to scan and from day to day, so no two files have the same name

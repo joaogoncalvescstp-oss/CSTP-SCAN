@@ -65,7 +65,7 @@ function write(parts,o){
   const lvl=e(`IFCBUILDINGSTOREY(${G('level')},$,'Level 0',${S(`Elevation ${O.H.toFixed(2)} ft`)},$,${lPl},$,$,.ELEMENT.,0.)`);
   e(`IFCRELAGGREGATES(${G('rel-project')},$,$,$,${proj},(${site}))`);e(`IFCRELAGGREGATES(${G('rel-site')},$,$,$,${site},(${bld}))`);e(`IFCRELAGGREGATES(${G('rel-building')},$,$,$,${bld},(${lvl}))`);
   const style={},tone=c=>{if(style[c])return style[c];const t=TONE[c]||[.7,.7,.7],col=e(`IFCCOLOURRGB($,${t.map(R).join(',')})`),sh=e(`IFCSURFACESTYLESHADING(${col},0.)`);return style[c]=e(`IFCSURFACESTYLE(${S(c.replace(/^Ifc/,''))},.BOTH.,(${sh}))`);};
-  const els=[],skipped=[],by={};
+  const els=[],skipped=[],by={},mats={};
   for(const q of parts){const k=q.cls||classOf(q.code,q.kind,q.what);if(!k){skipped.push(q.name);continue;}
     // drop triangles that fold to a line, keep the points they use
     const F=q.f.filter(t=>t[0]!==t[1]&&t[1]!==t[2]&&t[0]!==t[2]);if(!F.length||q.v.length<3){skipped.push(q.name);continue;}
@@ -76,17 +76,19 @@ function write(parts,o){
     const fs=e(`IFCTRIANGULATEDFACESET(${pl},$,${closed?'.T.':'.F.'},(${T.map(t=>'('+t.join(',')+')').join(',')}),$)`);
     e(`IFCSTYLEDITEM(${fs},(${tone(k.c)}),$)`);
     const rep=e(`IFCSHAPEREPRESENTATION(${body},'Body','Tessellation',(${fs}))`),pds=e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${rep}))`),epl=e(`IFCLOCALPLACEMENT(${lPl},${ax})`);
-    const ot=S(k.o||q.codeName||q.code),gid=G('part|'+q.key),desc=S(q.group?`${q.group}: ${q.name}`:q.name),tag=S(q.code);
+    const ot=S(k.o||q.codeName||q.code),gid=G('part|'+q.key),desc=S(q.group?`${q.group}: ${q.name}`:q.name),tag=S(q.mark||q.code);
     let el;
     if(k.c==='IfcDoor'||k.c==='IfcWindow'){const zs=V.map(p=>p[2]),xs=V.map(p=>p[0]),ys=V.map(p=>p[1]),hgt=Math.max(...zs)-Math.min(...zs),wid=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));
       el=e(`${k.c.toUpperCase()}(${gid},$,${S(q.name)},${desc},${ot},${epl},${pds},${tag},${R(hgt)},${R(wid)},.${k.t}.,$,$)`);}
     else if(k.c==='IfcPile')el=e(`IFCPILE(${gid},$,${S(q.name)},${desc},${ot},${epl},${pds},${tag},.${k.t}.,$)`);
     else el=e(`${k.c.toUpperCase()}(${gid},$,${S(q.name)},${desc},${ot},${epl},${pds},${tag},.${k.t}.)`);
-    els.push(el);by[k.c]=(by[k.c]||0)+1;
+    els.push(el);by[k.c]=(by[k.c]||0)+1;if(q.material){(mats[q.material]=mats[q.material]||[]).push(el);}
     // the city's data on it
     const pr=[['Code',q.code,'IFCLABEL'],['Code name',q.codeName,'IFCLABEL'],['Layer',q.layer,'IFCLABEL'],['Name',q.name,'IFCLABEL'],['Group',q.group,'IFCLABEL'],...Object.entries(q.props||{}).map(([n,v])=>[n,v,typeof v==='number'?'IFCREAL':'IFCTEXT'])].filter(r=>r[1]!=null&&r[1]!=='');
     const ps=pr.map(([n,v,t])=>e(`IFCPROPERTYSINGLEVALUE(${S(n)},$,${t}(${t==='IFCREAL'?R(v):S(v)}),$)`));
     const pset=e(`IFCPROPERTYSET(${G('pset|'+q.key)},$,'CSTP_Scan',$,(${ps.join(',')}))`);e(`IFCRELDEFINESBYPROPERTIES(${G('relp|'+q.key)},$,$,$,(${el}),${pset})`);}
+  // a material named on a part, once for all the parts of that material
+  for(const[n,L]of Object.entries(mats)){const mt=e(`IFCMATERIAL(${S(n)},$,$)`);e(`IFCRELASSOCIATESMATERIAL(${G('mat|'+n)},$,$,$,(${L.join(',')}),${mt})`);}
   if(els.length)e(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G('rel-level')},$,$,$,(${els.join(',')}),${lvl})`);
   const t=o.time||new Date(),ts=t.toISOString().slice(0,19);
   const head=['ISO-10303-21;','HEADER;',"FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');",`FILE_NAME(${S(o.file||'model.ifc')},${S(ts)},(''),(''),${S(o.app||'CSTP Scan')},${S(o.app||'CSTP Scan')},'');`,"FILE_SCHEMA(('IFC4'));",'ENDSEC;','DATA;'];

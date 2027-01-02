@@ -1,8 +1,8 @@
 /* BIM parts from the topo: poles, light standards, signal poles, guy wires, overhead wires, curbs, signs and posts, trees, and
    manhole covers and drains get a 3D body made from what the app measured (height, lean, guy path, wire sag, curb flow line and top),
    with typical sizes where the scan does not give one. The parts follow their items: change a code, move a point or edit a curb, and
-   the part is made again. They show in Draft 3D and go into the IFC4 export beside the modelled parts.
-   Coordinates are the page's own (x, y from org, z elevation), like the Draft 3D meshes. */
+   the part is made again. They show in 3D Modeling and go into the IFC4 export beside the modelled parts.
+   Coordinates are the page's own (x, y from org, z elevation), like the 3D Modeling meshes. */
 function bimTool(){
 const B={on:false,k:{pole:true,guy:true,wire:true,curb:true,sign:true,tree:true,lid:true},wire:.5,open:false,memo:null,sig:''};
 try{const s=JSON.parse(localStorage.getItem('cstp-bim')||'{}');if(s&&typeof s==='object'){if(typeof s.on==='boolean')B.on=s.on;if(s.k)Object.assign(B.k,s.k);if(s.wire>0)B.wire=+s.wire;}}catch(e){}
@@ -75,7 +75,7 @@ function panel(){const p=$('p_bim');if(!B.open)return;const L=B.on?parts():[],c=
   <ul>${Object.entries(KIND).map(([k,w])=>`<li><label style="display:flex;gap:8px;align-items:center;flex:1"><input type="checkbox" data-bk="${k}" ${B.k[k]?'checked':''}>${w}</label><b>${B.on&&B.k[k]?(c[k]||0):''}</b></li>`).join('')}</ul>
   <label class="mut" style="display:block;margin-top:8px">Wire thickness, inches<input id="bmW" type="number" min="0.1" max="6" step="0.1" value="${B.wire}"></label>
   <p class="mut" style="font-size:12px;margin-top:8px">Sizes the scan does not measure, such as pole thickness, sign panels and curb depth, are typical ones, and each part says which in its properties.</p>`;
-  $('bmO').onclick=()=>{B.on=!B.on;keep();panel();draw();const n=B.on?parts().length:0;if(B.on)note(n?`Made ${n} BIM part${n>1?'s':''} from the topo. They show in 3D and go into IFC4 for Revit under Other formats.`:'No topo items to make BIM parts from yet. Make topo first, or tick more kinds.',!n);};
+  $('bmO').onclick=()=>{B.on=!B.on;keep();panel();draw();const n=B.on?parts().length:0;if(B.on)note(n?`Made ${n} BIM part${n>1?'s':''} from the topo. They show in 3D and go into IFC4 for Revit under Other formats.`:'No topo items to make BIM parts from yet. Extract topo first, or tick more kinds.',!n);};
   p.querySelectorAll('[data-bk]').forEach(e=>e.onchange=()=>{B.k[e.dataset.bk]=e.checked;keep();panel();draw();});$('bmW').onchange=e=>{const v=+e.target.value;if(v>0&&v<=6){B.wire=v;keep();panel();draw();}};}
 function flip(){B.open=!B.open;$('p_bim').hidden=!B.open;$('bimB').setAttribute('aria-pressed',B.open);if(B.open)panel();}
 $('bimB').onclick=flip;

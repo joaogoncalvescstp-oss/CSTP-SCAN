@@ -4,7 +4,7 @@ const J=(f,a)=>p.evaluate(f,a),W=ms=>p.waitForTimeout(ms),N=()=>J(()=>CSTP.featu
 const world=(x,y,z)=>[1000+x-O.ox,2000+y-O.oy,z],bx=await p.locator('#v').boundingBox(),mid=[bx.width/2,bx.height/2],focus=()=>J(()=>document.getElementById('v').focus());
 const look=async(q,s)=>{await J(([q,s,m])=>{const V=CSTP.view;V.s=s;V.x=m[0]-q[0]*s;V.y=m[1]+q[1]*s;document.getElementById('color').onchange();},[q,s,mid]);await W(300);},at=async q=>{const s=await J(q=>CSTP.toScreen(...q),q);return[bx.x+s[0],bx.y+s[1]];},tap=async q=>p.mouse.click(...await at(q));
 const text=()=>p.innerText('#msT'),ask=async(m,...Q)=>{await p.selectOption('#msM',m);for(const q of Q){await tap(q);await p.waitForFunction(()=>!CSTP.extras.measuring.wait);await W(60);}return text();},num=t=>parseFloat(t.replace(/^Slope /,''));
-// ---- measuring, in plan and before Make topo
+// ---- measuring, in plan and before Extract topo
 await look(world(55,40,101),16);await focus();await p.keyboard.press('i');let t=await ask('high',world(50,40,112));ck('height of a roof 12 ft up',Math.abs(num(t)-12)<.12,t);await p.screenshot({path:dir+'/x1.png'});
 t=await ask('tilt',world(55,40,112));ck('a level roof',Math.abs(num(t))<.6,t);
 t=await ask('walls',world(45,30,105));ck('the first wall',/First wall found/.test(t),t);await tap(world(60,50,105));await p.waitForFunction(()=>!CSTP.extras.measuring.wait);t=await text();ck('wall to wall, 20 ft',Math.abs(num(t)-20)<.05,t);await W(80);await p.screenshot({path:dir+'/x2.png'});

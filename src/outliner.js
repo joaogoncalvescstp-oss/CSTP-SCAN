@@ -1,4 +1,4 @@
-/* Building outline: two clicks on each wall. Every wall is fitted to the scan between its clicks, and walls next to each other are
+/* Building footprint: two clicks on each wall. Every wall is fitted to the scan between its clicks, and walls next to each other are
    extended until they meet, so corners are sharp. A curved wall is fitted with an arc, and runs smoothly into the wall beside it where it does so in the scan. Done makes two lines: one flat at elevation 0, one along the foot of the walls. */
 function outlineTool(){
 const O_={walls:[],id:0,text:'',bad:false,making:0,every:5,hov:null},wait=new Map();let after=null,timer=0,next=null,looking=0;
@@ -46,7 +46,7 @@ function foot(m){if(m.id!==O_.making)return;const{C,S,closed}=O_.job;O_.making=0
   // under a bush the lowest scan point is still in the air: the ground surface knows better
   Z=Z.map((z,i)=>{const g=zAt(...S[i].p);if(g!=null&&(z==null||z>g+1)){guess++;return g;}return z;});const ok=Z.map((z,i)=>z==null?-1:i).filter(i=>i>=0);if(!ok.length){say('No ground was found along these walls.',true);return;}
   Z=Z.map((z,i)=>{if(z!=null)return z;guess++;const n=Z.length,near=d=>{for(let k=1;k<n;k++){let j=i+d*k;if(closed)j=(j+n)%n;if(j<0||j>=n)return null;if(Z[j]!=null)return[Z[j],k];}return null;},a=near(-1),b=near(1);return a&&b?(a[0]*b[1]+b[0]*a[1])/(a[1]+b[1]):(a||b)[0];});
-  guess+=m.raised||0;snap('Building outline');const mk=(P,z,kind)=>({kind:'line',code:'BLD',v:P.map((p,i)=>({x:p.p[0],y:p.p[1],z:z(i),t:[...p.t]})),closed,on:true,q:1,manual:true,id:nid++,info:{},grp:'building',outline:kind,...(full().some(w=>w.fit.fit)?{snapped:true}:{})});
+  guess+=m.raised||0;snap('Building footprint');const mk=(P,z,kind)=>({kind:'line',code:'BLD',v:P.map((p,i)=>({x:p.p[0],y:p.p[1],z:z(i),t:[...p.t]})),closed,on:true,q:1,manual:true,id:nid++,info:{},grp:'building',outline:kind,...(full().some(w=>w.fit.fit)?{snapped:true}:{})});
   // the ground line comes first, so a click where both lie takes that one
   const g=mk(S,i=>Z[i],'ground'),zero=mk(C,()=>0,'zero'),was=F.length;F.push(g,zero);F=clearBuilt(F);const gone=was+2-F.length;hidden.delete('BLD');const want=mo.state.want;setTool('wall');mo.state.want=want;sel=g;changed();inspect();
   say(`Two BLD lines made: one at elevation 0 with ${C.length} shots, one on the ground with ${S.length}, Z ${Math.min(...Z).toFixed(2)} to ${Math.max(...Z).toFixed(2)}.${guess?` At ${guess} shot${guess>1?'s':''} the foot of the wall does not show, so the elevation there comes from what is beside it.`:''}${gone?` ${gone} line${gone>1?'s':''} the search had there ${gone>1?'were':'was'} replaced.`:''} Doors and windows can be found from the panel on the right.`,guess>0);mo.outlined(g);}

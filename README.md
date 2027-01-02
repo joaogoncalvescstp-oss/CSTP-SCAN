@@ -6,19 +6,19 @@ Point cloud in, topo out, on City of Saint Paul 2026 layers. Open `index.html` i
 
 The tabs under the title are the five ways of working. Each shows only its own tools, on the left, with what each one does and its key. The line beside the tabs says where the work stands and what comes next.
 
-- **Process** (1): open a scan, classify it, set an area, **Make topo**.
-- **Review** (2): go through the codes, look at photos and Street View, measure, save an object for training.
-- **Draft 2D** (3): building outlines, curbs, lines and points on the plan.
-- **Draft 3D** (4): solids fitted to the scan, building masses, walls with openings, beams and columns.
-- **Monitor** (5): how a structure settled or moved between scans of different dates.
+- **Process** (1): open a scan, classify it, set an area, **Extract topo**.
+- **QA/QC** (2): go through the codes, look at photos and Street View, measure, save an object for training.
+- **2D Linework** (3): building outlines, curbs, lines and points on the plan.
+- **3D Modeling** (4): solids fitted to the scan, building masses, walls with openings, beams and columns.
+- **Monitoring** (5): how a structure settled or moved between scans of different dates.
 
-A shortcut works from any mode and goes to the mode that has the tool. Turning the view to 3D while drafting goes to Draft 3D, and back. **Building mass** and **Walls and openings** ask for the building: click it, or draw its outline first and they go on from there. On a phone the tabs are at the bottom and the list of tools is under **Tools**.
+A shortcut works from any mode and goes to the mode that has the tool. Turning the view to 3D while drafting goes to 3D Modeling, and back. **Massing** and **Walls and openings** ask for the building: click it, or draw its outline first and they go on from there. On a phone the tabs are at the bottom and the list of tools is under **Tools**.
 
 **Settings**, at the foot of the left side, holds the viewing range, colours, units, aerial map, export options and the work file. `index.html?tools=all` opens the page the old way, with every tool at once.
 
-## Monitor settling and movement
+## Monitoring: settlement and movement
 
-Open the latest scan, go to **Monitor**, and follow the steps on the left.
+Open the latest scan, go to **Monitoring**, and follow the steps on the left.
 
 1. **Scans.** Add one or more earlier scans of the same place. All need the same coordinates, within about 2 ft. A date in the file name is read; otherwise type it.
 2. **What did not move.** The earlier scan is first laid onto what stayed put. *Work it out* trusts what most of both scans agrees on, so use it when the structure is a small part of the scan. If the structure fills the scan, *mark* pavement or buildings well away from it, on more than one side. *As surveyed* moves nothing and takes your figure for how well the control ties agree.
@@ -29,9 +29,9 @@ Open the latest scan, go to **Monitor**, and follow the steps on the left.
 
 The method is M3C2 (Lague, Brodu and Leroux 2013). Its distances match py4dgeo, the reference program. The noise is judged more strictly than in the plain method: scan lines are not spread evenly, so ninths of each patch are compared as well. In real scans split in two halves, with one part lowered on purpose, .300 ft came back as .297 ± .032 in an aerial scan and .100 ft as .100 ± .010 in a street scan. Both halves come from one survey, so scans of two dates will do somewhat worse. It does not replace leveling where thousandths of a foot or a legal limit matter.
 
-## Solid from scan
+## Fit solids to scan
 
-In Draft 3D, press **Solid from scan** (S) and drag a box round one part: a building, a pier, an abutment, a tank. In 3D it takes what you see inside the box; from above, everything in it. The ground and the plants are left out.
+In 3D Modeling, press **Fit solids to scan** (S) and drag a box round one part: a building, a pier, an abutment, a tank. In 3D it takes what you see inside the box; from above, everything in it. The ground and the plants are left out.
 
 The app fills the scanned surface in, then fits boxes, turned boxes, cylinders, balls and slopes to it. Some are added and some are cut out, each time the one that takes away the most error. Every face is then moved onto the scan points. At the end all that is added is joined, and all that is cut out is taken away, so the result is one closed solid with a true volume. It says how close the points lie to it, and which sides the scan never saw and were closed straight across.
 
@@ -68,17 +68,17 @@ The page finds out what it runs on. A phone works on 1.5 million points at a tim
 ## Use it
 
 1. **Open point cloud**: LAZ, LAS, COPC, E57, PLY, PCD, PTX, PTS, XYZ, CSV or TXT, plain or inside a zip or gz. Pick several tiles at once if you have them.
-2. Check the coordinates under **Cloud**. Files with a coordinate system in the header go to Ramsey County, US survey feet. Use **Position and size** to override or shift. UTM numbers without a zone are taken as zone 15 (Minnesota). The [Toronto-3D](https://github.com/WeikaiTan/Toronto-3D) street scan is recognised and put in Toronto (zone 17), with distances about 1 ft in 2,000 longer than in the file and north about 10° off.
-3. **Make topo**. Leave it on **Best quality**, or pick **Quick** for a fast first look or **Ultra fine** for the most detail. The list next to it picks one category, such as only trees or only curbs. See [Steps and quality](#steps-and-quality).
+2. Check the coordinates under **Cloud**. Files with a coordinate system in the header go to Ramsey County, US survey feet. Use **Coordinate system and shift** to override or shift. UTM numbers without a zone are taken as zone 15 (Minnesota). The [Toronto-3D](https://github.com/WeikaiTan/Toronto-3D) street scan is recognised and put in Toronto (zone 17), with distances about 1 ft in 2,000 longer than in the file and north about 10° off.
+3. **Extract topo**. Leave it on **Best quality**, or pick **Quick** for a fast first look or **Ultra fine** for the most detail. The list next to it picks one category, such as only trees or only curbs. See [Steps and quality](#steps-and-quality).
 4. Check it. **Check items that disagree** walks through what the cross-check flagged, such as a curb that runs through a building. **Go to the least certain** walks through the weakest items; the small view shows the scan points behind each one. Recode, drag, delete, draw lines and add points as needed.
-5. Fix the curbs. **CURB** (T): click a curb the app missed and the line follows it both ways, past driveways and parked cars. Click again to steer it, then **Keep** (Enter). It replaces what the search had there and stays through the next Make topo. **Find more like it** looks for other curbs with that face height and lowers the curb settings to match.
+5. Fix the curbs. **CURB** (T): click a curb the app missed and the line follows it both ways, past driveways and parked cars. Click again to steer it, then **Keep** (Enter). It replaces what the search had there and stays through the next Extract topo. **Find more like it** looks for other curbs with that face height and lowers the curb settings to match.
 6. **Export CSV**, **Export DXF**, or pick LandXML, GeoJSON, KML or the report CSV under **Other formats**.
 
 A file over the point limit is thinned evenly. Use **Set area** to load every point in the part you need.
 
-## Snap to the scan
+## Object snap
 
-**SNAP** (Q) opens the snap palette. The first time, it turns on corners, edges, cylinders and spheres and picks POINT. Close it with SNAP again; what is on stays on, and the button keeps a yellow rim. The switches work with DRAW, POINT and INV, and when you drag a shot of the selected item, in plan, 3D, perspective and the photo view. Make topo does not have to run first.
+**SNAP** (Q) opens the snap palette. The first time, it turns on corners, edges, cylinders and spheres and picks POINT. Close it with SNAP again; what is on stays on, and the button keeps a yellow rim. The switches work with DRAW, POINT and INV, and when you drag a shot of the selected item, in plan, 3D, perspective and the photo view. Extract topo does not have to run first.
 
 | Switch | Takes |
 | --- | --- |
@@ -98,7 +98,7 @@ In a very dense scan the preview can take a second or so.
 How it works:
 
 - The app fits flat surfaces to the scan points round the pointer. A corner is where three of them meet, or two walls seen from above. An edge is where two meet, or where one ends, such as a roof line. With both on, a corner in reach wins.
-- **Cylinder** and **Sphere** find things from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found by the snap; **Make topo** looks for those.
+- **Cylinder** and **Sphere** find things from 1.5 in to 6 ft across, also when only one side was scanned. An upright cylinder gives its centre at the ground, a pipe the middle of it, a ball its centre. The bar gives the diameter. It needs a few dozen points on the object. In a thin or noisy scan a small square post can pass for a round one. A flat circle, such as a manhole cover level with the road, is not found by the snap; **Extract topo** looks for those.
 - Rest the pointer to see where a click would go: a square for a corner, a triangle and its line for an edge, rings for a round object. The flat surfaces it used are tinted. Red and yellow lines run along the two level directions, blue ones up. The spot itself is orange. After a click the bar says what was found, its elevation, and how flat the points are.
 - In plan, a wall gives the ground at its foot. At a curb or low wall, click on the side whose elevation you want: the road for the foot, the lawn for the top.
 - When nothing is in reach (at most 4 ft), nothing is placed. **Shift**-click, or Shift while you let go of a dragged shot, places without snapping.
@@ -116,9 +116,9 @@ It uses the points that are loaded. If the scan was thinned, set an AREA first.
 
 The look is kept for next time; the elevation range and hidden classes go back when another scan is opened. **Reset the look** undoes it all.
 
-## Building outline
+## Building footprint
 
-**BLDG** (B) draws a building from its walls, in plan, 3D or the photo view. Make topo does not have to run first.
+**BLDG** (B) draws a building from its walls, in plan, 3D or the photo view. Extract topo does not have to run first.
 
 Rest the pointer near a wall to see what it snaps to before you click: the face of the wall is tinted orange, with its foot in red, the corners in blue, and the walls that turn there in yellow. Its length is next to the pointer. On a touch screen it shows after the first click.
 
@@ -139,7 +139,7 @@ It makes two BLD lines on V-BLDG-OTLN:
 - Where the scan shows no wall, as in most aerial scans, the line goes on the edge of the roof and the bar says so. The wall itself may stand further in.
 - With neither, it runs straight through your two clicks and the bar says so.
 - Where the foot of the wall is hidden, the elevation comes from the ground surface or the shots beside it, and the bar says at how many shots.
-- BLD lines the search had in the same place are replaced, and do not come back with the next Make topo.
+- BLD lines the search had in the same place are replaced, and do not come back with the next Extract topo.
 - Both lines are exported. The shots at elevation 0 also go into the CSV and LandXML, so leave them out of a surface. To leave that line out of the export, select it and untick **Include in the export**.
 
 ## Walls with doors and windows
@@ -192,7 +192,7 @@ A separate panorama has to be the full 360 degrees and level. If it is not twice
 | Left, Right | Back, skip |
 | Ctrl+Z | Undo, and go back to that item |
 
-Pick trees, poles and other points, lines, ground shots, or everything. What you review stays as it is when a step or Make topo runs again.
+Pick trees, poles and other points, lines, ground shots, or everything. What you review stays as it is when a step or Extract topo runs again.
 
 ### Photo of the item
 
@@ -217,7 +217,7 @@ Each point becomes ground (2), low, medium or high plants (3, 4, 5), building (6
 - **How it works:** the shape of what surrounds each spot is measured at five sizes, from 1.5 to 24 ft across. A small network trained on real scans names it, and a second one looks again knowing what was found nearby. It runs on your computer and nothing is sent.
 - **Time:** about 3 s for each million points of a dense street scan, and about 20 s for each million of a thin aerial one.
 - **Save as LAS** writes the loaded points with their classes, as LAS 1.4 in county feet. A file that was thinned when it opened is saved thinned. Of the echoes, only how many there were is kept, not which one a point was.
-- **Make topo does not use classes the app made**, also when that LAS file is opened again. Its own search for the ground is finer, and finds more curbs. Classes that came with the file from elsewhere are used as before.
+- **Extract topo does not use classes the app made**, also when that LAS file is opened again. Its own search for the ground is finer, and finds more curbs. Classes that came with the file from elsewhere are used as before.
 - A refresh or an **AREA** makes them again by itself.
 
 On scans the network was not trained on, this share of the points got the right class:
@@ -233,7 +233,7 @@ Ground, plants, buildings and vehicles are the most reliable. From one street to
 
 ## Steps and quality
 
-**Make topo** runs six steps: buildings and structures, curbs and walls, trees poles and wires, pavement walks and paint, fences and plants, slopes shots and contours. Under **Steps** each can be run alone. It replaces only its own items; the other steps, and everything you drew or traced, stay as they are, and Undo brings the old ones back. Steps that used its earlier result are marked **Out of date** until you run them again.
+**Extract topo** runs six steps: buildings and structures, curbs and walls, trees poles and wires, pavement walks and paint, fences and plants, slopes shots and contours. Under **Steps** each can be run alone. It replaces only its own items; the other steps, and everything you drew or traced, stay as they are, and Undo brings the old ones back. Steps that used its earlier result are marked **Out of date** until you run them again.
 
 | | Quick | Best quality |
 |---|---|---|
@@ -253,20 +253,20 @@ On a scan over 1.5 million points, Best quality shows the quick result first and
 **INV** (I) has four ways to measure, picked in its bar. They work in plan, 3D and the photo view.
 
 - **Between two points:** distance, bearing, rise, slope in percent and degrees.
-- **Height above ground:** click a wire, a branch or a roof edge. The ground is the one Make topo found; before that it is the lowest points nearby, and the answer says so.
+- **Height above ground:** click a wire, a branch or a roof edge. The ground is the one Extract topo found; before that it is the lowest points nearby, and the answer says so.
 - **Wall to wall:** click one wall, then the other. The distance is square to the first wall. Walls that are not parallel also give the angle between them.
 - **Slope of a surface:** click a ramp, a roof or a road for its slope and which way it falls. On a wall it says how far off plumb it is.
 
-## Isolate part of the scan
+## Clip part of the scan
 
-**Box** (X), over the drawing, shows only the points inside a box. Drag it round the part you want, in plan or 3D. **Isolate** opens the panel with the rest:
+**Box** (X), over the drawing, shows only the points inside a box. Drag it round the part you want, in plan or 3D. **Clip** opens the panel with the rest:
 
 - **Top elevation** and **Bottom elevation** cut off everything above and below. They work with or without a box, and apply to all boxes.
 - **Add another box** shows more than one part at a time. Each box can be removed on its own. In 2D, drag the square on a side to move that side.
 - **Cut along a line** leaves a strip, such as one wall.
 - **Show everything** brings the whole scan back.
 
-A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Make topo use every point; to make a topo of one part only, use **AREA**.
+A box drawn in 3D lies square to that view, and its place is taken on the ground. Snapping and measuring use only what shows, except that the ground is always looked for in the whole scan. The photo view and Extract topo use every point; to make a topo of one part only, use **AREA**.
 
 ## Curb tools
 
@@ -292,7 +292,7 @@ With **Select** or **Point**, press and hold on a point for about half a second:
 
 ## What to drop: the confidence bar
 
-After Make topo a bar sits across the top of the map: **Drop under** with a slider, − and + buttons, the cut-off in per cent, and how many items (and points) are kept and dropped. Moving it changes the drawing at once, with no new Make topo. Dropped items are drawn dashed and faded, are not exported, and **Hide dropped** takes them off the map. ✕ closes the bar; **Show the confidence bar on the map** in the right panel brings it back. The default is 30%. An item you added or changed by hand is never dropped.
+After Extract topo a bar sits across the top of the map: **Drop under** with a slider, − and + buttons, the cut-off in per cent, and how many items (and points) are kept and dropped. Moving it changes the drawing at once, with no new Extract topo. Dropped items are drawn dashed and faded, are not exported, and **Hide dropped** takes them off the map. ✕ closes the bar; **Show the confidence bar on the map** in the right panel brings it back. The default is 30%. An item you added or changed by hand is never dropped.
 
 ## Push buttons
 
@@ -318,18 +318,18 @@ On made-up streets it was not tuned on (`node test/guys.js 8 101`), it found 13 
 
 ## Save one object for training
 
-**Save object** (A), over the drawing, cuts one object out of the scan and saves it as a small LAZ file. Files like these are what the app is trained on.
+**Training sample** (A), over the drawing, cuts one object out of the scan and saves it as a small LAZ file. Files like these are what the app is trained on.
 
 1. Drag a box tight round one object, in plan or 3D, or click an item of the drawing. The yellow box is the object. The blue one is the edge of what is saved: **Ground round it** is 6 ft unless you change it.
 2. Type the city code, such as `STCB`. A box round an item in the drawing takes that item's code.
 3. Tick **Only looks like one** for something easily taken for that code that is not one, such as a patch in the road that looks like a manhole cover. Those files are named `NOT_01.laz`.
 4. **Save** (Enter). The files are named by code and numbered: `STCB_01.laz`, `STCB_02.laz`. The numbers go on from scan to scan in the same browser. What you saved from this scan stays marked while the tool is on.
 
-The file holds every point in the blue box from the bottom of the scan to the top, also what **Isolate** hides. A scan that was thinned when it opened is read again for it, which takes as long as opening it did. Intensity, colour and the classes that came with the file are kept; classes the app made are not. As in the LAS file, only how many echoes there were is kept. The file is in the same feet as the drawing, and also says the code, the place and size of the yellow box, and the name of the scan. An object can be up to 150 ft long and 3 million points.
+The file holds every point in the blue box from the bottom of the scan to the top, also what **Clip** hides. A scan that was thinned when it opened is read again for it, which takes as long as opening it did. Intensity, colour and the classes that came with the file are kept; classes the app made are not. As in the LAS file, only how many echoes there were is kept. The file is in the same feet as the drawing, and also says the code, the place and size of the yellow box, and the name of the scan. An object can be up to 150 ft long and 3 million points.
 
 ## Model beams, columns and masses
 
-**Model**, over the drawing, opens the panel; **L** picks a part right away. It works in 3D and in the photo view, on what **Isolate** shows. From above (2D) you mostly hit the deck.
+**Model**, over the drawing, opens the panel; **L** picks a part right away. It works in 3D and in the photo view, on what **Clip** shows. From above (2D) you mostly hit the deck.
 
 1. Click a beam, girder, column or cap. The app finds which way it runs and how far, and fits a section to the scan every 5 ft (set **Section every**) and at both ends. Click a second spot on the same part to stop it there.
 2. Check it. The panel shows each section with the scan points beside it. Drag a corner or a side to change one section, or all of them the same way. **Shape** can be set to rectangle, I-beam, round, or as scanned (32 shots round the outside, for shapes none of the others fit).
@@ -340,7 +340,7 @@ A part is made of ordinary lines on the city's bridge layers: the sections, the 
 - **Loft** puts a surface through the sections, shows it shaded, and gives the volume in cubic feet and cubic yards.
 - **Pull it up to a mass**: select a closed line, such as a building outline, and give a bottom and top elevation, or read both from the scan.
 - **Loft through these lines**: select two or more closed lines at different places.
-- **Colour by distance to model** paints the scan by how far it lies from the model: pale is on it, yellow to red outside, blue inside, grey not near any part.
+- **Colour by deviation from model** paints the scan by how far it lies from the model: pale is on it, yellow to red outside, blue inside, grey not near any part.
 
 In the DXF, sections are flat closed polylines, and circles when round, in their own planes, so AutoCAD's LOFT takes them as cross-sections. The edge lines are 3D polylines. Parts that are lofted here also go out as polyface meshes; untick **DXF surfaces of modelled parts** in Settings to leave those out. **OBJ**, under Other formats, holds the surface of every part, in survey feet. Model lines are left out of the CSV, GeoJSON and KML.
 
@@ -351,7 +351,7 @@ What to know before relying on it:
 - A side the scan does not show is named under **Not in the scan, so assumed**. Its size is a guess until you set it.
 - The ends are cut square to the part. Skewed ends need their corners dragged.
 - I-beams get one flange width, top and bottom. For other shapes, such as prestressed girders with a wider bottom flange, use **As scanned** and check it; it follows the outside only and does not go in between the flanges.
-- Two flat faces in one plane, such as a barrier above a deck edge, are taken as one. Show only the part with **Box** or **Isolate** first.
+- Two flat faces in one plane, such as a barrier above a deck edge, are taken as one. Show only the part with **Box** or **Clip** first.
 
 ## IFC for Revit
 
@@ -378,7 +378,7 @@ Each part keeps the same IFC id on the next export, so a re-linked file keeps it
 
 ### BIM parts from the topo
 
-**BIM parts**, in Draft 3D, gives the topo items a 3D body, so they go into the IFC file with the modelled parts. Press **Make BIM parts**, and tick the kinds to make:
+**BIM parts**, in 3D Modeling, gives the topo items a 3D body, so they go into the IFC file with the modelled parts. Press **Make BIM parts**, and tick the kinds to make:
 
 | Kind | Body | What the scan gives | Typical size used |
 |---|---|---|---|
@@ -420,7 +420,7 @@ The tool column and keys match FBK Checker.
 | H | Photo view |
 | T, D, N, Y | Trace curb, draw line, add point, set area |
 | K, E, U | Snap to corners, to edges, to round objects |
-| B | Building outline |
+| B | Building footprint |
 | L | Pick a beam or column to model |
 | G | Google Street View at a spot |
 | M | Aerial map on and off |
@@ -433,7 +433,7 @@ The tool column and keys match FBK Checker.
 
 ## Colours
 
-The screen uses blue, red, yellow and orange on black, and no green, so that nothing depends on telling red from green. Elevation runs from blue (low) through pale and yellow to red (high). Layers the city's standard draws in green, cyan or purple are shown in one of these colours instead. DXF and KML files keep the city's own layer colours. **Photo colour**, photos and the aerial map show the real colours, grass included.
+The screen uses blue, red, yellow and orange on black, and no green, so that nothing depends on telling red from green. Elevation runs from blue (low) through pale and yellow to red (high). Layers the city's standard draws in green, cyan or purple are shown in one of these colours instead. DXF and KML files keep the city's own layer colours. **RGB colour**, photos and the aerial map show the real colours, grass included.
 
 **Colours**, under Settings, has two more sets: one with no red or green, and one in greys with yellow for your own work. **Legend**, over the drawing, keeps the meaning of each colour in view. This browser remembers both.
 
@@ -441,24 +441,25 @@ The screen uses blue, red, yellow and orange on black, and no green, so that not
 
 **Aerial map** (M), over the drawing, shows the photo with your drawing on it and hides the points, which would cover it. Press it again to go back. To see the points on top of the map, pick a colour in the list.
 
-Under Settings, pick which year or map to use, and press **Load the map** to lay it under the points, or **Colour points from it** to give every point the colour of the map at that spot. **Original colours** goes back to what the scan had: the map never changes the colours in the scan, and Make topo always uses the scan's own. **Aerial map** in the colour list does the same.
+Under Settings, pick which year or map to use, and press **Load the map** to lay it under the points, or **Colour points from it** to give every point the colour of the map at that spot. **Original colours** goes back to what the scan had: the map never changes the colours in the scan, and Extract topo always uses the scan's own. **Aerial map** in the colour list does the same.
 
 - Ramsey County's own photos, 2024 back to 1940, are in county feet already, at 3 inches to a pixel. A site over 1,000 ft across gets larger pixels.
 - Esri World Imagery covers places outside the county. It can be a few feet off.
-- The app has to know where the scan is: Ramsey County coordinates, a coordinate system in the file, or one you pick under Position and size. Outside the county it uses the Esri map.
+- The app has to know where the scan is: Ramsey County coordinates, a coordinate system in the file, or one you pick under Coordinate system and shift. Outside the county it uses the Esri map.
 - It needs the internet. The map server is told the corners of the area and which map, and nothing else is sent.
 - A point takes the colour of what is seen from above, so a wall takes the colour of its roof edge, and the ground under a tree that of the tree.
 
-## Fill holes
+## Fill voids
 
-Ground the scanner did not see, such as behind parked cars, under people or in the shadow of a pole, shows as a hole in the scan. **Fill holes**, under Settings next to Aerial map, fills those holes with made-up points on the ground surface that Make topo worked out, and colours them from the aerial map under them. If no map is loaded yet, ticking it loads the one picked there.
+Ground the scanner did not see, such as behind parked cars, under people or in the shadow of a pole, shows as a hole in the scan. **Fill voids**, under Settings next to Aerial map, fills those holes with made-up points on the ground surface that Extract topo worked out, and colours them from the aerial map under them. If no map is loaded yet, ticking it loads the one picked there.
 
 - **What counts as a hole:** ground with no scan point within 0.75 ft, closed in all round by scanned ground. What runs out to the edge of the scan is left alone.
+- **What stands on the ground stays as scanned:** a car stands on its four tyres with open space under its body, so the ground where it was parked is filled and its tyres are not. A pole, post, sign, hydrant, tree or pedestal stands on the ground all round its base, so its base is not filled. No spot is filled where a scan point that is not ground lies less than 0.6 ft above the ground, and none within about a foot of a vertical item in the drawing (1 1/2 ft of a pedestal or box, a tree's trunk and 6 in more).
 - **Largest hole:** 400 sq ft unless you change it, so that an empty lot or a closed street is not filled.
-- **Building outlines:** inside a closed building outline stays empty, unless you untick it.
-- **Colours:** in Aerial map colouring the fill shows the map, and in Photo colour it keeps the map's colour it had when it was made. In Elevation, Class and Intensity colouring it is coloured like the scan's ground.
+- **Building footprints:** inside a closed building outline stays empty, unless you untick it.
+- **Colours:** in Aerial map colouring the fill shows the map, and in RGB colour it keeps the map's colour it had when it was made. In Elevation, Class and Intensity colouring it is coloured like the scan's ground.
 
-The fill is only drawn: the scan, the topo and the exports stay as they are. **Save filled points, LAS**, or **Filled holes, LAS** under Other formats, saves the made-up points on their own, as LAS 1.2 ground (class 2) with the synthetic flag set, in Ramsey County US survey feet, to lay over the scan in another program.
+The fill is only drawn: the scan, the topo and the exports stay as they are. **Save void fill, LAS**, or **Void fill, LAS** under Other formats, saves the made-up points on their own, as LAS 1.2 ground (class 2) with the synthetic flag set, in Ramsey County US survey feet, to lay over the scan in another program.
 
 ## Street View
 
@@ -475,10 +476,10 @@ The fill is only drawn: the scan, the topo and the exports stay as they are. **S
 
 What you do by hand is kept: items you draw or trace, items you move, recode, note, review, include or leave out, and items you delete.
 
-- **Make topo and single steps** work round them. A changed item is not found a second time, neither where you put it nor where it was. If you changed one line of a curb or wall, the other line stays with it. A longer line found over a changed or deleted piece is cut there. Undo takes back a whole Make topo.
-- **Reload, AREA and a shift** under Position and size clear the other items until Make topo runs again. Your changes stay and move with the scan.
+- **Extract topo and single steps** work round them. A changed item is not found a second time, neither where you put it nor where it was. If you changed one line of a curb or wall, the other line stays with it. A longer line found over a changed or deleted piece is cut there. Undo takes back a whole Extract topo.
+- **Reload, AREA and a shift** under Coordinate system and shift clear the other items until Extract topo runs again. Your changes stay and move with the scan.
 - **Opening another scan** puts them away with this one. They come back when the same files are opened again in this browser with the same choice under **Coordinates in the file**. A renamed or newly exported file counts as another scan: use **Save work** and **Open work** for that.
-- **Your changes**, under Layers, shows how many there are. **Let deleted items come back** and **Let Make topo redo changed items** let go of them; Undo works on both.
+- **Your changes**, under Layers, shows how many there are. **Let deleted items come back** and **Let Extract topo redo changed items** let go of them; Undo works on both.
 
 A changed item keeps the shape it had, so it does not get better when you go from Quick to Best quality.
 
@@ -500,7 +501,7 @@ ReCap (RCP, RCS), FARO, Leica, Trimble, Z+F and RIEGL project files are closed f
 
 Some PLY and PCD files carry a label for each point. Label numbers differ from one data set to the next, so open the list of class names (a text file with one name and number a line, such as `Pole 6`) together with the scan. Without a list the app recognises the Toronto-3D numbers, and leaves out labels nobody explains.
 
-PLY, PCD and text files do not say their units. Local numbers are used as feet; choose **Local metres** under **Position and size** if they are metres.
+PLY, PCD and text files do not say their units. Local numbers are used as feet; choose **Local metres** under **Coordinate system and shift** if they are metres.
 
 | Export | Holds |
 |---|---|
@@ -597,7 +598,7 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/openings.js 120 .015               # doors, windows and arches in walls: points per sq ft, noise in ft
     node test/doors.js outdir                    # walls with openings in the page: a house and an abutment of known size
     node test/nav.js cloud.laz outdir            # navigation and curb tool in the page
-    node test/keep.js street.ply outdir run      # hand changes stay through Make topo and steps; open: reload, area, other scans, refresh
+    node test/keep.js street.ply outdir run      # hand changes stay through Extract topo and steps; open: reload, area, other scans, refresh
     node test/restore.js cloud.laz outdir        # refresh, restore, reset
     node test/fine.js scan.ply|curbs [step]      # Ultra fine in blocks gives what the whole scan gives
     node test/category.js street.ply outdir      # the page: one category at a time changes only its codes
@@ -625,11 +626,11 @@ Version N carries the name of the Nth US president: v8 is Van Buren. Raise `VERS
     node test/solid.js                          # best-fit solids on made scans of known size
     node test/rough.js                          # the measured roughness against made surfaces of known fractal dimension
     node test/formsui.js outdir                 # leaning, tapering and free shapes in the page
-    node test/solidui.js dir/doors.xyz outdir   # Solid from scan in the page: from above, in 3D, in perspective, on a phone, changed and exported
+    node test/solidui.js dir/doors.xyz outdir   # Fit solids to scan in the page: from above, in 3D, in perspective, on a phone, changed and exported
     node test/monitor.js outdir                      # change between made scans of known movement
     python3 test/check_monitor.py outdir             # the same spots measured by py4dgeo (pip install py4dgeo)
     node test/monitorui.js outdir                    # Monitor in the page: three dates, parts, report, phone
-    node test/object.js shapes.xyz outdir        # Save object in the page: plan, 3D, thinned scan, phone
+    node test/object.js shapes.xyz outdir        # Training sample in the page: plan, 3D, thinned scan, phone
     python3 test/check_object.py outdir          # the files it saved, read by other programs; needs laspy, lazrs
     node test/member.js 60 .02                   # beams and columns of known size: points per sq ft, noise in ft
     python3 test/make_mock_bridge.py mock.laz sizes.txt  # a made-up three-span bridge of known size; needs numpy, trimesh, embreex, laspy, lazrs, mapbox_earcut, shapely

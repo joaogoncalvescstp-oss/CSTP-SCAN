@@ -49,7 +49,7 @@ async function fine(opt,quick){const c=C,by=c.info.stride,lim=src.opt.near||8e6,
 // what shows of the scan: points outside the slice count as noise for snapping and measuring, but not for the ground below. A photo shows it all
 let slice=null;const outside=i=>{const s=slice,q=s.line,z=C.z[i];if(s.z0!=null&&z<s.z0||s.z1!=null&&z>s.z1)return true;if(s.boxes&&!s.boxes.some(b=>{const x=C.x[i]-b.x,y=C.y[i]-b.y,a=x*b.ux+y*b.uy,c=y*b.ux-x*b.uy;return a>=0&&a<=b.l&&c>=0&&c<=b.d;}))return true;if(!q)return false;const x=C.x[i]-q.x,y=C.y[i]-q.y,a=x*q.ux+y*q.uy;return a<0||a>q.l||Math.abs(y*q.ux-x*q.uy)>s.w/2;};
 let hide=null;const part=d=>{const all=R?cls:()=>0,L=d.a&&d.a.o?d.a:d,s=slice&&L.at==null,h=hide&&L.at==null,K=C.K||C.C;return{c:C,all,cls:s||h?i=>s&&outside(i)||h&&hide[K[i]]?2:all(i):all,tiles:view.tiles,T:view.T};};
-/* classes: what the file came with, and those the app makes, which are kept beside them in C.K. Make topo does not read C.K: its own search for the ground is finer.
+/* classes: what the file came with, and those the app makes, which are kept beside them in C.K. Extract topo does not read C.K: its own search for the ground is finer.
    A file this app wrote is taken the same way */
 const tally=A=>{const h=new Array(256).fill(0);for(let i=0;i<C.n;i++)h[A[i]]++;return h;};let own=null,filed=false;
 const kinds=()=>({state:own.state,made:!!C.K,filed,weak:C.K?C.weak:0,count:C.K?tally(C.K):own.count});
@@ -82,7 +82,7 @@ const cmd={
       go(C,opt);}
     else go(quick(),opt);},
   view({need,gen:g}){if(!C||g!==gen)return;const list=[],b=[];for(const[t,l]of need){const d=Til.chunk(C,view,view.tiles[t],l,cls);list.push([t,d]);b.push(...bufs(d));}post({m:'points',gen,list},b);},
-  // a curb the user clicked, and others like it; both work on the ground found by Make topo
+  // a curb the user clicked, and others like it; both work on the ground found by Extract topo
   trace(d){if(!R)return;const r=Eng.trace(R.c,R.S,d);post({m:'trace',id:d.id,r});},
   more(d){if(!R)return;say('Looking for more curbs like this',0);post({m:'more',h:d.h,r:Eng.more(R.c,R.S,d,say)});},
   // the points round one spot for its elevation view: all of them close in, thinned further out

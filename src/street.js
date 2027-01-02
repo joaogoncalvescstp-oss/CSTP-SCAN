@@ -10,7 +10,7 @@ function link(x,y,az,el=0,fov=90){const E=x+org.ox,N=y+org.oy;if(!onEarth(E,N))r
     const[lb,lp]=LL.surveyToLL(E+Math.cos(az)*FT,N+Math.sin(az)*FT),h=Math.atan2((lp-lo)*Math.cos(la*rad),lb-la)/rad;
     u+=`&heading=${(((h%360)+360)%360).toFixed(1)}&pitch=${Math.max(-90,Math.min(90,el/rad)).toFixed(1)}&fov=${Math.round(Math.max(10,Math.min(100,fov)))}`;}
   return u;}
-const FAR='Street View needs to know where the scan is, and this one does not say. Set Position and size first.';
+const FAR='Street View needs to know where the scan is, and this one does not say. Set Coordinate system and shift first.';
 function open(x,y,az,el,fov){const u=link(x,y,az,el,fov);if(!u){S_.url='';say(FAR,true);return false;}S_.url=u;const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.click();say('Street View opened in a new tab.');return true;}
 /* a click on the map: in 3D one is enough, because the view has a direction. In plan the second click says where to look */
 function click(x,y){const p={x,y,z:zAt(x,y)??0,t:[]};if(O.on){draft={v:[p]};open(x,y,O.az+Math.PI/2);draw();return;}
